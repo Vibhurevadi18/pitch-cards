@@ -17,7 +17,9 @@ Built with React 19, TypeScript, Vite and Zustand. It runs entirely in the brows
 
 ### Radio
 
-The 📻 Radio button plays a Spotify playlist through Spotify's official embed player. Listeners logged in to Spotify hear full songs; everyone else gets 30-second previews.
+The 📻 Radio button plays a Spotify playlist through Spotify's official embed player, with previous, play/pause and next controls. Listeners logged in to Spotify hear full songs; everyone else gets 30-second previews.
+
+Spotify's embed has no "next track" command, so the radio plays the playlist's tracks one at a time from `src/data/radio.json`. After changing the playlist (`PLAYLIST_ID` in `src/ui/Radio.tsx`), refresh that list with `npm run radio:update`.
 
 ### Online play
 
