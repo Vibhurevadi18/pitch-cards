@@ -87,12 +87,21 @@ describe("Draft Cup match flow", () => {
 });
 
 describe("auction and objectives screens", () => {
+  it("a solo auction against the AI starts", () => {
+    vi.useFakeTimers();
+    const h = document.createElement("div"); document.body.append(h); const rt = createRoot(h);
+    act(() => rt.render(<Auction />));
+    act(() => [...h.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.includes("Play vs AI"))!.click());
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(h.textContent).toContain("Lot 1");
+    act(() => rt.unmount()); h.remove(); vi.useRealTimers();
+  });
   it("a local auction starts and takes bids", () => {
     vi.useFakeTimers();
     const h = document.createElement("div"); document.body.append(h); const rt = createRoot(h);
     act(() => rt.render(<Auction />));
     const byText = (t: string) => [...h.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.includes(t)) ?? null;
-    act(() => byText("Play on this device")!.click());
+    act(() => byText("Play 2P on this device")!.click());
     act(() => { vi.advanceTimersByTime(2000); });
     expect(h.textContent).toContain("Lot 1");
     const bid = h.querySelector<HTMLElement>(".bidder.p0 .bidbtn:not(:disabled)");

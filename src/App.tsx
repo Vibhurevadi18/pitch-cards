@@ -11,7 +11,7 @@ const Auction = lazy(() => import("./screens/Auction"));
 const Objectives = lazy(() => import("./screens/Objectives"));
 
 export type TabId = "play" | "auction" | "packs" | "goals" | "club";
-const TABS: { id: TabId; label: string }[] = [{ id: "play", label: "Draft Cup" }, { id: "auction", label: "Auction 2P" }, { id: "packs", label: "Packs" }, { id: "goals", label: "Objectives" }, { id: "club", label: "Collection" }];
+const TABS: { id: TabId; label: string }[] = [{ id: "play", label: "Draft Cup" }, { id: "auction", label: "Auction" }, { id: "packs", label: "Packs" }, { id: "goals", label: "Objectives" }, { id: "club", label: "Collection" }];
 
 export function App() {
   const [tab, setTab] = useState<TabId>("play");

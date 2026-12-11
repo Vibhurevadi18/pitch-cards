@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auctionReducer, maxBid, newAuction, startPrice, MIN_BID, type AState, type AuctionSetup } from "./auction";
+import { aiMove, amountFor, auctionReducer, canBid, maxBid, newAuction, startPrice, MIN_BID, type AState, type AuctionSetup } from "./auction";
 import { getCard } from "./catalog";
 import { mulberry32 } from "./rng";
 
@@ -69,6 +69,25 @@ describe("auction", () => {
       }
       expect(st.stage).toBe("squads");
       for (const b of st.bidders) expect(Object.keys(b.team)).toHaveLength(11);
+    }
+  });
+  for (const bidding of ["live", "sealed"] as const) it(`AI rival (${bidding}): auction completes, budgets hold, AI buys a real share`, () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const rand = mulberry32(seed); let now = 0; let st: AState = newAuction(setup({ bidding, ai: [false, true] }), now, [0, 0], rand);
+      for (let guard = 0; st.stage === "auction" && guard < 20000; guard++) {
+        now += 50;
+        // human bot: pays up to the asking price plus 10%
+        if (st.phase === "bidding" && st.lot) {
+          const cap = startPrice(getCard(st.lot.cardId)!, 30000) * 1.1;
+          if (bidding === "live" && canBid(st, 0, 100) && amountFor(st, 100) <= cap) st = auctionReducer(st, { type: "bid", side: 0, inc: 100 }, now, rand);
+          if (bidding === "sealed" && st.sealed[0] == null) st = auctionReducer(st, { type: "seal", side: 0, amount: Math.min(cap, maxBid(st.bidders[0], "4-3-3")) }, now, rand);
+        }
+        if (rand() < 0.06) { const m = aiMove(st, 1, rand); if (m) st = auctionReducer(st, m, now, rand); }
+        st = auctionReducer(st, { type: "tick" }, now, rand);
+      }
+      expect(st.stage).toBe("squads");
+      for (const b of st.bidders) { expect(b.budget).toBeGreaterThanOrEqual(0); expect(Object.keys(b.team)).toHaveLength(11); }
+      expect(st.buys.filter((x) => x.side === 1).length).toBeGreaterThanOrEqual(3);
     }
   });
 });

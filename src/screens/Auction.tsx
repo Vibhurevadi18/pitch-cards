@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { getCard } from "../engine/catalog";
 import { FORMATIONS } from "../engine/squad";
 import {
-  BUDGETS, INCS, RESETS, amountFor, auctionReducer, canBid, canSeal, canUse, eligible, maxBid, newAuction, opening, squadOf,
+  BUDGETS, INCS, RESETS, aiMove, amountFor, auctionReducer, canBid, canSeal, canUse, eligible, maxBid, newAuction, opening, squadOf,
   type AAction, type AState, type AuctionSetup, type Bidder, type Buy,
 } from "../engine/auction";
 import { bandOf } from "../engine/draft";
@@ -26,13 +26,14 @@ const defaultSetup = (): AuctionSetup => {
   return { names: ["Player 1", "Player 2"], budget: 30000, formation: "4-3-3", bidding: "live", nominate: "random", reset: 4500 };
 };
 
-type Mode = { kind: "local"; setup: AuctionSetup } | { kind: "host"; setup: AuctionSetup } | { kind: "guest"; code: string; name: string };
+type Mode = { kind: "solo"; setup: AuctionSetup } | { kind: "local"; setup: AuctionSetup } | { kind: "host"; setup: AuctionSetup } | { kind: "guest"; code: string; name: string };
 type Msg = { t: "hello"; name: string } | { t: "state"; s: AState } | { t: "act"; a: AAction };
 
 export default function Auction() {
   const [mode, setMode] = useState<Mode | null>(null);
   if (!mode) return <Lobby onGo={setMode} />;
   const leave = () => setMode(null);
+  if (mode.kind === "solo") return <SoloGame setup={mode.setup} onLeave={leave} />;
   if (mode.kind === "local") return <LocalGame setup={mode.setup} onLeave={leave} />;
   if (mode.kind === "host") return <HostGame setup={mode.setup} onLeave={leave} />;
   return <GuestGame code={mode.code} name={mode.name} onLeave={leave} />;
@@ -47,9 +48,9 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
   return (
     <div className="landing">
       <section className="panel cta auc-cta">
-        <span className="eyebrow">Auction Draft · 2 players</span>
+        <span className="eyebrow">Auction Draft</span>
         <h1>{k(s.budget)} budget.<br /><span>Best XI wins.</span></h1>
-        <p className="lead muted">Players come up one at a time and you bid against each other. Fill your XI, then the two teams play it out, and you make the big calls.</p>
+        <p className="lead muted">Players come up one at a time and you bid for them, against an AI manager or a friend. Fill your XI, then the two teams play it out, and you make the big calls.</p>
         <div className="aucnames">
           {[0, 1].map((i) => (
             <label key={i} className={`aucname p${i}`}><span>{i === 0 ? "You / Player 1" : "Player 2 (same device)"}</span>
@@ -71,7 +72,8 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
         <p className="muted small">{s.bidding === "live" ? "Live: bid up in steps, every bid resets the clock. Going once, going twice, sold." : "Sealed: both secretly lock in one bid. Highest wins and pays what they bid. Bluff or overpay."}
           {" "}{s.nominate === "turns" ? "You take turns choosing who goes up for auction: nominate players your rival needs to drain their budget." : ""}</p>
         <div className="row">
-          <button className="btn go big" onClick={() => onGo({ kind: "local", setup: clean() })} autoFocus>Play on this device</button>
+          <button className="btn go big" onClick={() => onGo({ kind: "solo", setup: { ...clean(), names: [s.names[0].trim() || "You", RIVALS[Math.floor(Math.random() * RIVALS.length)]], ai: [false, true] } })} autoFocus>🤖 Play vs AI</button>
+          <button className="btn big" onClick={() => onGo({ kind: "local", setup: clean() })}>Play 2P on this device</button>
           <button className="btn big" onClick={() => onGo({ kind: "host", setup: clean() })}>🌐 Create online room</button>
         </div>
       </section>
@@ -92,7 +94,18 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
   );
 }
 
-/* ── the three ways to run a game ── */
+/* ── the four ways to run a game ── */
+const RIVALS = ["Marco Vella", "Lena Okafor", "Ivo Brandt", "Rui Tavares", "Sofia Lind", "Kenji Mori"];
+const AI_REACT = 0.06;   // chance per 50ms tick that the AI acts: about 0.8s reaction time
+
+function SoloGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void }) {
+  const [st, dispatch] = useDriver(() => newAuction(setup, Date.now()), (s: AState, a: AAction, now) => {
+    let n = auctionReducer(s, forceSide(a, 0), now);
+    if (a.type === "tick" && Math.random() < AI_REACT) { const m = aiMove(n, 1); if (m) n = auctionReducer(n, m, now); }
+    return n;
+  }, { type: "tick" } as AAction);
+  return <AuctionView st={st} me={[0]} send={dispatch} onLeave={onLeave} />;
+}
 function LocalGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void }) {
   const [st, dispatch] = useDriver(() => newAuction(setup, Date.now()), auctionReducer, { type: "tick" } as AAction);
   return <AuctionView st={st} me={[0, 1]} send={dispatch} onLeave={onLeave} local />;

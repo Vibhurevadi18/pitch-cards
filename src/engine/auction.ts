@@ -6,6 +6,7 @@ import { getCard, type Card } from "./catalog";
 import { draftOptions } from "./draft";
 import { FORMATIONS, chemistry, teamRating } from "./squad";
 import { liveReducer, newLive, type LiveAction, type LiveInput, type LiveState } from "./live";
+import { hash } from "./rng";
 
 export const MIN_BID = 100;
 export const BUDGETS = [30000, 50000, 100000];
@@ -13,7 +14,7 @@ export const INCS = [100, 500, 1000];
 export const RESETS = [{ ms: 3000, label: "Fast 3s" }, { ms: 4500, label: "Normal 4.5s" }, { ms: 7000, label: "Chill 7s" }];
 const REVEAL = 1400, FIRST = 8000, SEAL_WINDOW = 15000, NOM_WINDOW = 15000, SOLD_MS = 2300, UNSOLD_MS = 1300, SEAL_SHOW = 2600;
 
-export interface AuctionSetup { names: [string, string]; budget: number; formation: string; bidding: "live" | "sealed"; nominate: "random" | "turns"; reset: number }
+export interface AuctionSetup { names: [string, string]; budget: number; formation: string; bidding: "live" | "sealed"; nominate: "random" | "turns"; reset: number; ai?: [boolean, boolean] }
 export interface Bidder { name: string; budget: number; team: Record<string, string> }   // slot id → card id
 export interface Lot { cardId: string; pos: string }
 export interface Buy { side: 0 | 1; cardId: string; price: number }
@@ -132,7 +133,7 @@ export function auctionReducer(st: AState, act: AAction, now: number, rand: () =
     const ready = [...st.ready] as [boolean, boolean];
     if (act.side === "both") { ready[0] = ready[1] = true; } else ready[act.side] = true;
     if (!(ready[0] && ready[1])) return { ...st, ready };
-    const live = liveReducer(newLive([{ name: st.bidders[0].name, formation: f, team: st.bidders[0].team }, { name: st.bidders[1].name, formation: f, team: st.bidders[1].team }], [false, false], true, rand), { type: "start", now }, rand);
+    const live = liveReducer(newLive([{ name: st.bidders[0].name, formation: f, team: st.bidders[0].team }, { name: st.bidders[1].name, formation: f, team: st.bidders[1].team }], st.setup.ai ?? [false, false], true, rand), { type: "start", now }, rand);
     return { ...st, ready, stage: "match", live };
   }
   if (act.type === "live") {
@@ -194,4 +195,32 @@ function withResult(st: AState, live: LiveState): AState {
   const justDone = live.phase === "done" && st.live?.phase !== "done" && live.winner != null;
   const wins = [...st.wins] as [number, number]; if (justDone) wins[live.winner!]++;
   return { ...st, live, wins };
+}
+
+/* ── AI bidder ── */
+/** What a lot is worth to the AI: its fair share of the money left, if the budget were split across
+    the empty slots by asking price (a typical 83 rated player filling each other slot), times a stable
+    per-lot mood. So it fights hard for stars, saves on fillers, and spends everything by the end. */
+export function aiValue(st: AState, side: 0 | 1): number {
+  if (!st.lot) return 0;
+  const b = st.bidders[side], f = st.setup.formation, n = openSlots(b, f).length;
+  const ask = startPrice(card(st.lot.cardId), st.setup.budget), typical = (11 ** 2 * 5.5 * st.setup.budget) / 30000;
+  const fair = (b.budget * ask) / (ask + (n - 1) * typical);
+  const mood = 0.7 + ((hash(`${st.lot.cardId}:${st.lotNo}:${side}`) % 1000) / 1000) * 0.6;
+  return Math.min(maxBid(b, f), Math.round((fair * mood) / 100) * 100);
+}
+
+/** The AI's next action for `side`, or null to wait. Call it now and then, not every tick, so it feels human. */
+export function aiMove(st: AState, side: 0 | 1, rand: () => number = Math.random): AAction | null {
+  if (st.stage === "squads") return st.ready[side] ? null : { type: "ready", side };
+  if (st.stage !== "auction") return null;
+  if (st.phase === "nominate") return st.nominator === side && st.nomOpts?.length ? { type: "nominate", side, idx: Math.floor(rand() * st.nomOpts.length) } : null;
+  if (st.phase !== "bidding" || !eligible(st, side)) return null;
+  const v = aiValue(st, side);
+  if (st.setup.bidding === "sealed") return st.sealed[side] != null ? null : v >= opening(st) ? { type: "seal", side, amount: v } : { type: "pass", side };
+  if (st.bid?.side === side || st.passed[side]) return null;
+  // jump bid now and then when the price is still far below what it is willing to pay
+  const jump = [...INCS].reverse().find((i) => v - amountFor(st, i) > i * 4 && rand() < 0.4);
+  const inc = jump ?? INCS[0];
+  return canBid(st, side, inc) && amountFor(st, inc) <= v ? { type: "bid", side, inc } : { type: "pass", side };
 }
