@@ -63,7 +63,8 @@ export interface Action { uid: string; lane: number }
 export function makeClashTeam(name: string, formation: string, team: Record<string, Card>, captainSlot?: string): ClashTeam {
   const slots = FORMATIONS[formation]; const cards = slots.map((s) => team[s.id]);
   const chem = chemistry(slots, cards).per;
-  const cap = captainSlot ?? slots.filter((s) => s.pos !== "GK").reduce((b, s) => (team[s.id].overall > team[b.id].overall ? s : b), slots[0]).id;
+  const outfield = slots.filter((s) => s.pos !== "GK");
+  const cap = captainSlot ?? outfield.reduce((b, s) => (team[s.id].overall > team[b.id].overall ? s : b), outfield[0]).id;
   const out: CCard[] = []; let keeper = cards[0];
   slots.forEach((s, i) => {
     const c = cards[i];

@@ -12,7 +12,7 @@ globalThis.fetch = (async (u: string) => {
     await sleep(2000 * (k + 1));
   }
 }) as typeof fetch;
-it("live photo lookup", async () => {
+it.skipIf(!process.env.OUT)("live photo lookup (dev script: OUT=file npx vitest run photo-live)", async () => {
   const lines = `${ROSTER}\n${ICONS}`.trim().split("\n").filter((l) => l.includes("|")).map((l) => l.split("|").map((s) => s.trim()));
   const out: string[] = [];
   let i = 0;

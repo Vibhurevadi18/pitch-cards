@@ -125,7 +125,7 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
   },
 }), {
   name: "pitch-cards-v2", version: 4,
-  partialize: ({ coins, club, sincePull, freePacks, sound, run, stats, xp, counts, objectives, objCursor }) => ({ coins, club, sincePull, freePacks, sound, run, stats, xp, counts, objectives, objCursor }),
+  partialize: ({ coins, tokens, club, sincePull, freePacks, sound, run, stats, xp, counts, objectives, objCursor }) => ({ coins, tokens, club, sincePull, freePacks, sound, run, stats, xp, counts, objectives, objCursor }),
   // v2 saves: keep everything, add progression
   migrate: (old, v) => { const o = old as Partial<State>; return (v < 4 ? { ...initial(), ...o, run: null } : o) as State; },
 }));

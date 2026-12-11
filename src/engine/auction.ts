@@ -181,7 +181,8 @@ export function auctionReducer(st: AState, act: AAction, now: number, rand: () =
   }
   if (act.type === "seal") {
     if (!canSeal(st, act.side)) return st;
-    const amount = act.amount <= 0 ? 0 : Math.max(opening(st), Math.min(Math.round(act.amount / 100) * 100, maxBid(st.bidders[act.side], f)));
+    // cap at maxBid last: the opening price can exceed a poorer bidder's limit
+    const amount = act.amount <= 0 ? 0 : Math.min(maxBid(st.bidders[act.side], f), Math.max(opening(st), Math.round(act.amount / 100) * 100));
     const sealed = [...st.sealed] as [number | null, number | null]; sealed[act.side] = amount;
     const n = { ...st, sealed };
     return sealed[0] != null && sealed[1] != null ? sealedResult(n, now, rand) : n;

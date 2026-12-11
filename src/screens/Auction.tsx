@@ -304,7 +304,7 @@ function BidderPanel({ st, side, mine, send, local }: { st: AState; side: 0 | 1;
 
 /** Sealed bid entry. On a shared screen the amount stays hidden unless you hold to peek. */
 function SealBox({ st, side, send, hidden }: { st: AState; side: 0 | 1; send: (a: AAction) => void; hidden: boolean }) {
-  const min = opening(st), max = maxBid(st.bidders[side], st.setup.formation);
+  const max = maxBid(st.bidders[side], st.setup.formation), min = Math.min(opening(st), max);
   const [amt, setAmt] = useState(min); const [peek, setPeek] = useState(false);
   const add = (d: number) => setAmt((a) => Math.max(min, Math.min(max, a + d)));
   const show = !hidden || peek;

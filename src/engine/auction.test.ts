@@ -58,4 +58,17 @@ describe("auction", () => {
     st = auctionReducer(st, { type: "bid", side: 0, inc: 100 }, now, rand); const a = st.bid!.amount;
     st = auctionReducer(st, { type: "bid", side: 0, inc: 1000 }, now, rand); expect(st.bid!.amount).toBe(a);
   });
+  it("sealed bids never overspend and every XI fills", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const rand = mulberry32(seed); let now = 0; let st: AState = newAuction(setup({ bidding: "sealed" }), now, [0, 0], rand);
+      for (let guard = 0; st.stage === "auction" && guard < 5000; guard++) {
+        now += 250;
+        if (st.phase === "bidding") for (const side of [0, 1] as const) st = auctionReducer(st, { type: "seal", side, amount: rand() < 0.5 ? maxBid(st.bidders[side], "4-3-3") : MIN_BID }, now, rand);
+        st = auctionReducer(st, { type: "tick" }, now, rand);
+        for (const b of st.bidders) expect(b.budget).toBeGreaterThanOrEqual(0);
+      }
+      expect(st.stage).toBe("squads");
+      for (const b of st.bidders) expect(Object.keys(b.team)).toHaveLength(11);
+    }
+  });
 });
