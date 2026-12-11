@@ -75,14 +75,19 @@ export const CardView = memo(function CardView({ card, size = "md", onClick, til
       aria-label={label ?? `${card.name}, ${card.overall} ${card.positions[0]}, ${TIER_INFO[card.tier].label}`} type={onClick ? "button" : undefined}>
       {badge && <span className="badge">{badge}</span>}
       <div className="cf" ref={ref}>
-        <span className="ovr">{card.overall}</span>
-        <span className="pos">{card.positions[0]}</span>
-        <Flag nation={card.nation} className="flag" />
-        <Crest club={card.club} className="crest" />
-        <Portrait card={card} />
-        <span className="nm">{card.short}</span>
-        <div className="stats">{labels.map((l) => <span key={l}><b>{card.face[l]}</b><em>{l}</em></span>)}</div>
-        <span className="tierlbl">{TIER_INFO[card.tier].label}</span>
+        <div className="art"><Portrait card={card} /></div>
+        <div className="hud">
+          <span className="ovr">{card.overall}</span>
+          <span className="pos">{card.positions[0]}</span>
+          <Flag nation={card.nation} className="flag" />
+          <Crest club={card.club} className="crest" />
+        </div>
+        <div className="cinfo">
+          <span className="nm">{card.short}</span>
+          <div className="stats">{labels.map((l) => <span key={l}><em>{l}</em><b>{card.face[l]}</b><i style={{ width: `${card.face[l]}%` }} /></span>)}</div>
+          <span className="tierlbl">{TIER_INFO[card.tier].label}</span>
+        </div>
+        <i className="foil" />
         <i className="shine" />
       </div>
     </Tag>

@@ -2,7 +2,7 @@
 import { CATALOG, type Card } from "./catalog";
 import { FORMATIONS, fit, type Slot } from "./squad";
 
-const POOL = CATALOG.all.filter((c) => c.tier !== "evo" && c.tier !== "flashback");
+export const POOL = CATALOG.all.filter((c) => c.tier !== "evo" && c.tier !== "flashback");
 export type Band = "solid" | "good" | "star" | "legend";
 export const bandOf = (c: Card): Band =>
   c.tier === "icon" || c.tier === "toty" ? "legend" : c.overall >= 88 || c.tier === "totw" || c.tier === "future" ? "star" : c.overall >= 83 ? "good" : "solid";

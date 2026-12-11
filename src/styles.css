@@ -63,24 +63,7 @@ select, input[type=search], input[type=number] { background: var(--panel2); bord
 /* ── the card ── */
 .card { --w: 150px; width: var(--w); aspect-ratio: 0.7; position: relative; border: 0; padding: 0; background: none; perspective: 700px; flex: none; text-align: left }
 .card.sm { --w: 104px } .card.md { --w: 150px } .card.lg { --w: 230px } .card.xl { --w: 290px }
-.cf { position: absolute; inset: 0; border-radius: calc(var(--w) * .09); overflow: hidden; color: var(--ink, #1d1606); background: var(--bgc); box-shadow: 0 10px 24px rgba(0,0,0,.45), inset 0 0 0 calc(var(--w) * .014) var(--edge, rgba(255,255,255,.5)); transform-style: preserve-3d; transition: transform .15s ease-out }
-.cf::before { content: ""; position: absolute; inset: 0; background: var(--pat, none); opacity: .55; mix-blend-mode: overlay }
-.cf .shine { position: absolute; inset: 0; background: radial-gradient(circle at var(--mx, 30%) var(--my, 20%), rgba(255,255,255,.55), transparent 45%); mix-blend-mode: soft-light; pointer-events: none }
-.card .ovr { position: absolute; left: 8%; top: 7%; font: 800 calc(var(--w) * .24)/.85 var(--fd); letter-spacing: -.02em }
-.card .pos { position: absolute; left: 9%; top: 26%; font: 700 calc(var(--w) * .1)/1 var(--fd) }
-.card .flag { position: absolute; left: 9%; top: 36%; width: 17%; aspect-ratio: 1.5; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.25) }
-.card .crest { position: absolute; left: 9%; top: 47%; width: 17% }
-.card .face { position: absolute; right: 3%; top: 5%; width: 68%; height: 52% }
-.card .nm { position: absolute; left: 6%; right: 6%; top: 58%; text-align: center; font: 800 calc(var(--w) * .105)/1 var(--fd); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .01em }
-.card .stats { position: absolute; left: 9%; right: 9%; top: 68%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2% 6%; font: 600 calc(var(--w) * .075)/1.25 var(--fd) }
-.card .stats span { display: flex; justify-content: space-between; gap: 3px }
-.card .stats b { font-weight: 800 }
-.card .stats em { font-style: normal; opacity: .8 }
-.card .tierlbl { position: absolute; bottom: 3.5%; left: 0; right: 0; text-align: center; font: 700 calc(var(--w) * .055)/1 var(--fd); letter-spacing: .14em; text-transform: uppercase; opacity: .7 }
-.card.sm .stats, .card.sm .tierlbl { display: none } .card.sm .nm { top: 66% } .card.sm .face { height: 58% }
 .card .badge { position: absolute; top: -6px; right: -6px; z-index: 2; background: var(--coral); color: #fff; font: 700 10px/1 var(--ff); padding: 4px 6px; border-radius: 6px }
-.card.picked .cf { box-shadow: 0 0 0 3px var(--lime), 0 10px 24px rgba(0,0,0,.45) }
-.card.dim .cf { filter: grayscale(.7) brightness(.55) }
 .t-bronze { --bgc: linear-gradient(160deg, #e2a774, #9a5c2f 70%); --edge: #f3c79f }
 .t-silver { --bgc: linear-gradient(160deg, #eef2f6, #9aa6b3 75%); --edge: #fff }
 .t-gold { --bgc: linear-gradient(160deg, #fbe9a6, #d9ae3c 70%); --edge: #fff3c4 }
@@ -100,7 +83,7 @@ select, input[type=search], input[type=number] { background: var(--panel2); bord
 .pitch .circle { position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.18); border-radius: 50% }
 .pslot { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; z-index: 1 }
 .pslot .card { --w: clamp(62px, 7.5vw, 96px) }
-.pslot .card .stats, .pslot .card .tierlbl { display: none } .pslot .card .nm { top: 66% } .pslot .card .face { height: 58% }
+.pslot .card .stats, .pslot .card .tierlbl { display: none } .pslot .card .art { bottom: 22% } .pslot .card .cinfo { top: 78%; align-content: center; padding-top: 0 }
 .pslot .lbl { font: 700 12px/1 var(--fd); background: rgba(0,0,0,.55); padding: 3px 7px; border-radius: 6px; display: flex; gap: 6px; align-items: center }
 .pslot .lbl .ch { display: inline-flex; gap: 2px }
 .pslot .lbl .ch i { width: 5px; height: 9px; border-radius: 1px; background: rgba(255,255,255,.2) }
@@ -287,7 +270,6 @@ select, input[type=search], input[type=number] { background: var(--panel2); bord
 @media (max-width: 700px) { .matchup { grid-template-columns: 1fr; text-align: center } .matchup .side, .matchup .side.r { justify-items: center; text-align: center } .bracket { grid-template-columns: repeat(3, 1fr) } }
 
 /* ── Pitch Clash (lane battle) ── */
-.card.xs { --w: 70px } .card.xs .stats, .card.xs .tierlbl, .card.xs .crest { display: none } .card.xs .nm { top: 66%; font-size: 9px } .card.xs .face { height: 58% } .card.xs .flag { top: 38% }
 .clash { display: grid; gap: 14px; position: relative }
 .turnbar { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 700 14px var(--fd); letter-spacing: .06em; text-transform: uppercase; color: var(--dim) }
 .turns { display: flex; gap: 4px }
@@ -349,7 +331,6 @@ select, input[type=search], input[type=number] { background: var(--panel2); bord
 @media (max-width: 980px) { .lanes { grid-template-columns: repeat(3, 250px); overflow-x: auto } .handhead { grid-template-columns: 1fr; text-align: center } }
 
 /* real photos on cards: faded into the card like a cut-out */
-.card .face.photo { object-fit: cover; object-position: 50% 18%; border-radius: 0 0 40% 40% / 0 0 12% 12%; -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 98%), radial-gradient(120% 90% at 50% 30%, #000 55%, transparent 80%); -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, #000 62%, transparent 98%), radial-gradient(120% 90% at 50% 30%, #000 55%, transparent 80%); mask-composite: intersect; filter: saturate(1.08) contrast(1.04); pointer-events: none; user-select: none }
 
 /* ── pack opening ── */
 .opening.dark { background: radial-gradient(600px 500px at 50% 50%, #0d1428, #000 70%) }
@@ -730,14 +711,94 @@ kbd { font: 700 12px/1 var(--fd); background: rgba(255,255,255,.12); border: 1px
 .eq b:nth-child(2) { animation-delay: -0.3s } .eq b:nth-child(3) { animation-delay: -0.6s }
 @keyframes eq { 0%, 100% { height: 3px } 50% { height: 12px } }
 .radioplayer iframe { display: block; border: 0; border-radius: 12px }
-.radio { position: fixed; right: clamp(10px, 2vw, 24px); bottom: clamp(10px, 2vw, 24px); z-index: 40; width: min(380px, calc(100vw - 20px)); background: linear-gradient(180deg, var(--panel), var(--bg2)); border: 1px solid var(--line2); border-radius: var(--r); padding: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.55) }
+.radio { position: fixed; right: clamp(10px, 2vw, 24px); bottom: clamp(10px, 2vw, 24px); z-index: 120; width: min(340px, calc(100vw - 20px)); background: #0d1324; border: 1px solid var(--line2); border-radius: var(--r); padding: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.55) }
 .radio[hidden] { display: block; visibility: hidden; pointer-events: none }
 .radio p { margin: 8px 2px 0 }
 .radiohead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px }
 .radioclose { border: 0; background: none; color: var(--dim); font-size: 16px; padding: 4px 8px }
 .radioclose:hover { color: var(--text) }
-.radiobar { display: flex; gap: 6px; align-items: center }
+.radiobar { display: flex; gap: 6px; align-items: center; min-width: 0 }
+.radiosong { max-width: 180px; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+@media (max-width: 900px) { .radiosong { display: none } }
 .nowplaying { display: grid; gap: 2px; margin: 4px 2px 10px; min-width: 0 }
 .nowplaying b, .nowplaying span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .nowplaying b { font-family: var(--fd); font-size: 20px }
 .radioctl { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px; margin-bottom: 10px }
+
+.ftscore { display: flex; align-items: center; gap: clamp(12px, 3vw, 32px); font: 800 clamp(22px, 3vw, 34px) var(--fd); text-transform: uppercase }
+.ftscore b { font-size: clamp(64px, 10vw, 120px); line-height: 1; color: var(--text) }
+.ftscore .p0, .ftscore .p1 { color: var(--pc) }
+.ftgoals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 40px; font-weight: 700; min-width: min(420px, 90%) }
+.ftgoals .p0 { grid-column: 1; text-align: right; color: var(--pc) }
+.ftgoals .p1 { grid-column: 2; text-align: left; color: var(--pc) }
+
+/* ── Deadline Day broadcast ── */
+.tvbar { gap: 14px; justify-content: flex-start; padding: 8px 10px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,40,60,.16), rgba(255,255,255,.02) 40%); border: 1px solid var(--line) }
+.tvbar .btn { margin-left: auto }
+.onair { font: 800 13px var(--fd); letter-spacing: .14em; color: #fff; background: #e8152f; padding: 4px 9px; border-radius: 6px; animation: onair 1.4s ease-in-out infinite }
+@keyframes onair { 50% { box-shadow: 0 0 18px #e8152f } }
+.tvtitle { font: 800 22px var(--fd); text-transform: uppercase; font-style: italic; letter-spacing: .02em }
+.wclock { font: 800 26px var(--fd); color: var(--gold); padding: 0 10px; border-left: 1px solid var(--line2); border-right: 1px solid var(--line2) }
+.wclock.late { color: var(--coral); animation: onair .8s infinite }
+.auc { position: relative }
+.auc.danger::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 5; box-shadow: inset 0 0 160px 30px rgba(232,21,47,.45); animation: vignette .5s ease-in-out infinite alternate }
+@keyframes vignette { from { opacity: .45 } to { opacity: 1 } }
+.aucmid.kick { animation: kick .28s ease-out }
+@keyframes kick { 0% { transform: translate(0,0) } 20% { transform: translate(-7px,3px) rotate(-.6deg) } 45% { transform: translate(6px,-3px) rotate(.5deg) } 70% { transform: translate(-3px,1px) } 100% { transform: none } }
+.bidflash { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(closest-side, color-mix(in oklab, var(--pc) 70%, transparent), transparent) }
+.curbid .p0, .curbid .p1 { display: inline-flex; align-items: center; gap: 10px; color: var(--pc); text-shadow: 0 0 30px color-mix(in oklab, var(--pc) 60%, transparent) }
+.call.hot { font-size: 34px; color: #ff3049; text-shadow: 0 0 24px rgba(255,48,73,.7) }
+.tease { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 380px; font: 800 34px var(--fd); text-transform: uppercase; letter-spacing: .06em; color: var(--glow); text-shadow: 0 0 40px var(--glow) }
+.tease b { font-size: 170px; line-height: 1 }
+.teaseflag { width: 220px; height: auto; border-radius: 8px; box-shadow: 0 0 60px var(--glow) }
+.teasecrest { width: 170px; height: 170px; filter: drop-shadow(0 0 40px var(--glow)) }
+.ticker { position: relative; display: flex; align-items: center; margin-top: 14px; height: 40px; overflow: hidden; border-radius: 10px; background: #0b0f1c; border: 1px solid var(--line2) }
+.tkbadge { position: relative; z-index: 2; flex: none; height: 100%; display: grid; place-items: center; padding: 0 14px; background: #e8152f; color: #fff; font: 800 15px var(--fd); letter-spacing: .12em; font-style: italic }
+.tkrun { position: relative; z-index: 1; flex: none; display: flex; white-space: pre; animation: tk 45s linear infinite; font: 700 16px var(--fd); letter-spacing: .03em; color: var(--text) }
+@keyframes tk { to { transform: translateX(-50%) } }
+@media (prefers-reduced-motion: reduce) { .tkrun, .aucmid.kick, .auc.danger::after, .onair { animation: none } }
+.bidder { position: relative }
+.taunt { position: absolute; top: -18px; right: 14px; z-index: 6; max-width: 80%; padding: 8px 14px; border-radius: 14px 14px 4px 14px; background: var(--pc); color: #fff; font: 800 18px var(--fd); text-shadow: 0 1px 2px rgba(0,0,0,.4); box-shadow: 0 8px 24px rgba(0,0,0,.5) }
+.radiohint { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(255,207,74,.1); border: 1px solid rgba(255,207,74,.35); font-size: 13px; line-height: 1.45 }
+.radiohint ol { margin: 6px 0 0; padding-left: 18px } .radiohint a { color: var(--lime) }
+.radiowarn { font-style: normal; font-size: 10px; font-weight: 800; padding: 2px 5px; border-radius: 5px; background: var(--gold); color: #1a1200 }
+.tkrun span { flex: none }
+.netbadge { position: fixed; left: 12px; bottom: 12px; z-index: 30; font: 700 12px var(--ff); padding: 5px 9px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line2); color: var(--dim) } .netbadge.direct { color: var(--lime) }
+
+/* ── cards: Deadline Day style (cut-corner contract card, full-bleed art, dark info plate) ── */
+.card { filter: drop-shadow(0 10px 18px rgba(0,0,0,.5)) }
+.cf { position: absolute; inset: 0; overflow: hidden; color: #fff; background: var(--bgc); transform-style: preserve-3d; transition: transform .15s ease-out;
+  clip-path: polygon(0 0, 84% 0, 100% 8%, 100% 100%, 16% 100%, 0 92%); --fr: calc(var(--w) * .035); --acc: var(--edge, #fff3c4) }
+.cf .art { position: absolute; inset: var(--fr) var(--fr) 34% var(--fr); clip-path: polygon(0 0, 84% 0, 100% 9%, 100% 100%, 0 100%);
+  background: radial-gradient(90% 80% at 62% 30%, color-mix(in oklab, var(--acc) 55%, transparent), transparent 70%), linear-gradient(180deg, #1a1f2e, #0b0e17); overflow: hidden }
+.cf .art::before { content: ""; position: absolute; inset: 0; background: var(--pat, none); opacity: .5; mix-blend-mode: overlay }
+.cf .art::after { content: ""; position: absolute; inset: auto 0 0 0; height: 45%; background: linear-gradient(180deg, transparent, rgba(8,10,18,.95)) }
+.card .face { position: absolute; right: -4%; bottom: 0; width: 86%; height: 96% }
+.card .face.photo { object-fit: cover; object-position: 50% 14%; filter: saturate(1.1) contrast(1.06); pointer-events: none; user-select: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent), linear-gradient(90deg, transparent, #000 30%); -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, #000 70%, transparent), linear-gradient(90deg, transparent, #000 30%); mask-composite: intersect }
+.cf .hud { position: absolute; left: calc(var(--fr) * 2.2); top: calc(var(--fr) * 1.8); display: grid; justify-items: center; gap: calc(var(--w) * .02); z-index: 2 }
+.card .ovr { font: 900 calc(var(--w) * .25)/.82 var(--fd); letter-spacing: -.03em; background: linear-gradient(180deg, #fff 20%, var(--acc)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)) }
+.card .pos { font: 800 calc(var(--w) * .085)/1 var(--fd); letter-spacing: .04em; padding: .18em .45em; border-radius: 4px; background: rgba(8,10,18,.75); color: var(--acc); border: 1px solid color-mix(in oklab, var(--acc) 50%, transparent) }
+.card .flag { width: calc(var(--w) * .16); aspect-ratio: 1.5; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 2px 4px rgba(0,0,0,.5) }
+.card .crest { width: calc(var(--w) * .15); filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)) }
+.cf .cinfo { position: absolute; inset: 64% var(--fr) var(--fr) var(--fr); display: grid; align-content: start; gap: calc(var(--w) * .022); padding: calc(var(--w) * .03) calc(var(--w) * .06) 0;
+  background: linear-gradient(180deg, rgba(10,13,22,.96), #070910); border-top: calc(var(--w) * .012) solid var(--acc); clip-path: polygon(0 0, 100% 0, 100% 100%, 14% 100%, 0 89%) }
+.card .nm { text-align: center; font: 800 italic calc(var(--w) * .115)/1 var(--fd); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em }
+.card .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--w) * .018) calc(var(--w) * .05); font: 700 calc(var(--w) * .062)/1 var(--fd) }
+.card .stats span { position: relative; display: flex; justify-content: space-between; align-items: baseline; padding-bottom: calc(var(--w) * .016) }
+.card .stats em { font-style: normal; color: rgba(255,255,255,.55); letter-spacing: .04em }
+.card .stats b { font-weight: 800; color: #fff }
+.card .stats i { position: absolute; left: 0; bottom: 0; height: calc(var(--w) * .008); min-height: 1px; border-radius: 2px; background: var(--acc); opacity: .85 }
+.card .tierlbl { position: absolute; bottom: calc(var(--w) * .022); right: calc(var(--w) * .06); font: 700 calc(var(--w) * .045)/1 var(--fd); letter-spacing: .16em; text-transform: uppercase; color: var(--acc); opacity: .8 }
+.cf .shine { position: absolute; inset: 0; z-index: 3; background: radial-gradient(circle at var(--mx, 30%) var(--my, 20%), rgba(255,255,255,.4), transparent 45%); mix-blend-mode: soft-light; pointer-events: none }
+/* foil: a light sweep that runs around the frame of special cards */
+.cf .foil { position: absolute; inset: 0; z-index: 1; pointer-events: none; display: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.65) 45%, transparent 60%) -150% 0 / 250% 100% no-repeat; mix-blend-mode: overlay; animation: foil 3.2s ease-in-out infinite }
+.t-rare_gold .foil, .t-totw .foil, .t-toty .foil, .t-icon .foil, .t-future .foil, .t-flashback .foil, .t-evo .foil { display: block }
+@keyframes foil { 0%, 35% { background-position: -150% 0 } 100% { background-position: 250% 0 } }
+/* small sizes: art and name only */
+.card.sm .stats, .card.sm .tierlbl, .card.xs .stats, .card.xs .tierlbl, .card.xs .crest { display: none }
+.card.sm .art, .card.xs .art { bottom: 22% } .card.sm .cinfo, .card.xs .cinfo { top: 78%; align-content: center; padding-top: 0 }
+.card.xs { --w: 70px } .card.xs .nm { font-size: 9px }
+.card.picked .cf { outline: 3px solid var(--lime); outline-offset: -3px }
+.card.dim .cf { filter: grayscale(.7) brightness(.55) }
+@media (prefers-reduced-motion: reduce) { .cf .foil { animation: none } }

@@ -19,16 +19,16 @@ export interface ObjDef { key: Counter; n: number; label: string; reward: Reward
 export const OBJECTIVES: ObjDef[] = [
   { key: "packs", n: 3, label: "Open 3 packs", reward: { kind: "coins", n: 3000 } },
   { key: "auctions", n: 1, label: "Play an auction match", reward: { kind: "pack", pack: "gold" } },
-  { key: "auctionWins", n: 1, label: "Win an auction match", reward: { kind: "pack", pack: "rare" } },
+  { key: "auctionWins", n: 1, label: "Win an auction", reward: { kind: "pack", pack: "rare" } },
   { key: "sbcs", n: 1, label: "Complete an SBC", reward: { kind: "pack", pack: "gold" } },
   { key: "walkouts", n: 1, label: "Pack a walkout", reward: { kind: "coins", n: 5000 } },
   { key: "auctions", n: 3, label: "Play 3 auction matches", reward: { kind: "coins", n: 6000 } },
   { key: "packs", n: 6, label: "Open 6 packs", reward: { kind: "pack", pack: "rare" } },
-  { key: "auctionWins", n: 3, label: "Win 3 auction matches", reward: { kind: "pack", pack: "promo" } },
+  { key: "auctionWins", n: 3, label: "Win 3 auctions", reward: { kind: "pack", pack: "promo" } },
   { key: "sbcs", n: 3, label: "Complete 3 SBCs", reward: { kind: "pack", pack: "rare" } },
   { key: "auctions", n: 8, label: "Play 8 auction matches", reward: { kind: "pack", pack: "promo" } },
   { key: "walkouts", n: 3, label: "Pack 3 walkouts", reward: { kind: "pack", pack: "promo" } },
-  { key: "auctionWins", n: 6, label: "Win 6 auction matches", reward: { kind: "pack", pack: "icon" } },
+  { key: "auctionWins", n: 6, label: "Win 6 auctions", reward: { kind: "pack", pack: "icon" } },
 ];
 
 const PROMO = new Set(["totw", "future", "toty", "icon", "flashback", "evo"]);

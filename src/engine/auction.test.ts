@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiMove, amountFor, auctionReducer, canBid, maxBid, newAuction, startPrice, MIN_BID, type AState, type AuctionSetup } from "./auction";
+import { aiMove, amountFor, auctionReducer, canBid, maxBid, newAuction, nextLot, recentAfter, simulate, squadOf, startPrice, MIN_BID, type AState, type AuctionSetup } from "./auction";
 import { getCard } from "./catalog";
 import { mulberry32 } from "./rng";
 
@@ -39,18 +39,20 @@ describe("auction", () => {
     const st = play(setup(), 3); const cards = Object.values(st.bidders[0].team).map((id) => getCard(id)!).sort((a, b) => a.overall - b.overall);
     expect(startPrice(cards[cards.length - 1])).toBeGreaterThanOrEqual(startPrice(cards[0]));
   });
-  it("ready → match → a winner, and the series score counts it", () => {
-    const rand = mulberry32(5); let st = play(setup(), 5); let now = 1e6;
-    st = auctionReducer(st, { type: "ready", side: 0 }, now, rand); expect(st.stage).toBe("squads");
-    st = auctionReducer(st, { type: "ready", side: 1 }, now, rand); expect(st.stage).toBe("match");
-    for (let i = 0; i < 20000 && st.live!.phase !== "done"; i++) {
-      now += 300; const m = st.live!.moment;
-      if (st.live!.phase === "moment") st = auctionReducer(st, { type: "live", a: { type: "choose", side: m!.decider, opt: m!.opts[0].id } }, now, rand);
-      else if (st.live!.phase === "half") { st = auctionReducer(st, { type: "live", a: { type: "tactic", side: 0, t: "attack" } }, now, rand); st = auctionReducer(st, { type: "live", a: { type: "tactic", side: 1, t: "defend" } }, now, rand); }
-      st = auctionReducer(st, { type: "tick" }, now, rand);
-    }
-    expect(st.live!.phase).toBe("done"); expect(st.wins[0] + st.wins[1]).toBe(1);
-    const re = auctionReducer(st, { type: "rematch" }, now, rand); expect(re.stage).toBe("auction"); expect(re.wins).toEqual(st.wins);
+  it("simulates the match the moment the auction ends: score, scorers and winner agree, series counts it", () => {
+    const rand = mulberry32(5); const st = play(setup(), 5); const r = st.result!;
+    expect(r.goals.filter((g) => g.side === 0).length).toBe(r.score[0]);
+    expect(r.goals.filter((g) => g.side === 1).length).toBe(r.score[1]);
+    if (r.score[0] === r.score[1]) expect(r.pens![r.winner]).toBeGreaterThan(r.pens![1 - r.winner]);
+    else expect(r.score[r.winner]).toBeGreaterThan(r.score[1 - r.winner]);
+    expect(st.wins[r.winner]).toBe(1);
+    const re = auctionReducer(st, { type: "rematch" }, 1e6, rand); expect(re.stage).toBe("auction"); expect(re.wins).toEqual(st.wins); expect(re.result).toBeUndefined();
+  });
+  it("the stronger XI wins most simulated matches", () => {
+    const st = play(setup(), 7); const rand = mulberry32(1);
+    const [a, b] = st.bidders.map((x) => squadOf(x, "4-3-3").strength); const strong = a >= b ? 0 : 1;
+    let w = 0; for (let i = 0; i < 400; i++) if (simulate(st.bidders, "4-3-3", rand).winner === strong) w++;
+    expect(w / 400).toBeGreaterThanOrEqual(a === b ? 0.35 : 0.5);
   });
   it("rejects bids from the side already leading and over-budget bids", () => {
     const rand = mulberry32(9); let now = 0; let st = newAuction(setup(), now, [0, 0], rand);
@@ -89,5 +91,16 @@ describe("auction", () => {
       for (const b of st.bidders) { expect(b.budget).toBeGreaterThanOrEqual(0); expect(Object.keys(b.team)).toHaveLength(11); }
       expect(st.buys.filter((x) => x.side === 1).length).toBeGreaterThanOrEqual(3);
     }
+  });
+  it("spreads lots across the whole pool and avoids recent players", () => {
+    const empty = { name: "x", budget: 30000, team: {} }; const rand = mulberry32(3);
+    const seen = new Map<string, number>();
+    for (let i = 0; i < 2000; i++) { const l = nextLot([empty, empty], "4-3-3", new Set(), rand)!; const id = getCard(l.cardId)!.baseId; seen.set(id, (seen.get(id) ?? 0) + 1); }
+    expect(seen.size).toBeGreaterThan(300);                       // most of the ~530 players turn up
+    expect(Math.max(...seen.values())).toBeLessThan(40);          // nobody dominates (2% of lots max)
+    const recent = new Set([...seen.keys()].slice(0, 150)); let hits = 0;
+    for (let i = 0; i < 2000; i++) if (recent.has(getCard(nextLot([empty, empty], "4-3-3", new Set(), rand, recent)!.cardId)!.baseId)) hits++;
+    expect(hits / 2000).toBeLessThan(0.12);
+    const st = play(setup({ recent: ["a"] }), 2); expect(recentAfter(st)[0]).toBe("a"); expect(recentAfter(st).length).toBe(Math.min(150, 1 + st.used.length));
   });
 });
