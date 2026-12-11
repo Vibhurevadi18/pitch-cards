@@ -80,7 +80,7 @@ export function ArcadeMatch({ home, away, skill, knockout, title, onDone }: { ho
     const c = canvas.current, w = wrap.current; if (!c || !w) return;
     const cw = w.clientWidth, sc = cw / (W + M * 2), ch = (H + M * 2) * sc, dpr = Math.min(2, devicePixelRatio || 1);
     if (c.width !== Math.round(cw * dpr)) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); c.style.height = ch + "px"; }
-    const g = c.getContext("2d")!; g.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * sc * M, dpr * sc * M);
+    const g = c.getContext("2d"); if (!g) return; g.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * sc * M, dpr * sc * M);
     const s = st.current;
     // grass
     g.fillStyle = "#0e3b22"; g.fillRect(-M, -M, W + M * 2, H + M * 2);

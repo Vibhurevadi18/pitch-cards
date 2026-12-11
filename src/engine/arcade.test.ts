@@ -41,7 +41,7 @@ describe("arcade match", () => {
     console.log("avg goals", avgGoals.toFixed(2), "avg shots", avgShots.toFixed(1), scores.join(","));
     expect(avgShots).toBeGreaterThan(4);
     expect(avgGoals).toBeGreaterThan(0.5); expect(avgGoals).toBeLessThan(12);
-  });
+  }, 30000); // simulates several full matches: slow on CI runners
   it("both teams get the ball", () => {
     const st = play(avg, avg, 0.5, 3);
     expect(st.stats.poss[0]).toBeGreaterThan(10); expect(st.stats.poss[1]).toBeGreaterThan(10);
