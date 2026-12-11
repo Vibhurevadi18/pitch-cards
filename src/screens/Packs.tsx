@@ -19,7 +19,7 @@ export default function Packs() {
     <div style={{ display: "grid", gap: 16 }}>
       {freePacks.length > 0 && <div className="panel freebar"><b>🎁 You have {freePacks.length} free pack{freePacks.length > 1 ? "s" : ""}</b>
         {[...new Set(freePacks)].map((id) => { const p = PACKS.find((x) => x.id === id)!; return <button key={id} className="btn go" onClick={() => go(id, true)}>Open {p.name} free{freePacks.filter((x) => x === id).length > 1 ? ` (×${freePacks.filter((x) => x === id).length})` : ""}</button>; })}</div>}
-      <p className="muted" style={{ margin: 0 }}>Cards you pull go into your Collection and can show up as picks in your Draft Cup runs.</p>
+      <p className="muted" style={{ margin: 0 }}>Cards you pull go into your Collection. Trade spares in Squad Building Challenges for better packs.</p>
       <div className="packs">
         {PACKS.map((p) => (
           <article key={p.id} className="pack" style={{ "--h": p.hue } as React.CSSProperties}>

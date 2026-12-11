@@ -2,9 +2,9 @@
    cards from your collection for packs). Pure data and helpers; the store applies them. */
 import type { Card } from "./catalog";
 
-export type Counter = "packs" | "walkouts" | "cupWins" | "cups" | "goals" | "auctionWins" | "sbcs";
+export type Counter = "packs" | "walkouts" | "auctions" | "auctionWins" | "sbcs";
 export type Reward = { kind: "pack"; pack: string } | { kind: "coins"; n: number };
-export const XP_FOR: Record<Counter, number> = { packs: 20, walkouts: 50, cupWins: 100, cups: 300, goals: 10, auctionWins: 150, sbcs: 120 };
+export const XP_FOR: Record<Counter, number> = { packs: 20, walkouts: 50, auctions: 60, auctionWins: 150, sbcs: 120 };
 
 /** XP needed to go from level L to L+1. */
 export const xpToNext = (level: number) => 200 + level * 100;
@@ -18,18 +18,17 @@ export const levelReward = (level: number): Reward => (level % 5 === 0 ? { kind:
 export interface ObjDef { key: Counter; n: number; label: string; reward: Reward }
 export const OBJECTIVES: ObjDef[] = [
   { key: "packs", n: 3, label: "Open 3 packs", reward: { kind: "coins", n: 3000 } },
-  { key: "cupWins", n: 2, label: "Win 2 Draft Cup matches", reward: { kind: "pack", pack: "gold" } },
-  { key: "auctionWins", n: 1, label: "Win an Auction Draft match", reward: { kind: "pack", pack: "rare" } },
+  { key: "auctions", n: 1, label: "Play an auction match", reward: { kind: "pack", pack: "gold" } },
+  { key: "auctionWins", n: 1, label: "Win an auction match", reward: { kind: "pack", pack: "rare" } },
   { key: "sbcs", n: 1, label: "Complete an SBC", reward: { kind: "pack", pack: "gold" } },
-  { key: "goals", n: 8, label: "Score 8 goals in Draft Cup", reward: { kind: "coins", n: 4000 } },
   { key: "walkouts", n: 1, label: "Pack a walkout", reward: { kind: "coins", n: 5000 } },
-  { key: "cups", n: 1, label: "Win the Draft Cup", reward: { kind: "pack", pack: "promo" } },
+  { key: "auctions", n: 3, label: "Play 3 auction matches", reward: { kind: "coins", n: 6000 } },
   { key: "packs", n: 6, label: "Open 6 packs", reward: { kind: "pack", pack: "rare" } },
-  { key: "cupWins", n: 5, label: "Win 5 Draft Cup matches", reward: { kind: "coins", n: 8000 } },
-  { key: "auctionWins", n: 3, label: "Win 3 Auction Draft matches", reward: { kind: "pack", pack: "promo" } },
+  { key: "auctionWins", n: 3, label: "Win 3 auction matches", reward: { kind: "pack", pack: "promo" } },
   { key: "sbcs", n: 3, label: "Complete 3 SBCs", reward: { kind: "pack", pack: "rare" } },
-  { key: "goals", n: 20, label: "Score 20 goals in Draft Cup", reward: { kind: "pack", pack: "rare" } },
+  { key: "auctions", n: 8, label: "Play 8 auction matches", reward: { kind: "pack", pack: "promo" } },
   { key: "walkouts", n: 3, label: "Pack 3 walkouts", reward: { kind: "pack", pack: "promo" } },
+  { key: "auctionWins", n: 6, label: "Win 6 auction matches", reward: { kind: "pack", pack: "icon" } },
 ];
 
 const PROMO = new Set(["totw", "future", "toty", "icon", "flashback", "evo"]);

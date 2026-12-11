@@ -22,7 +22,7 @@ export default function Objectives({ goPacks }: { goPacks: () => void }) {
         <div className="lvbar"><i style={{ width: `${(lv.into / lv.need) * 100}%` }} /><span className="num">{lv.into} / {lv.need} XP</span></div>
         <span className="pill">Next reward <b>{rewardText(levelReward(lv.level + 1))}</b></span>
         {free > 0 && <button className="btn go" onClick={goPacks}>Open {free} free pack{free > 1 ? "s" : ""}</button>}
-        <p className="muted small" style={{ gridColumn: "1 / -1", margin: 0 }}>XP: pack +20 · walkout +50 · goal +10 · cup win +100 · cup +300 · auction win +150 · SBC +120</p>
+        <p className="muted small" style={{ gridColumn: "1 / -1", margin: 0 }}>XP: pack +20 · walkout +50 · auction match +60 · auction win +150 · SBC +120</p>
       </section>
 
       <section className="panel">

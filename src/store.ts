@@ -7,28 +7,11 @@ import { uid } from "./engine/rng";
 import { OBJECTIVES, SBCS, XP_FOR, levelOf, levelReward, type Counter } from "./engine/progress";
 
 export interface Owned { uid: string; cardId: string; isNew?: boolean }
-export interface MatchResult { rival: string; gf: number; ga: number; pens?: [number, number]; won: boolean }
-export interface Run {
-  stage: "formation" | "captain" | "draft" | "cup" | "sign" | "over";
-  formations: string[]; formation?: string;
-  captainOpts?: { cardId: string; slot: string }[];
-  captainSlot?: string;
-  team: Record<string, string>;                   // slot → card id
-  draftOpts: Record<string, string[]>;            // slot → 5 card ids (locked once rolled)
-  round: number; results: MatchResult[];
-  rival?: { name: string; formation: string; team: Record<string, string> };
-  signOpts?: { slot: string; cardId: string }[];
-  coinsWon: number; champion?: boolean;
-  rerolls?: number;                               // draft rerolls left
-  mystery?: Record<string, string>;               // slot → face-down mystery card id
-  revealed?: string[];                            // mystery slots already flipped
-  ticket?: "coins" | "token";
-}
 type Reward = { kind: "pack"; pack: string } | { kind: "coins"; n: number };
 export interface ActiveObj { t: number; base: number }
 
 interface State {
-  coins: number; tokens: number; club: Owned[]; sincePull: number; freePacks: string[]; sound: boolean; run: Run | null;
+  coins: number; club: Owned[]; sincePull: number; freePacks: string[]; sound: boolean;
   stats: { runs: number; cups: number; bestRound: number; matches: number; wins: number; goals: number; packs: number; best: number };
   xp: number; counts: Record<Counter, number>; objectives: ActiveObj[]; objCursor: number;
 }
@@ -36,9 +19,6 @@ interface Actions {
   buyPack: (id: string, free?: boolean) => { cards: Card[]; pity: boolean; dupes: Set<string>; msgs: string[] } | string;
   grant: (r: Reward) => string;
   sell: (uids: string[]) => number;
-  setRun: (r: Run | null) => void;
-  patchRun: (p: Partial<Run>) => void;
-  recordMatch: (m: MatchResult, coins: number) => void;
   set: (p: Partial<State>) => void;
   /** Add to counters, award XP (and level-up packs). Returns messages to toast. */
   progress: (d: Partial<Record<Counter, number>>) => string[];
@@ -47,9 +27,9 @@ interface Actions {
 }
 
 const initial = (): State => ({
-  coins: 15000, tokens: 1, club: [], sincePull: 0, freePacks: ["gold"], sound: true, run: null,
+  coins: 15000, club: [], sincePull: 0, freePacks: ["gold"], sound: true,
   stats: { runs: 0, cups: 0, bestRound: -1, matches: 0, wins: 0, goals: 0, packs: 0, best: 0 },
-  xp: 0, counts: { packs: 0, walkouts: 0, cupWins: 0, cups: 0, goals: 0, auctionWins: 0, sbcs: 0 },
+  xp: 0, counts: { packs: 0, walkouts: 0, auctions: 0, auctionWins: 0, sbcs: 0 },
   objectives: [0, 1, 2, 3].map((t) => ({ t, base: 0 })), objCursor: 4,
 });
 
@@ -86,13 +66,6 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
     set({ coins: s.coins + coins, club: s.club.filter((o) => !kill.has(o.uid)) });
     return coins;
   },
-  setRun: (run) => set((s) => ({ run, stats: run && run.stage === "formation" ? { ...s.stats, runs: s.stats.runs + 1 } : s.stats })),
-  patchRun: (p) => set((s) => ({ run: s.run ? { ...s.run, ...p } : s.run })),
-  recordMatch: (m, coins) => set((s) => ({
-    coins: s.coins + coins,
-    stats: { ...s.stats, matches: s.stats.matches + 1, wins: s.stats.wins + (m.won ? 1 : 0), goals: s.stats.goals + m.gf },
-    run: s.run ? { ...s.run, results: [...s.run.results, m], coinsWon: s.run.coinsWon + coins } : s.run,
-  })),
   set: (p) => set(p),
   progress: (d) => {
     const s = get(); const counts = { ...s.counts }; let xp = s.xp; const msgs: string[] = [];
@@ -124,10 +97,13 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
     return [`SBC complete! ${msg}`, ...get().progress({ sbcs: 1 })];
   },
 }), {
-  name: "pitch-cards-v2", version: 4,
-  partialize: ({ coins, tokens, club, sincePull, freePacks, sound, run, stats, xp, counts, objectives, objCursor }) => ({ coins, tokens, club, sincePull, freePacks, sound, run, stats, xp, counts, objectives, objCursor }),
-  // v2 saves: keep everything, add progression
-  migrate: (old, v) => { const o = old as Partial<State>; return (v < 4 ? { ...initial(), ...o, run: null } : o) as State; },
+  name: "pitch-cards-v2", version: 5,
+  partialize: ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor }) => ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor }),
+  // keep coins, cards and XP; v5 dropped the Draft Cup, so its objectives are replaced with fresh ones
+  migrate: (old, v) => {
+    const o = old as Partial<State>, fresh = initial();
+    return { ...fresh, ...o, counts: { ...fresh.counts, ...o.counts }, ...(v < 5 ? { objectives: fresh.objectives, objCursor: fresh.objCursor } : {}) } as State;
+  },
 }));
 
 export const cardOf = (id: string) => getCard(id) ?? CATALOG.base[0];

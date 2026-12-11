@@ -2,19 +2,18 @@ import { lazy, Suspense, useState } from "react";
 import { useGame } from "./store";
 import { Coin, DetailModal, Toasts, sfx } from "./ui/kit";
 import { Radio } from "./ui/Radio";
+import Auction from "./screens/Auction";
 import { OBJECTIVES, levelOf } from "./engine/progress";
-import Play from "./screens/Play";
 
 const Club = lazy(() => import("./screens/Club"));
 const Packs = lazy(() => import("./screens/Packs"));
-const Auction = lazy(() => import("./screens/Auction"));
 const Objectives = lazy(() => import("./screens/Objectives"));
 
-export type TabId = "play" | "auction" | "packs" | "goals" | "club";
-const TABS: { id: TabId; label: string }[] = [{ id: "play", label: "Draft Cup" }, { id: "auction", label: "Auction" }, { id: "packs", label: "Packs" }, { id: "goals", label: "Objectives" }, { id: "club", label: "Collection" }];
+export type TabId = "auction" | "packs" | "goals" | "club";
+const TABS: { id: TabId; label: string }[] = [{ id: "auction", label: "Auction" }, { id: "packs", label: "Packs" }, { id: "goals", label: "Objectives" }, { id: "club", label: "Collection" }];
 
 export function App() {
-  const [tab, setTab] = useState<TabId>("play");
+  const [tab, setTab] = useState<TabId>("auction");
   const coins = useGame((s) => s.coins), sound = useGame((s) => s.sound), set = useGame((s) => s.set);
   const newCount = useGame((s) => s.club.filter((o) => o.isNew).length), free = useGame((s) => s.freePacks.length);
   const xp = useGame((s) => s.xp); const lv = levelOf(xp);
@@ -41,7 +40,6 @@ export function App() {
       </header>
       <main>
         <Suspense fallback={<div className="empty">Loading…</div>}>
-          {tab === "play" && <Play goPacks={() => go("packs")} />}
           {tab === "club" && <Club />}
           {tab === "auction" && <Auction />}
           {tab === "goals" && <Objectives goPacks={() => go("packs")} />}

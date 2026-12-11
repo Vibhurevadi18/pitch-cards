@@ -1,6 +1,6 @@
 # Pitch Cards
 
-A browser football card game: draft a squad, play it in a real-time top-down match, and take on a friend in a live two-player auction.
+A browser football card game: bid for players in a live auction against an AI manager or a friend, then play the match.
 
 **Play it: [pitch-cards.vercel.app](https://pitch-cards.vercel.app)**
 
@@ -10,15 +10,18 @@ Built with React 19, TypeScript, Vite and Zustand. It runs entirely in the brows
 
 | Mode | What you do |
 | --- | --- |
-| **Draft Cup** | Pick a formation and a captain, then draft one player per position from five options. Take the XI through a four-round knockout (Round of 16 to Final) played as a real-time arcade match. |
-| **Auction 2P** | Two players share one budget size and one formation. Players come up one at a time and go to the higher bidder (live bidding or sealed bids). The two XIs then play a live match. Works on one screen or online. |
+| **Auction** | You and a rival share one budget size and one formation. Players come up one at a time and go to the higher bidder (live bidding or sealed bids). Then the two XIs play a live match where you make the key calls. Play against an AI manager, a friend on the same screen, or a friend online. Every match pays coins. |
 | **Packs** | Spend coins on packs. Rarer tiers are weighted down, and a pity timer guarantees a big pull after a dry streak. |
 | **Objectives** | Rotating goals, XP levels, and squad-building challenges that trade cards for packs. |
 | **Collection** | Browse, sell and manage your cards. |
 
+### Radio
+
+The 📻 Radio button plays a Spotify playlist through Spotify's official embed player. Listeners logged in to Spotify hear full songs; everyone else gets 30-second previews.
+
 ### Online play
 
-Auction 2P can be played online, peer to peer over WebRTC ([PeerJS](https://peerjs.com/)). The host creates a four-letter room code and the friend joins with it. PeerJS's public server only introduces the two browsers. The host runs the game and the guest sends its actions.
+The auction can be played online, peer to peer over WebRTC ([PeerJS](https://peerjs.com/)). The host creates a four-letter room code and the friend joins with it. PeerJS's public server only introduces the two browsers. The host runs the game and the guest sends its actions.
 
 ## Development
 

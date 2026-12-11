@@ -171,18 +171,24 @@ function AuctionView({ st, me, send, onLeave, local = false }: { st: AState; me:
           <Confetti color={live.winner === 0 ? "#4cc9ff" : "#ff5f6d"} n={90} />
           <h1>{st.bidders[live.winner].name} wins! 🏆</h1>
           <p>{live.score[0]}–{live.score[1]}{live.penScore ? ` · ${live.penScore[0]}–${live.penScore[1]} on penalties` : ""}</p>
-          {me.includes(live.winner) && <AuctionReward key={st.wins.join("-")} />}
+          <AuctionReward key={st.wins.join("-")} won={me.includes(live.winner)} />
           <div className="row center">{(local || me.includes(0)) ? <button className="btn go big" onClick={() => send({ type: "rematch" })} autoFocus>Rematch</button> : <span className="muted">The host can start a rematch</span>}
             <button className="btn big" onClick={onLeave}>Leave</button></div>
         </motion.section>)} />
   );
 }
 
-/** Winning an auction match counts towards objectives and XP on the winner's device. */
-function AuctionReward() {
+export const WIN_COINS = 3000, LOSS_COINS = 1000;
+/** Every finished auction match pays coins and counts towards objectives on this device. */
+function AuctionReward({ won }: { won: boolean }) {
   const done = useRef(false);
-  useEffect(() => { if (done.current) return; done.current = true; useGame.getState().progress({ auctionWins: 1 }).forEach(toast); }, []);
-  return null;
+  useEffect(() => {
+    if (done.current) return; done.current = true;
+    const g = useGame.getState();
+    toast(g.grant({ kind: "coins", n: won ? WIN_COINS : LOSS_COINS }));
+    g.progress({ auctions: 1, auctionWins: won ? 1 : 0 }).forEach(toast);
+  }, [won]);
+  return <p className="muted">{won ? `+${WIN_COINS.toLocaleString()}` : `+${LOSS_COINS.toLocaleString()}`} coins</p>;
 }
 
 function useAuctionSounds(st: AState) {

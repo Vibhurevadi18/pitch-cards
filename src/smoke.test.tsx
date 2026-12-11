@@ -10,42 +10,22 @@ vi.mock("motion/react", () => {
   return { motion, AnimatePresence: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children) };
 });
 import { renderToString } from "react-dom/server";
-import Play from "./screens/Play";
 import Packs from "./screens/Packs";
 import Club from "./screens/Club";
 import Auction from "./screens/Auction";
 import Objectives from "./screens/Objectives";
 import { useGame } from "./store";
-import { FORMATIONS } from "./engine/squad";
-import { captainOptions, draftOptions, makeRival, signingOptions } from "./engine/draft";
-import type { Card } from "./engine/catalog";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 (Element.prototype as { animate?: unknown }).animate = undefined;
-const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
-const r = () => { act(() => root.render(<Play goPacks={() => {}} />)); return host.innerHTML; };
-describe("full run renders at every stage", () => {
-  it("landing → formation → captain → draft → cup → sign → over", () => {
-    expect(r()).toContain("Draft Cup"); expect(r()).toContain("draft token");
-    const f = "4-3-3"; const slots = FORMATIONS[f];
-    useGame.getState().setRun({ stage: "formation", formations: ["4-3-3", "4-4-2", "3-5-2"], team: {}, draftOpts: {}, round: 0, results: [], coinsWon: 0 });
-    expect(r()).toContain("Pick a formation");
-    const caps = captainOptions(slots);
-    useGame.getState().patchRun({ formation: f, stage: "captain", captainOpts: caps.map((o) => ({ cardId: o.card.id, slot: o.slot })) });
-    expect(r()).toContain("Pick your captain");
-    useGame.getState().patchRun({ stage: "draft", team: { [caps[0].slot]: caps[0].card.id } });
-    expect(r()).toContain("Build your XI");
-    const team: Record<string, string> = {}; const cards: Record<string, Card> = {}; const taken = new Set<string>();
-    for (const s of slots) { const c = draftOptions(s.pos, taken)[0]; taken.add(c.baseId); team[s.id] = c.id; cards[s.id] = c; }
-    useGame.getState().patchRun({ team });
-    expect(r()).toContain("Enter the cup");
-    const rv = makeRival(0);
-    useGame.getState().patchRun({ stage: "cup", rival: { name: rv.name, formation: rv.formation, team: Object.fromEntries(Object.entries(rv.team).map(([k, v]) => [k, v.id])) } });
-    expect(r()).toContain("Play match");
-    useGame.getState().patchRun({ stage: "sign", signOpts: signingOptions(slots, cards).map((o) => ({ slot: o.slot, cardId: o.card.id })) });
-    expect(r()).toContain("Sign a player");
-    useGame.getState().patchRun({ stage: "over", champion: true, results: [{ rival: "X", gf: 2, ga: 1, won: true }] });
-    expect(r()).toContain("Champions");
+describe("collection and save data", () => {
+  it("an old save with a Draft Cup run upgrades without losing coins or cards", () => {
+    const migrate = useGame.persist.getOptions().migrate!;
+    const old = { coins: 4321, club: [{ uid: "a", cardId: "x" }], run: { stage: "cup" }, tokens: 2, counts: { packs: 5, walkouts: 1, cupWins: 3, cups: 0, goals: 9, auctionWins: 1, sbcs: 0 }, objectives: [{ t: 8, base: 0 }], objCursor: 12 };
+    const s = migrate(old, 4) as ReturnType<typeof useGame.getState>;
+    expect(s.coins).toBe(4321); expect(s.club).toHaveLength(1);
+    expect(s.counts.auctions).toBe(0); expect(s.counts.packs).toBe(5);
+    expect(s.objectives.map((o) => o.t)).toEqual([0, 1, 2, 3]);
   });
   it("packs and collection render, free pack opens", () => {
     expect(renderToString(<Packs />)).toContain("Pack");
@@ -53,36 +33,6 @@ describe("full run renders at every stage", () => {
     expect(typeof res).not.toBe("string");
     expect(useGame.getState().freePacks).toHaveLength(0);
     expect(renderToString(<Club />).length).toBeGreaterThan(200);
-  });
-});
-
-describe("Draft Cup match flow", () => {
-  it("quick-sims a knockout, records the result and pays the ladder when the run ends", () => {
-    const f = "4-3-3"; const slots = FORMATIONS[f]; const team: Record<string, string> = {}; const taken = new Set<string>();
-    for (const s of slots) { const c = draftOptions(s.pos, taken)[0]; taken.add(c.baseId); team[s.id] = c.id; }
-    const rv = makeRival(2);
-    useGame.getState().setRun({ stage: "cup", formation: f, formations: [f], team, draftOpts: {}, round: 2, results: [{ rival: "A", gf: 1, ga: 0, won: true }, { rival: "B", gf: 1, ga: 0, won: true }], coinsWon: 0, ticket: "coins",
-      rival: { name: rv.name, formation: rv.formation, team: Object.fromEntries(Object.entries(rv.team).map(([k, v]) => [k, v.id])) } });
-    const coins = useGame.getState().coins;
-    const h = document.createElement("div"); document.body.append(h); const rt = createRoot(h);
-    act(() => rt.render(<Play goPacks={() => {}} />));
-    expect(h.innerHTML).toContain("Play match");
-    const btn = [...h.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.includes("Quick sim"))!;
-    act(() => btn.click());
-    const run = useGame.getState().run!;
-    expect(run.results).toHaveLength(3);
-    expect(["sign", "over"]).toContain(run.stage);
-    if (run.stage === "over") expect(useGame.getState().coins).toBe(coins + 2500);
-  });
-  it("the playable match screen renders its kick-off overlay", () => {
-    const run = useGame.getState().run!;
-    useGame.getState().patchRun({ stage: "cup", results: run.results.slice(0, 2), round: 2 });
-    const h = document.createElement("div"); document.body.append(h); const rt = createRoot(h);
-    act(() => rt.render(<Play goPacks={() => {}} />));
-    const btn = [...h.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.includes("Play match"))!;
-    act(() => btn.click());
-    expect(h.innerHTML).toContain("Kick off");
-    expect(h.querySelector("canvas")).not.toBeNull();
   });
 });
 
