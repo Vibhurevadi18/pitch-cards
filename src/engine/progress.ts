@@ -31,7 +31,7 @@ export const OBJECTIVES: ObjDef[] = [
   { key: "auctionWins", n: 6, label: "Win 6 auctions", reward: { kind: "pack", pack: "icon" } },
 ];
 
-const PROMO = new Set(["totw", "future", "toty", "icon", "flashback", "evo"]);
+const PROMO = new Set(["totw", "future", "toty", "icon", "goat", "flashback", "evo"]);
 export interface SbcDef { id: string; name: string; text: string; reward: string; need: number; ok: (c: Card) => boolean; group?: "league" | "nation" | "club"; avg?: number }
 export const SBCS: SbcDef[] = [
   { id: "bronze", name: "Bronze Bin", text: "Any 4 bronze cards", reward: "silver", need: 4, ok: (c) => c.tier === "bronze" },

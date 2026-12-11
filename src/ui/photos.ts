@@ -9,6 +9,10 @@ import { useEffect, useState } from "react";
 export const PHOTO_TITLES: Record<string, string> = {
   "Rodri": "Rodri (footballer, born 1996)",
   "Raphinha": "Raphinha",
+  "Neymar": "Neymar",
+  "Raúl": "Raúl (footballer)",
+  "Romário": "Romário",
+  "Rivaldo": "Rivaldo",
   "Pedri": "Pedri",
   "Gavi": "Gavi (footballer)",
   "Ronaldo Nazário": "Ronaldo (Brazilian footballer)",

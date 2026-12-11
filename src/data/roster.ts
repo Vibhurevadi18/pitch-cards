@@ -543,4 +543,44 @@ Patrick Vieira|Icons|France|CDM|DMd|89|27|R|3|3|Bruiser+,Intercept,Relentless
 Claude Makélélé|Icons|France|CDM|DMd|87|30|R|3|3|Intercept+,Press Proven
 Ruud Gullit|Icons|Netherlands|CF/CAM|STc|91|26|R|4|4|Power Shot,Aerial,Relentless
 Peter Schmeichel|Icons|Denmark|GK|GK|89|32|R|3|1|Far Reach+,Cross Claimer
+Ferenc Puskás|Icons|Hungary|ST/CF|STp|92|28|L|4|4|Power Shot+,Finesse Shot,First Touch
+Alfredo Di Stéfano|Icons|Argentina|CF/CAM|STc|92|30|R|4|4|Relentless+,Incisive Pass,Finesse Shot
+George Best|Icons|Northern Ireland|RW/CF|Wi|90|22|R|4|5|Trickster+,Rapid,Technical
+Bobby Charlton|Icons|England|CAM/CM|AM|90|28|R|5|3|Power Shot+,Long Ball Pass
+Roberto Baggio|Icons|Italy|CF/CAM|STc|91|27|R|4|5|Dead Ball+,Finesse Shot+,Technical
+Francesco Totti|Icons|Italy|CF/CAM|STc|90|30|R|4|4|Incisive Pass+,Power Shot,Dead Ball
+Alessandro Del Piero|Icons|Italy|CF/LW|STc|90|27|R|4|4|Finesse Shot+,Dead Ball+
+Raúl|Icons|Spain|ST/CF|STs|89|27|L|4|3|Finesse Shot+,First Touch
+Luís Figo|Icons|Portugal|RW/RM|Wi|90|28|R|4|5|Incisive Pass+,Trickster,Whipped Pass
+Rivaldo|Icons|Brazil|LW/CAM|Wi|90|27|L|3|5|Acrobatic+,Power Shot+,Trickster
+Romário|Icons|Brazil|ST|STs|90|28|R|4|4|Finesse Shot+,Quick Step+
+Andriy Shevchenko|Icons|Ukraine|ST|STs|90|27|R|4|4|Finesse Shot+,Rapid
+Carles Puyol|Icons|Spain|CB|CBs|89|29|R|3|2|Block+,Bruiser,Aerial
+Iker Casillas|Icons|Spain|GK|GK|90|27|L|3|1|Footwork+,Far Reach
+Alessandro Nesta|Icons|Italy|CB|CBb|90|28|R|3|2|Anticipate+,Jockey+
+Lothar Matthäus|Icons|Germany|CM/CDM|CMb|90|29|R|4|3|Relentless+,Power Shot,Intercept
+Dennis Bergkamp|Icons|Netherlands|CF/CAM|STc|90|29|R|5|4|First Touch+,Technical+,Incisive Pass
+Samuel Eto'o|Icons|Cameroon|ST|STs|90|27|R|4|4|Rapid+,Finesse Shot
+George Weah|Icons|Liberia|ST|STs|90|28|R|4|4|Rapid+,Power Shot
+Hristo Stoichkov|Icons|Bulgaria|LW/ST|Wi|89|28|L|3|4|Power Shot+,Dead Ball
+Michel Platini|Icons|France|CAM|AM|91|29|R|4|4|Dead Ball+,Incisive Pass+,Finesse Shot
+`;
+
+/* GOAT: prime versions of the all-time greats, in the club shirt of their peak. Same name as any
+   base or Icon card, so the auction never puts both versions of one player up in the same game. */
+export const GOATS = `
+Lionel Messi|Barcelona|Argentina|RW/CF|AM|98|24|L|4|5|Finesse Shot+,Dead Ball+,Technical+,Incisive Pass+,Trickster
+Cristiano Ronaldo|Real Madrid|Portugal|LW/ST|STp|98|28|R|4|5|Power Shot+,Aerial+,Rapid+,Dead Ball+,Acrobatic
+Neymar|Barcelona|Brazil|LW|Wi|94|23|R|5|5|Trickster+,Technical+,Rapid+,Finesse Shot
+Ronaldo Nazário|Inter|Brazil|ST|STs|97|21|R|4|5|Rapid+,Finesse Shot+,Trickster+,First Touch
+Diego Maradona|Napoli|Argentina|CAM|AM|97|26|L|3|5|Technical+,Trickster+,Incisive Pass+,Dead Ball+
+Pelé|Icons|Brazil|CF/CAM|STc|98|29|R|4|5|Finesse Shot+,Power Shot+,Acrobatic+,First Touch+
+Zinedine Zidane|Real Madrid|France|CAM|CMp|96|30|R|4|5|Technical+,First Touch+,Incisive Pass+
+Ronaldinho|Barcelona|Brazil|LW/CAM|Wi|96|26|R|4|5|Trickster+,Dead Ball+,Incisive Pass+,Technical
+Johan Cruyff|Ajax|Netherlands|CF|STc|96|27|R|4|5|Technical+,Incisive Pass+,Trickster+
+Thierry Henry|Arsenal|France|ST/LW|STs|95|27|R|4|4|Finesse Shot+,Rapid+,First Touch
+Kaká|AC Milan|Brazil|CAM|AM|94|25|R|4|4|Rapid+,Incisive Pass+,Finesse Shot
+Paolo Maldini|AC Milan|Italy|CB/LB|CBb|95|28|R|4|2|Anticipate+,Jockey+,Block+
+Franz Beckenbauer|Icons|Germany|CB|CBb|95|29|R|4|3|Long Ball Pass+,Anticipate+
+Lev Yashin|Icons|Russia|GK|GK|95|30|R|3|1|Far Reach+,Footwork+,Cross Claimer+
 `;

@@ -1,10 +1,18 @@
 import { memo, useRef, useState } from "react";
 import { CLUBS, NATIONS } from "../data/clubs";
+import { flagUrl } from "../data/nationCodes";
+import CRESTS from "../data/crests.json";
 import { TIER_INFO, type Card } from "../engine/catalog";
 import { hash } from "../engine/rng";
 import { usePhoto } from "./photos";
 
+/** Real flag image (flagcdn.com); drawn stripes if there's no code or it fails to load. */
 export const Flag = memo(function Flag({ nation, className }: { nation: string; className?: string }) {
+  const [bad, setBad] = useState(false); const url = flagUrl(nation);
+  if (url && !bad) return <img className={className} src={url} alt={nation} loading="lazy" decoding="async" draggable={false} onError={() => setBad(true)} />;
+  return <Stripes nation={nation} className={className} />;
+});
+const Stripes = memo(function Stripes({ nation, className }: { nation: string; className?: string }) {
   const n = NATIONS[nation] ?? { colors: ["#556", "#99a"] };
   const k = n.colors.length;
   return (
@@ -14,7 +22,13 @@ export const Flag = memo(function Flag({ nation, className }: { nation: string; 
   );
 });
 
+/** Real club crest (Wikipedia, resolved once by scripts/crests.mjs into src/data/crests.json); drawn badge as fallback. */
 export const Crest = memo(function Crest({ club, className }: { club: string; className?: string }) {
+  const [bad, setBad] = useState(false); const url = (CRESTS as Record<string, string>)[club];
+  if (url && !bad) return <img className={`${className ?? ""} crestimg`} src={url} alt={club} loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} onError={() => setBad(true)} />;
+  return <DrawnCrest club={club} className={className} />;
+});
+const DrawnCrest = memo(function DrawnCrest({ club, className }: { club: string; className?: string }) {
   const c = CLUBS[club] ?? { colors: ["#334", "#aab"] as [string, string], short: club.slice(0, 3).toUpperCase() };
   const fs = c.short.length > 3 ? 9 : 11;
   return (

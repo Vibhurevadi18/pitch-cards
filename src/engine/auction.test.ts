@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiMove, amountFor, auctionReducer, canBid, maxBid, newAuction, nextLot, recentAfter, simulate, squadOf, startPrice, MIN_BID, type AState, type AuctionSetup } from "./auction";
+import { aiMove, amountFor, auctionReducer, canBid, maxBid, newAuction, needsDip, nextLot, recentAfter, simulate, squadOf, startPrice, MIN_BID, type AState, type AuctionSetup } from "./auction";
 import { getCard } from "./catalog";
 import { mulberry32 } from "./rng";
 
@@ -102,5 +102,14 @@ describe("auction", () => {
     for (let i = 0; i < 2000; i++) if (recent.has(getCard(nextLot([empty, empty], "4-3-3", new Set(), rand, recent)!.cardId)!.baseId)) hits++;
     expect(hits / 2000).toBeLessThan(0.12);
     const st = play(setup({ recent: ["a"] }), 2); expect(recentAfter(st)[0]).toBe("a"); expect(recentAfter(st).length).toBe(Math.min(150, 1 + st.used.length));
+  });
+  it("lucky dip: a nearly broke bidder gets the rest at random for the minimum, never overspending", () => {
+    const rand = mulberry32(11); let st = newAuction(setup(), 0, [0, 0], rand);
+    st = { ...st, bidders: [{ ...st.bidders[0], budget: 1100 }, st.bidders[1]] };   // 11 slots, 1,100 left: broke
+    expect(needsDip(st, 0)).toBe(true); expect(needsDip(st, 1)).toBe(false);
+    let now = 0; for (let i = 0; i < 40 && Object.keys(st.bidders[0].team).length < 11; i++) { now += 2500; st = auctionReducer(st, { type: "tick" }, now, rand); }
+    expect(Object.keys(st.bidders[0].team)).toHaveLength(11);
+    expect(st.bidders[0].budget).toBe(0); expect(st.buys.filter((b) => b.dip)).toHaveLength(11); expect(st.dip?.side).toBe(0);
+    expect(new Set(st.used).size).toBe(st.used.length);
   });
 });

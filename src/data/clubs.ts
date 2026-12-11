@@ -1,4 +1,4 @@
-// Club → league + kit colours. Crests are drawn from these colours, no logos.
+// Club → league + kit colours. Real crests come from src/data/crests.json; these colours draw the fallback badge.
 export interface ClubInfo { league: string; colors: [string, string]; short: string }
 
 const L = {
@@ -103,7 +103,7 @@ export const NATIONS: Record<string, { colors: string[]; v?: boolean }> = {
   Ghana: { colors: ["#ce1126", "#fcd116", "#006b3f"] }, Cameroon: { colors: ["#007a5e", "#ce1126", "#fcd116"], v: true },
   "Ivory Coast": { colors: ["#f77f00", "#ffffff", "#009e60"], v: true }, Algeria: { colors: ["#006233", "#ffffff"], v: true },
   Ukraine: { colors: ["#0057b7", "#ffd700"] }, Serbia: { colors: ["#c6363c", "#0c4076", "#ffffff"] },
-  Slovenia: { colors: ["#ffffff", "#0000ff", "#ff0000"] }, Hungary: { colors: ["#cd2a3e", "#ffffff", "#436f4d"] },
+  Liberia: { colors: ["#bf0a30", "#ffffff", "#002868"] }, Bulgaria: { colors: ["#ffffff", "#00966e", "#d62612"] }, Slovenia: { colors: ["#ffffff", "#0000ff", "#ff0000"] }, Hungary: { colors: ["#cd2a3e", "#ffffff", "#436f4d"] },
   Canada: { colors: ["#ff0000", "#ffffff", "#ff0000"], v: true }, Ecuador: { colors: ["#ffdd00", "#ffdd00", "#034ea2", "#ed1c24"] },
   Mexico: { colors: ["#006847", "#ffffff", "#ce1126"], v: true }, Gabon: { colors: ["#009e60", "#fcd116", "#3a75c4"] },
   Uzbekistan: { colors: ["#0099b5", "#ffffff", "#1eb53a"] }, Iceland: { colors: ["#02529c", "#ffffff", "#dc1e35", "#ffffff", "#02529c"] },

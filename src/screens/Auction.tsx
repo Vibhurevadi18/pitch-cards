@@ -89,6 +89,7 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
           <li>Chemistry counts: same club, league or nation makes your team stronger.</li>
           <li>When both XIs are full the match is simulated instantly. The stronger team (rating plus chemistry) usually wins, but upsets happen.</li>
           <li>A draw goes to penalties.</li>
+          <li>🎲 Run low on cash and you stop bidding: your empty slots get a Lucky Dip of random players. Could be a dud, could be a legend.</li>
         </ol>
       </section>
     </div>
@@ -186,6 +187,8 @@ const Banner = ({ text }: { text: string }) => <div className="banner">{text}</d
 /* ── the game, whoever runs it ── */
 function AuctionView({ st, me, send, onLeave, local = false }: { st: AState; me: (0 | 1)[]; send: (a: AAction) => void; onLeave: () => void; local?: boolean }) {
   useAuctionSounds(st);
+  // remember every player put up, lot by lot (not just at the end: people often leave mid-auction)
+  useEffect(() => { if (st.setup.recent) localStorage.setItem(RECENT_KEY, JSON.stringify(recentAfter(st))); }, [st.used.length]);
   if (st.stage === "auction") return <AuctionRoom st={st} me={me} send={send} onLeave={onLeave} local={local} />;
   return <Result st={st} me={me} send={send} onLeave={onLeave} local={local} />;
 }
@@ -204,7 +207,7 @@ function AuctionReward({ won }: { won: boolean }) {
 }
 
 function useAuctionSounds(st: AState) {
-  const prev = useRef({ phase: st.phase, lot: st.lotNo, bid: st.bid?.amount, sec: 0 });
+  const prev = useRef({ phase: st.phase, lot: st.lotNo, bid: st.bid?.amount, sec: 0, dip: st.dip?.at });
   useEffect(() => {
     const p = prev.current;
     if (st.lotNo !== p.lot && st.lot) { const b = bandOf(card(st.lot.cardId)); sfx(b === "legend" || b === "star" ? "walkout" : "flip"); }
@@ -214,11 +217,12 @@ function useAuctionSounds(st: AState) {
       if (st.phase === "sealreveal") sfx("walkout");
       if (st.phase === "nominate") sfx("flip");
     }
+    if (st.dip && st.dip.at !== p.dip) sfx("walkout");
     if (st.bid && st.bid.amount !== p.bid) sfx("bid");
     // heartbeat each second while "going once / twice"
     const sec = st.phase === "bidding" && st.setup.bidding === "live" && st.bid ? Math.ceil((st.deadline - st.now) / 1000) : 0;
     if (sec > 0 && sec <= 3 && sec !== p.sec) sfx("beat");
-    prev.current = { phase: st.phase, lot: st.lotNo, bid: st.bid?.amount, sec };
+    prev.current = { phase: st.phase, lot: st.lotNo, bid: st.bid?.amount, sec, dip: st.dip?.at };
   }, [st]);
 }
 
@@ -292,7 +296,7 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
                 </motion.div>)}
               {lotCard && st.lot && tease >= 3 && (
                 <motion.div key={lotCard.id} className="lotcard" initial={{ y: -40, opacity: 0, rotateY: 180, scale: 0.7 }} animate={{ y: 0, opacity: 1, rotateY: 0, scale: 1 }} exit={{ y: 60, opacity: 0, scale: 0.8 }} transition={{ type: "spring", stiffness: 120, damping: 15 }}>
-                  {(band === "legend" || band === "star") && <span className={`hype ${band}`}>{band === "legend" ? "🔥 LEGEND LOT" : "⭐ STAR LOT"}</span>}
+                  {lotCard.tier === "goat" ? <span className="hype goat">🐐 GOAT LOT · PRIME</span> : (band === "legend" || band === "star") && <span className={`hype ${band}`}>{band === "legend" ? "🔥 LEGEND LOT" : "⭐ STAR LOT"}</span>}
                   <CardView card={lotCard} size="lg" onClick={() => openDetail(lotCard)} />
                   <span className="lotpos">For a <b>{st.lot.pos}</b> · {st.setup.bidding === "sealed" ? "minimum" : "opens at"} <b>{opening(st).toLocaleString()}</b></span>
                 </motion.div>)}
@@ -315,6 +319,12 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
               </motion.div>)}
           </AnimatePresence>
           {st.phase === "sold" && st.sold?.side != null && lotCard && lotCard.overall >= 87 && <Confetti color={glow} n={40} />}
+          <AnimatePresence>
+            {st.dip && st.now - st.dip.at < 3500 && (
+              <motion.div key={`dip${st.dip.at}`} className={`soldbang dipbang p${st.dip.side}`} initial={{ scale: 3, opacity: 0, rotate: 10 }} animate={{ scale: 1, opacity: 1, rotate: 4 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 240, damping: 14 }}>
+                🎲 LUCKY DIP<small>{st.bidders[st.dip.side].name} is low on cash: last {st.dip.n} slot{st.dip.n === 1 ? "" : "s"} filled at random</small>
+              </motion.div>)}
+          </AnimatePresence>
         </section>
       </div>
       <Ticker st={st} />
@@ -326,7 +336,7 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
 const windowClock = (filled: number, total: number) => `23:${String(Math.min(59, Math.floor((filled / total) * 59))).padStart(2, "0")}`;
 
 function Ticker({ st }: { st: AState }) {
-  const items = st.buys.length ? [...st.buys].reverse().map((b) => { const c = card(b.cardId); return `${c.overall >= 87 ? "🚨 HERE WE GO: " : "✍️ "}${st.bidders[b.side].name} ${st.bidders[b.side].name === "You" ? "sign" : "signs"} ${c.name} (${c.overall}) for ${b.price.toLocaleString()}`; })
+  const items = st.buys.length ? [...st.buys].reverse().map((b) => { const c = card(b.cardId); return b.dip ? `🎲 LUCKY DIP: ${st.bidders[b.side].name} ${st.bidders[b.side].name === "You" ? "get" : "gets"} ${c.name} (${c.overall})` : `${c.overall >= 87 ? "🚨 HERE WE GO: " : "✍️ "}${st.bidders[b.side].name} ${st.bidders[b.side].name === "You" ? "sign" : "signs"} ${c.name} (${c.overall}) for ${b.price.toLocaleString()}`; })
     : ["Transfer window is OPEN", "Both clubs need a full XI before 23:59", "Every bid resets the clock", "Chemistry counts: same club, league, nation"];
   let line = items.join("   •   ");
   while (line.length < 220) line += "   •   " + line;   // long enough to fill wide screens
@@ -381,9 +391,9 @@ function BidderPanel({ st, side, mine, send, local, say }: { st: AState; side: 0
       {mine && st.setup.bidding === "sealed" && canSeal(st, side) && <SealBox key={st.lotNo} st={st} side={side} send={send} hidden={local} />}
       {why && <p className="bwhy">{why}: can't bid on this one</p>}
       <div className="bslots">
-        {sq.slots.map((s, i) => { const c = sq.cards[i]; const paid = c && buys.find((x) => x.cardId === c.id)?.price; return (
+        {sq.slots.map((s, i) => { const c = sq.cards[i]; const buy = c && buys.find((x) => x.cardId === c.id), paid = buy?.price; return (
           <div key={s.id} className={`bslot ${c ? "full" : ""} ${lot && !c && s.pos === lot.pos && st.phase !== "nominate" ? "want" : ""}`}>
-            <em>{s.pos}</em>{c ? <><span>{c.short}</span><b>{c.overall}</b><small>{paid ? k(paid) : ""}</small></> : <span className="muted">—</span>}
+            <em>{s.pos}</em>{c ? <><span>{c.short}</span><b>{c.overall}</b><small>{buy?.dip ? "🎲" : paid ? k(paid) : ""}</small></> : <span className="muted">—</span>}
           </div>); })}
       </div>
     </section>
@@ -438,7 +448,6 @@ function MiniXI({ st, side }: { st: AState; side: 0 | 1 }) {
 }
 function Result({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)[]; send: (a: AAction) => void; onLeave: () => void; local: boolean }) {
   const r = st.result!, w = r.winner, n = st.bidders;
-  useEffect(() => { localStorage.setItem(RECENT_KEY, JSON.stringify(recentAfter(st))); }, [st.lotNo]);   // remember this game's players for next time
   return (
     <div style={{ display: "grid", gap: 16 }}>
       <motion.section className={`splash good goal winbox p${w}`} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>

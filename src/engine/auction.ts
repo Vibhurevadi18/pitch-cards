@@ -20,7 +20,7 @@ const REVEAL = 1400, SOLD_MS = 2300, UNSOLD_MS = 1300, SEAL_SHOW = 2600;
 export interface AuctionSetup { names: [string, string]; budget: number; formation: string; bidding: "live" | "sealed"; nominate: "random" | "turns"; reset: number; ai?: [boolean, boolean]; recent?: string[] }   // recent: baseIds auctioned in earlier games, shown less
 export interface Bidder { name: string; budget: number; team: Record<string, string> }   // slot id → card id
 export interface Lot { cardId: string; pos: string }
-export interface Buy { side: 0 | 1; cardId: string; price: number }
+export interface Buy { side: 0 | 1; cardId: string; price: number; dip?: boolean }   // dip: filled by the lucky dip, not won at auction
 export interface Goal { side: 0 | 1; min: number; cardId: string }
 export interface MatchResult { score: [number, number]; goals: Goal[]; pens?: [number, number]; winner: 0 | 1; strength: [number, number] }
 export interface AState {
@@ -32,6 +32,8 @@ export interface AState {
   deadline: number; until: number; now: number;
   sold?: { side: 0 | 1 | null; price: number; tie?: boolean };
   lotNo: number; wins: [number, number];
+  /** last lucky dip, for the on-screen announcement */
+  dip?: { side: 0 | 1; at: number; n: number };
   /** simulated match, set when the auction ends */
   result?: MatchResult;
 }
@@ -51,14 +53,14 @@ export const canUse = (b: Bidder, formation: string, pos: string) => openSlots(b
 
 /** Opening price, scaled so a 30k budget buys roughly one superstar and a solid XI. */
 export function startPrice(c: Card, budget = 30000) {
-  const raw = Math.max(1, c.overall - 72) ** 2 * 5.5 * (c.tier === "icon" || c.tier === "toty" ? 1.4 : 1);
+  const raw = Math.max(1, c.overall - 72) ** 2 * 5.5 * (c.tier === "goat" ? 1.8 : c.tier === "icon" || c.tier === "toty" ? 1.4 : 1);
   return Math.max(MIN_BID, Math.round((raw * budget) / 30000 / 100) * 100);
 }
 
 /** Per-player weight: every player at a position gets a real chance, a bit more for better ones;
     players from recent games come up far less, so each auction feels different. */
 const BAND_W: Record<Band, number> = { solid: 1, good: 1.3, star: 1.6, legend: 1.2 };
-const RECENT_W = 0.12;
+const RECENT_W = 0.05;   // players seen in recent games come up 20x less, so the whole ~530-player pool cycles before repeats
 
 /** Next player up: a position at least one bidder still needs (shared needs come up more). */
 export function nextLot(bs: [Bidder, Bidder], formation: string, used: Set<string>, rand: () => number = Math.random, recent: Set<string> = new Set()): Lot | null {
@@ -116,7 +118,7 @@ function finish(st: AState, rand: () => number): AState {
 }
 
 /** Players to show less next game: this game's lots plus earlier ones, newest kept. */
-export const recentAfter = (st: AState) => [...(st.setup.recent ?? []), ...st.used].slice(-150);
+export const recentAfter = (st: AState) => [...new Set([...(st.setup.recent ?? []), ...st.used])].slice(-400);
 
 /* ── the reducer ── */
 export function newAuction(setup: AuctionSetup, now: number, wins: [number, number] = [0, 0], rand: () => number = Math.random): AState {
@@ -140,7 +142,34 @@ export const canBid = (st: AState, side: 0 | 1, inc: number) =>
   st.stage === "auction" && st.phase === "bidding" && st.setup.bidding === "live" && eligible(st, side) && st.bid?.side !== side && amountFor(st, inc) <= maxBid(st.bidders[side], st.setup.formation);
 export const canSeal = (st: AState, side: 0 | 1) => st.stage === "auction" && st.phase === "bidding" && st.setup.bidding === "sealed" && eligible(st, side) && st.sealed[side] == null;
 
+/* Lucky dip: a bidder who is nearly out of money stops getting lots (they could only nick players for
+   the minimum). Their empty slots are filled at once with random players
+   at the minimum price: mostly ordinary, sometimes a star. Pure luck, no cherry-picking cheap stars. */
+export const DIP_SHARE = 0.04;   // "nearly out" = can't bid more than 4% of the starting budget
+const DIP_ODDS: Record<Band, number> = { solid: 60, good: 28, star: 9, legend: 3 };
+export const needsDip = (st: AState, side: 0 | 1) => {
+  const f = st.setup.formation, b = st.bidders[side];
+  if (!openSlots(b, f).length) return false;
+  return maxBid(b, f) < st.setup.budget * DIP_SHARE;
+};
+export function luckyDip(st: AState, side: 0 | 1, now: number, rand: () => number): AState {
+  const f = st.setup.formation; const used = new Set(st.used); let b = st.bidders[side]; const buys = [...st.buys];
+  for (const slot of openSlots(b, f)) {
+    let cands = POOL.filter((c) => !used.has(c.baseId) && fit(c, slot.pos) === "natural");
+    if (!cands.length) cands = POOL.filter((c) => !used.has(c.baseId) && fit(c, slot.pos) !== "off");
+    const bands = (Object.keys(DIP_ODDS) as Band[]).filter((k) => cands.some((c) => bandOf(c) === k));
+    let u = rand() * bands.reduce((a, k) => a + DIP_ODDS[k], 0);
+    const band = bands.find((k) => (u -= DIP_ODDS[k]) <= 0) ?? bands[0];
+    const pool = cands.filter((c) => bandOf(c) === band); const c = pool[Math.floor(rand() * pool.length)];
+    const price = Math.min(MIN_BID, b.budget);
+    b = award(b, f, { cardId: c.id, pos: slot.pos }, price); used.add(c.baseId); buys.push({ side, cardId: c.id, price, dip: true });
+  }
+  const bidders = [...st.bidders] as [Bidder, Bidder]; bidders[side] = b;
+  return { ...st, bidders, buys, used: [...used], dip: { side, at: now, n: buys.length - st.buys.length } };
+}
+
 function draw(st: AState, now: number, rand: () => number): AState {
+  for (const side of [0, 1] as const) if (needsDip(st, side)) st = luckyDip(st, side, now, rand);
   const used = new Set(st.used); const f = st.setup.formation;
   const full = openSlots(st.bidders[0], f).length + openSlots(st.bidders[1], f).length === 0;
   if (full) return finish(st, rand);
@@ -225,28 +254,59 @@ export function auctionReducer(st: AState, act: AAction, now: number, rand: () =
 
 
 /* ── AI bidder ── */
-/** What a lot is worth to the AI: its fair share of the money left, if the budget were split across
-    the empty slots by asking price (a typical 83 rated player filling each other slot), times a stable
-    per-lot mood. So it fights hard for stars, saves on fillers, and spends everything by the end. */
+/** What a lot is worth to the AI. It starts from its fair share of the money left (budget split across the
+    empty slots by asking price), then reasons like a manager:
+    - quality: stars are worth a premium, because they lift team rating more than fillers
+    - chemistry: same club, league or nation as players it already owns
+    - scarcity: few players this good left at the position means fight now
+    - denial: the rival needs this position and can afford it, so pay a little more to block them
+    - pacing: richer than the rival per empty slot means it can afford to be aggressive
+    plus a small stable per-lot mood so it isn't predictable. */
 export function aiValue(st: AState, side: 0 | 1): number {
   if (!st.lot) return 0;
-  const b = st.bidders[side], f = st.setup.formation, n = openSlots(b, f).length;
-  const ask = startPrice(card(st.lot.cardId), st.setup.budget), typical = (11 ** 2 * 5.5 * st.setup.budget) / 30000;
+  const b = st.bidders[side], rv = st.bidders[1 - side], f = st.setup.formation, n = openSlots(b, f).length;
+  const c = card(st.lot.cardId);
+  const ask = startPrice(c, st.setup.budget), typical = (11 ** 2 * 5.5 * st.setup.budget) / 30000;
   const fair = (b.budget * ask) / (ask + (n - 1) * typical);
-  const mood = 0.7 + ((hash(`${st.lot.cardId}:${st.lotNo}:${side}`) % 1000) / 1000) * 0.6;
-  return Math.min(maxBid(b, f), Math.round((fair * mood) / 100) * 100);
+  const quality = 1 + Math.max(0, c.overall - 84) * 0.05;
+  const mine = Object.values(b.team).map(card);
+  const chem = 1 + Math.min(0.3, mine.filter((m) => m.club === c.club).length * 0.1 + mine.filter((m) => m.league === c.league).length * 0.03 + mine.filter((m) => m.nation === c.nation).length * 0.04);
+  const used = new Set(st.used), better = POOL.filter((x) => !used.has(x.baseId) && x.overall >= c.overall - 1 && fit(x, st.lot!.pos) === "natural").length;
+  const scarce = better <= 2 ? 1.2 : better <= 6 ? 1.08 : 1;
+  const rn = openSlots(rv, f).length;
+  const deny = canUse(rv, f, st.lot.pos) && maxBid(rv, f) > ask ? 1.08 : 1;
+  const pace = rn && n ? Math.min(1.15, Math.max(0.9, (b.budget / n) / (rv.budget / rn || 1))) : 1;
+  const mood = 0.88 + ((hash(`${st.lot.cardId}:${st.lotNo}:${side}`) % 1000) / 1000) * 0.24;
+  return Math.min(maxBid(b, f), Math.round((fair * quality * chem * scarce * deny * pace * mood) / 100) * 100);
 }
 
 /** The AI's next action for `side`, or null to wait. Call it now and then, not every tick, so it feels human. */
 export function aiMove(st: AState, side: 0 | 1, rand: () => number = Math.random): AAction | null {
   if (st.stage !== "auction") return null;
-  if (st.phase === "nominate") return st.nominator === side && st.nomOpts?.length ? { type: "nominate", side, idx: Math.floor(rand() * st.nomOpts.length) } : null;
+  const f = st.setup.formation, rv = st.bidders[1 - side];
+  if (st.phase === "nominate") {
+    if (st.nominator !== side || !st.nomOpts?.length) return null;
+    // nominate the priciest player the rival needs and it doesn't: drain their budget
+    const score = (l: Lot) => (canUse(rv, f, l.pos) ? 2 : 0) - (canUse(st.bidders[side], f, l.pos) ? 1 : 0) + startPrice(card(l.cardId), st.setup.budget) / 1e5;
+    const best = st.nomOpts.map((l, i) => ({ i, s: score(l) })).sort((a, b) => b.s - a.s)[0];
+    return { type: "nominate", side, idx: rand() < 0.8 ? best.i : Math.floor(rand() * st.nomOpts.length) };
+  }
   if (st.phase !== "bidding" || !eligible(st, side)) return null;
   const v = aiValue(st, side);
-  if (st.setup.bidding === "sealed") return st.sealed[side] != null ? null : v >= opening(st) ? { type: "seal", side, amount: v } : { type: "pass", side };
+  if (st.setup.bidding === "sealed") {
+    if (st.sealed[side] != null) return null;
+    // sealed: shade the bid down when the rival can't afford much (no need to overpay)
+    const cap = eligible(st, (1 - side) as 0 | 1) ? maxBid(rv, f) + 100 : opening(st);
+    const amt = Math.min(v, Math.max(opening(st), cap));
+    return amt >= opening(st) ? { type: "seal", side, amount: amt } : { type: "pass", side };
+  }
   if (st.bid?.side === side || st.passed[side]) return null;
-  // jump bid now and then when the price is still far below what it is willing to pay
-  const jump = [...INCS].reverse().find((i) => v - amountFor(st, i) > i * 4 && rand() < 0.4);
+  const left = st.deadline - st.now, price = amountFor(st, INCS[0]);
+  if (price > v) return { type: "pass", side };
+  // snipe: when it's comfortably under value, let the clock run and strike late ("going once…")
+  if (st.bid && left > 2600 && v - price > INCS[1] && rand() < 0.75) return null;
+  // jump bid now and then when the price is still far below what it is willing to pay, to scare the rival off
+  const jump = [...INCS].reverse().find((i) => v - amountFor(st, i) > i * 4 && rand() < 0.35);
   const inc = jump ?? INCS[0];
-  return canBid(st, side, inc) && amountFor(st, inc) <= v ? { type: "bid", side, inc } : { type: "pass", side };
+  return canBid(st, side, inc) && amountFor(st, inc) <= v ? { type: "bid", side, inc } : canBid(st, side, INCS[0]) ? { type: "bid", side, inc: INCS[0] } : { type: "pass", side };
 }

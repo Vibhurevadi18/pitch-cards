@@ -1,15 +1,15 @@
 /* Builds the card catalogue once at startup: base cards from the roster, then promo cards
    chosen by algorithm (Team of the Year, Team of the Week, Future Stars). */
-import { ROSTER, ICONS } from "../data/roster";
+import { ROSTER, ICONS, GOATS } from "../data/roster";
 import { CLUBS } from "../data/clubs";
 import { generateAttrs, faceOf, overallOf, priceOf, POS_GROUP, clamp, type Attrs, type Face, type AttrKey } from "./ratings";
 import { hash, mulberry32, slug } from "./rng";
 
-export type Tier = "bronze" | "silver" | "gold" | "rare_gold" | "totw" | "future" | "toty" | "icon" | "flashback" | "evo";
+export type Tier = "bronze" | "silver" | "gold" | "rare_gold" | "totw" | "future" | "toty" | "icon" | "goat" | "flashback" | "evo";
 export const TIER_INFO: Record<Tier, { label: string; mult: number }> = {
   bronze: { label: "Bronze", mult: 0.5 }, silver: { label: "Silver", mult: 0.75 }, gold: { label: "Gold", mult: 1 },
   rare_gold: { label: "Rare Gold", mult: 1.25 }, totw: { label: "Team of the Week", mult: 1.7 }, future: { label: "Future Stars", mult: 2 },
-  toty: { label: "Team of the Year", mult: 3.2 }, icon: { label: "Icon", mult: 2.6 }, flashback: { label: "Flashback", mult: 2.2 },
+  toty: { label: "Team of the Year", mult: 3.2 }, icon: { label: "Icon", mult: 2.6 }, goat: { label: "GOAT · Prime", mult: 4 }, flashback: { label: "Flashback", mult: 2.2 },
   evo: { label: "Evolution", mult: 1.4 },
 };
 
@@ -93,6 +93,8 @@ function buildCatalog() {
     const id = `${c.id}-${slug(c.club)}`; seen.add(id); return { ...c, id, baseId: id };
   });
   const icons = ICONS.trim().split("\n").map((l) => build(l, true)).filter(Boolean) as Card[];
+  // GOAT prime cards: same baseId as the player's other card, so one version per auction
+  const goats = (GOATS.trim().split("\n").map((l) => build(l, true)).filter(Boolean) as Card[]).map((c) => ({ ...c, id: `${c.baseId}-goat`, tier: "goat" as Tier, price: priceOf(c.overall, TIER_INFO.goat.mult) }));
   // Team of the Year: the algorithm's best XI
   const toty = bestXI(base).map((c) => boost(c, "toty", 5, "toty"));
   // Future Stars: best 8 players aged 21 or under
@@ -101,7 +103,7 @@ function buildCatalog() {
   const rand = mulberry32(weekNumber() * 7919 + 13);
   const form = base.filter((c) => c.overall >= 76 && c.overall <= 85).map((c) => ({ c, k: c.overall + rand() * 18 }));
   const totw = bestXI(form.sort((a, b) => b.k - a.k).map((x) => x.c).map((c, i) => ({ ...c, overall: 1000 - i }))).map((c) => boost(CATALOG_BASE(base, c.baseId), "totw", 3, "totw"));
-  const all = [...base, ...icons, ...toty, ...future, ...totw];
+  const all = [...base, ...icons, ...goats, ...toty, ...future, ...totw];
   const byId = new Map(all.map((c) => [c.id, c]));
   return { all, base, icons, toty, future, totw, byId };
 }
