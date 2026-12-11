@@ -1,8 +1,8 @@
-# Pitch Cards
+# Deadline Day
 
 A browser football card game: bid for players in a live auction against an AI manager or a friend, then play the match.
 
-**Play it: [pitch-cards.vercel.app](https://pitch-cards.vercel.app)**
+**Play it: [deadlineday.vercel.app](https://deadlineday.vercel.app)**
 
 Built with React 19, TypeScript, Vite and Zustand. It runs entirely in the browser: there is no backend, and progress is saved to `localStorage`.
 

@@ -22,7 +22,7 @@ export function App() {
   return (
     <div className="shell">
       <header className="top">
-        <div className="brand"><i>P</i>PITCH CARDS</div>
+        <div className="brand"><i>D</i>DEADLINE DAY</div>
         <nav className="tabs" role="tablist" aria-label="Sections">
           {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className="tab" onClick={() => go(t.id)}>{t.label}
             {t.id === "club" && newCount > 0 && <span className="dot" aria-label={`${newCount} new`} />}

@@ -44,7 +44,7 @@ export function Radio() {
       </button>
       {loaded && (
         <aside className="radio" hidden={!open} aria-label="Radio">
-          <div className="radiohead"><span className="eyebrow">📻 Pitch Cards Radio</span><button className="radioclose" onClick={() => setOpen(false)} aria-label="Hide radio">✕</button></div>
+          <div className="radiohead"><span className="eyebrow">📻 Deadline Day Radio</span><button className="radioclose" onClick={() => setOpen(false)} aria-label="Hide radio">✕</button></div>
           <div className="radioplayer"><div ref={mount} /></div>
           <p className="muted small">Full songs need you logged in to Spotify in this browser. Otherwise Spotify plays 30-second previews.</p>
         </aside>
