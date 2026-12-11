@@ -2,6 +2,8 @@
 
 A browser football card game: draft a squad, play it in a real-time top-down match, and take on a friend in a live two-player auction.
 
+**Play it: [pitch-cards.vercel.app](https://pitch-cards.vercel.app)**
+
 Built with React 19, TypeScript, Vite and Zustand. It runs entirely in the browser: there is no backend, and progress is saved to `localStorage`.
 
 ## Game modes
@@ -18,13 +20,13 @@ Built with React 19, TypeScript, Vite and Zustand. It runs entirely in the brows
 
 Auction 2P can be played online, peer to peer over WebRTC ([PeerJS](https://peerjs.com/)). The host creates a four-letter room code and the friend joins with it. PeerJS's public server only introduces the two browsers. The host runs the game and the guest sends its actions.
 
-## Getting started
+## Development
 
 Requires Node.js 22.12 or newer (see `.nvmrc`).
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev
 ```
 
 ## Scripts
