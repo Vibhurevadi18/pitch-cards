@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { useGame } from "./store";
 import { Coin, DetailModal, Toasts, sfx } from "./ui/kit";
+import { Radio } from "./ui/Radio";
 import { OBJECTIVES, levelOf } from "./engine/progress";
 import Play from "./screens/Play";
 
@@ -31,6 +32,7 @@ export function App() {
         </nav>
         <div className="wallet">
           <button className="lvl" onClick={() => go("goals")} aria-label={`Level ${lv.level}`}><span>Level <b>{lv.level}</b></span><div className="bar"><i style={{ width: `${(lv.into / lv.need) * 100}%` }} /></div></button>
+          <Radio />
           <span className="coins" aria-label={`${coins} coins`}><Coin />{coins.toLocaleString()}</span>
           <button className="iconbtn" onClick={() => set({ sound: !sound })} aria-label={sound ? "Mute sound" : "Unmute sound"} aria-pressed={sound}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" />{sound ? <path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" /> : <path d="M17 9l5 6M22 9l-5 6" />}</svg>
