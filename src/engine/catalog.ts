@@ -1,0 +1,110 @@
+/* Builds the card catalogue once at startup: base cards from the roster, then promo cards
+   chosen by algorithm (Team of the Year, Team of the Week, Future Stars). */
+import { ROSTER, ICONS } from "../data/roster";
+import { CLUBS } from "../data/clubs";
+import { generateAttrs, faceOf, overallOf, priceOf, POS_GROUP, clamp, type Attrs, type Face, type AttrKey } from "./ratings";
+import { hash, mulberry32, slug } from "./rng";
+
+export type Tier = "bronze" | "silver" | "gold" | "rare_gold" | "totw" | "future" | "toty" | "icon" | "flashback" | "evo";
+export const TIER_INFO: Record<Tier, { label: string; mult: number }> = {
+  bronze: { label: "Bronze", mult: 0.5 }, silver: { label: "Silver", mult: 0.75 }, gold: { label: "Gold", mult: 1 },
+  rare_gold: { label: "Rare Gold", mult: 1.25 }, totw: { label: "Team of the Week", mult: 1.7 }, future: { label: "Future Stars", mult: 2 },
+  toty: { label: "Team of the Year", mult: 3.2 }, icon: { label: "Icon", mult: 2.6 }, flashback: { label: "Flashback", mult: 2.2 },
+  evo: { label: "Evolution", mult: 1.4 },
+};
+
+export interface Card {
+  id: string; baseId: string; name: string; short: string; club: string; league: string; nation: string;
+  positions: string[]; arch: string; tier: Tier; overall: number; face: Face; attrs: Attrs;
+  age: number; foot: "R" | "L"; wf: number; sm: number; styles: string[]; stylesPlus: string[];
+  height: number; price: number;
+}
+
+const SHORT: Record<string, string> = { "Vinícius Júnior": "Vini Jr.", "Lamine Yamal": "Lamine Yamal", "Cristiano Ronaldo": "Ronaldo", "Son Heung-min": "Son", "Kim Min-jae": "Kim", "Lee Kang-in": "Lee", "Ronaldo Nazário": "R9", "Luis Suárez Charris": "Luis Suárez", "André-Frank Zambo Anguissa": "Anguissa", "Trent Alexander-Arnold": "Alexander-Arnold" };
+const shortName = (n: string) => {
+  if (SHORT[n]) return SHORT[n];
+  const parts = n.split(" ");
+  if (parts.length === 1) return n;
+  const particles = ["van", "de", "di", "da", "dos", "der", "ter", "el", "le", "la"];
+  const i = parts.findIndex((p, k) => k > 0 && particles.includes(p.toLowerCase()));
+  return i > 0 ? parts.slice(i).join(" ") : parts[parts.length - 1];
+};
+
+const HEIGHT: Record<string, number> = { STt: 191, CBs: 188, CBb: 187, GK: 191, GKs: 190, DMd: 181, STc: 184, STp: 182, STs: 180, CMb: 181, CMp: 176, DMp: 180, AM: 175, Wp: 175, Wi: 176, FBa: 177, FBd: 179 };
+
+function build(line: string, isIcon: boolean): Card | null {
+  const f = line.split("|").map((s) => s.trim());
+  if (f.length < 10) return null;
+  const [name, club, nation, posStr, arch, lvl, age, foot, wf, sm, styleStr = ""] = f;
+  const level = +lvl; if (!level) return null;
+  const positions = posStr.split("/");
+  const attrs = generateAttrs(name, arch, level, +age, positions[0]);
+  const isGK = positions[0] === "GK";
+  const face = faceOf(attrs, isGK);
+  const overall = overallOf(positions[0], face);
+  const styles: string[] = [], stylesPlus: string[] = [];
+  for (const s of styleStr.split(",").map((x) => x.trim()).filter(Boolean)) (s.endsWith("+") ? stylesPlus : styles).push(s.replace(/\+$/, ""));
+  const info = CLUBS[club];
+  const tier: Tier = isIcon ? "icon" : overall >= 75 ? (overall >= 84 || (overall >= 80 && stylesPlus.length) ? "rare_gold" : "gold") : overall >= 65 ? "silver" : "bronze";
+  const id = slug(name);
+  return {
+    id, baseId: id, name, short: shortName(name), club, league: info?.league ?? "Rest of World", nation,
+    positions, arch, tier, overall, face, attrs, age: +age, foot: foot as "R" | "L", wf: +wf, sm: +sm, styles, stylesPlus,
+    height: (HEIGHT[arch] ?? 180) + Math.round(((hash(name) % 9) - 4)), price: priceOf(overall, TIER_INFO[tier].mult),
+  };
+}
+
+/** Boost a card into a promo version: raises the attributes that matter for its position. */
+export function boost(c: Card, tier: Tier, by: number, suffix: string): Card {
+  const a = { ...c.attrs };
+  const g = POS_GROUP[c.positions[0]];
+  const focus: AttrKey[] = g === "GK" ? ["gkDiving", "gkHandling", "gkReflexes", "gkPositioning", "gkKicking"]
+    : (Object.keys(a) as AttrKey[]).filter((k) => !k.startsWith("gk") && a[k] >= c.overall - 22);
+  for (const k of focus) a[k] = clamp(a[k] + by + (a[k] > 90 ? -Math.floor(by / 3) : 0));
+  const face = faceOf(a, g === "GK");
+  const overall = overallOf(c.positions[0], face);
+  return { ...c, id: `${c.baseId}-${suffix}`, tier, attrs: a, face, overall, price: priceOf(overall, TIER_INFO[tier].mult) };
+}
+
+const FORM_433 = ["GK", "LB", "CB", "CB", "RB", "CM", "CM", "CM", "LW", "ST", "RW"];
+const fits = (c: Card, pos: string) => c.positions.includes(pos) || (pos === "CM" && (c.positions.includes("CAM") || c.positions.includes("CDM")))
+  || (pos === "LB" && c.positions.includes("LWB")) || (pos === "RB" && c.positions.includes("RWB"));
+
+/** Greedy best XI for a 4-3-3. */
+export function bestXI(pool: Card[], used = new Set<string>()) {
+  const out: Card[] = [];
+  for (const pos of FORM_433) {
+    const c = pool.filter((p) => !used.has(p.baseId) && fits(p, pos)).sort((a, b) => b.overall - a.overall)[0];
+    if (c) { out.push(c); used.add(c.baseId); }
+  }
+  return out;
+}
+
+export function weekNumber(d = new Date()) {
+  return Math.floor((d.getTime() - new Date(2026, 0, 5).getTime()) / (7 * 864e5));
+}
+
+const CATALOG_BASE = (base: Card[], id: string) => base.find((c) => c.baseId === id)!;
+
+function buildCatalog() {
+  const seen = new Set<string>();
+  const base = (ROSTER.trim().split("\n").map((l) => build(l, false)).filter(Boolean) as Card[]).map((c) => {
+    if (!seen.has(c.id)) { seen.add(c.id); return c; }
+    const id = `${c.id}-${slug(c.club)}`; seen.add(id); return { ...c, id, baseId: id };
+  });
+  const icons = ICONS.trim().split("\n").map((l) => build(l, true)).filter(Boolean) as Card[];
+  // Team of the Year: the algorithm's best XI
+  const toty = bestXI(base).map((c) => boost(c, "toty", 5, "toty"));
+  // Future Stars: best 8 players aged 21 or under
+  const future = base.filter((c) => c.age <= 21 && c.overall >= 74).sort((a, b) => b.overall - a.overall).slice(0, 8).map((c) => boost(c, "future", 6, "fs"));
+  // Team of the Week: a seeded weekly pick of in-form golds
+  const rand = mulberry32(weekNumber() * 7919 + 13);
+  const form = base.filter((c) => c.overall >= 76 && c.overall <= 85).map((c) => ({ c, k: c.overall + rand() * 18 }));
+  const totw = bestXI(form.sort((a, b) => b.k - a.k).map((x) => x.c).map((c, i) => ({ ...c, overall: 1000 - i }))).map((c) => boost(CATALOG_BASE(base, c.baseId), "totw", 3, "totw"));
+  const all = [...base, ...icons, ...toty, ...future, ...totw];
+  const byId = new Map(all.map((c) => [c.id, c]));
+  return { all, base, icons, toty, future, totw, byId };
+}
+
+export const CATALOG = buildCatalog();
+export const getCard = (id: string) => CATALOG.byId.get(id);

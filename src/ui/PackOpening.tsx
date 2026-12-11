@@ -1,0 +1,223 @@
+/* Pack opening, modelled on EA FC's walkout:
+   1. the pack sits in front of the tunnel → tap it
+   2. TUNNEL: gold lights race along the floor to the far end. The tell: if light bars pop
+      up at the end of the tunnel, it's a walkout (their colour hints at the card type)
+   3. a dark silhouette walks out of the tunnel, lit from behind
+   4. info plates one by one: position → nation (waving flag) → league → club
+   5. the rating counts up like a slot machine
+   6. flash: the card bursts in with fireworks. Two walkouts in one pack = double walkout
+   7. the rest of the pack is dealt face-down and flips one by one */
+import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { isWalkout, type PackDef } from "../engine/packs";
+import type { Card } from "../engine/catalog";
+import { CardView, Crest, Face, Flag } from "./CardView";
+import { usePhoto } from "./photos";
+import { cutout, useCutout } from "./cutout";
+import { openDetail, sfx, toast } from "./kit";
+
+export interface Opened { cards: Card[]; dupes: Set<string>; pity: boolean; pack: PackDef; msgs: string[] }
+type Step = "pack" | "tunnel" | "walk" | "pos" | "nation" | "league" | "club" | "rating" | "reveal" | "spread";
+
+export function glowOf(c: Card) {
+  if (c.tier === "icon") return "#fff3c4";
+  if (c.tier === "toty") return "#4f7bff";
+  if (c.tier === "future") return "#ff5fd2";
+  if (c.tier === "totw") return "#f3d27a";
+  if (c.overall >= 86) return "#ffcf4a";
+  if (c.tier === "rare_gold") return "#ffd76a";
+  if (c.tier === "gold") return "#e9d38a";
+  return "#b9c6d6";
+}
+
+export function Confetti({ color, n = 60 }: { color: string; n?: number }) {
+  const bits = useMemo(() => Array.from({ length: n }, (_, i) => ({
+    x: (Math.random() - 0.5) * 1100, y: -200 - Math.random() * 500, r: Math.random() * 720 - 360, d: 1.4 + Math.random() * 1.2,
+    c: i % 3 === 0 ? "#fff" : i % 3 === 1 ? color : "#b6f24a", w: 6 + Math.random() * 8,
+  })), [color, n]);
+  return <div className="confetti" aria-hidden="true">{bits.map((b, i) => (
+    <motion.i key={i} style={{ background: b.c, width: b.w, height: b.w * 0.45 }}
+      initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }}
+      animate={{ x: b.x, y: [0, b.y, b.y + 900], rotate: b.r, opacity: [1, 1, 0] }}
+      transition={{ duration: b.d * 1.6, ease: "easeOut", times: [0, 0.35, 1] }} />))}</div>;
+}
+
+/** Firework bursts: rings of sparks at a few points, staggered. */
+function Fireworks({ color }: { color: string }) {
+  const bursts = useMemo(() => Array.from({ length: 6 }, (_, b) => ({
+    x: (b % 3 - 1) * 34 + (Math.random() - 0.5) * 10, y: -18 - Math.random() * 22 + (b > 2 ? 14 : 0), delay: b * 0.32,
+    sparks: Array.from({ length: 22 }, (_, i) => ({ a: (i / 22) * Math.PI * 2, d: 90 + Math.random() * 70 })), c: b % 2 ? "#fff" : color,
+  })), [color]);
+  return <div className="fireworks" aria-hidden="true">{bursts.map((b, k) => (
+    <div key={k} className="burst" style={{ left: `${50 + b.x}%`, top: `${50 + b.y}%` }}>
+      {b.sparks.map((s, i) => <motion.i key={i} style={{ background: b.c, boxShadow: `0 0 8px ${b.c}` }}
+        initial={{ x: 0, y: 0, opacity: 0, scale: 1 }} animate={{ x: Math.cos(s.a) * s.d, y: [0, Math.sin(s.a) * s.d, Math.sin(s.a) * s.d + 60], opacity: [0, 1, 0], scale: [1, 1, 0.3] }}
+        transition={{ delay: b.delay, duration: 1.5, ease: "easeOut", repeat: 2, repeatDelay: 1.4 }} />)}
+    </div>))}</div>;
+}
+
+/** The walkout figure: the player's real photo, first a black backlit silhouette, then lit up
+   step by step (FC keeps you guessing until the club/rating), with 3D sway, rim light and fog. */
+function WalkoutFigure({ card, light }: { card: Card; light: number }) {
+  const photo = usePhoto(card.name, card.club);
+  const big = photo?.replace(/\/(\d+)px-/, "/960px-");
+  const cut = useCutout(big);
+  return (
+    <div className="wfig" style={{ ["--lit" as string]: light }}>
+      <div className="wfig-3d">
+        {cut ? <img className="cut" src={cut} alt="" /> : big ? <img src={big} alt="" referrerPolicy="no-referrer" onError={(e) => { if (photo && e.currentTarget.src !== photo) e.currentTarget.src = photo; }} /> : <Face card={card} className="wfig-face" />}
+        <i className="rim" style={cut ? { WebkitMaskImage: `url(${cut})`, maskImage: `url(${cut})`, WebkitMaskSize: "contain", maskSize: "contain", WebkitMaskPosition: "50% 100%", maskPosition: "50% 100%", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" } : undefined} />
+      </div>
+      <i className="wfig-floor" />
+      <i className="fog f1" /><i className="fog f2" />
+    </div>
+  );
+}
+
+/** Starts the photo lookup + cutout while the tunnel plays, so the walkout is ready on time. */
+function Prefetch({ card }: { card: Card }) {
+  const photo = usePhoto(card.name, card.club);
+  useEffect(() => { if (photo && import.meta.env.MODE !== "test") cutout(photo.replace(/\/(\d+)px-/, "/960px-")); }, [photo]);
+  return null;
+}
+
+/** Rating that spins like a slot machine and lands on the real number. */
+function RatingRoll({ value }: { value: number }) {
+  const [n, setN] = useState(60);
+  useEffect(() => {
+    let i = 0; const steps = 16;
+    const t = setInterval(() => { i++; setN(i >= steps ? value : Math.floor(60 + Math.random() * 39)); if (i >= steps) clearInterval(t); }, 70);
+    return () => clearInterval(t);
+  }, [value]);
+  return <span className={`rating num ${n === value ? "landed" : ""}`}>{n}</span>;
+}
+
+const TIMES: Partial<Record<Step, [Step, number]>> = {
+  walk: ["pos", 1300], pos: ["nation", 1250], nation: ["league", 1350], league: ["club", 1150], club: ["rating", 1350], rating: ["reveal", 1900],
+};
+
+export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void }) {
+  const walks = data.cards.filter(isWalkout);
+  const rest = data.cards.filter((c) => !isWalkout(c));
+  const [wi, setWi] = useState(0);
+  const top = walks[wi];
+  const glow = glowOf(walks[0] ?? data.cards[0]);
+  const [step, setStep] = useState<Step>("pack");
+  const [flipped, setFlipped] = useState(0);
+
+  // tunnel: lights run, then either the tell (walkout) or a cut to the cards
+  useEffect(() => {
+    if (step !== "tunnel") return;
+    const t1 = walks.length ? setTimeout(() => sfx("walkout"), 1500) : undefined;
+    const t2 = setTimeout(() => { setStep(walks.length ? "walk" : "spread"); if (!walks.length) sfx("flip"); }, walks.length ? 3300 : 2000);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [step, walks.length]);
+
+  // walkout timeline
+  useEffect(() => {
+    const n = TIMES[step]; if (!n) return;
+    const t = setTimeout(() => { setStep(n[0]); sfx(n[0] === "reveal" ? "goal" : n[0] === "rating" ? "walkout" : "flip"); }, n[1]);
+    return () => clearTimeout(t);
+  }, [step, wi]);
+
+  // deal the rest
+  useEffect(() => {
+    if (step !== "spread" || flipped >= rest.length) return;
+    const t = setTimeout(() => { setFlipped(flipped + 1); sfx("flip"); }, flipped === 0 ? 500 : 260);
+    return () => clearTimeout(t);
+  }, [step, flipped, rest.length]);
+
+  useEffect(() => { if (data.pity) toast("Pity timer: guaranteed big pull!"); }, [data.pity]);
+  const tap = () => { if (step === "pack") { setStep("tunnel"); sfx("tap"); } };
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onDone(); if ((e.key === " " || e.key === "Enter") && step === "pack") { e.preventDefault(); tap(); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); });
+
+  const skip = () => { if (walks.length && step !== "reveal") setStep("reveal"); else { setStep("spread"); setFlipped(rest.length); } };
+  const next = () => { if (wi + 1 < walks.length) { setWi(wi + 1); setStep("walk"); sfx("walkout"); } else { setStep("spread"); sfx("tap"); } };
+  const inWalk = ["walk", "pos", "nation", "league", "club", "rating"].includes(step);
+  const g = top ? glowOf(top) : glow;
+
+  return (
+    <motion.div className={`opening fc ${inWalk || step === "tunnel" || step === "reveal" ? "dark" : ""}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label="Pack opening"
+      style={{ "--glow": g, "--hue": data.pack.hue } as React.CSSProperties}>
+
+      {/* the tunnel: stays as the backdrop through the walkout */}
+      {walks.map((c) => <Prefetch key={c.id} card={c} />)}
+      {(step === "tunnel" || inWalk) && (
+        <div className={`tunnel ${step === "tunnel" ? "run" : "lit"} ${walks.length ? "haswalk" : ""}`} aria-hidden="true">
+          <div className="wall l" /><div className="wall r" /><div className="ceiling" />
+          <div className="floor"><i className="lights" /></div>
+          <div className="tend"><span className="tglow" />{walks.length > 0 && <div className="tell">{[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} style={{ animationDelay: step === "tunnel" ? `${1.55 + Math.abs(3 - i) * 0.06}s` : "0s" }} />)}</div>}</div>
+          {walks.length > 1 && step === "tunnel" && <motion.div className="double" initial={{ opacity: 0, scale: 2 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 2.2 }}>DOUBLE WALKOUT</motion.div>}
+        </div>
+      )}
+
+      <div className="stage">
+        <AnimatePresence mode="wait">
+          {step === "pack" && (
+            <motion.button key="pack" className="bigpack pack" onClick={tap} aria-label={`Open ${data.pack.name}`}
+              initial={{ y: 200, scale: 0.6, opacity: 0, rotate: -8 }} animate={{ y: 0, scale: 1, opacity: 1, rotate: 0 }}
+              exit={{ scale: 0.15, y: -120, opacity: 0, transition: { duration: 0.5, ease: "easeIn" } }} transition={{ type: "spring", stiffness: 140, damping: 15 }}>
+              <span className="packglow" />
+              <span className="packbody"><span className="packtop" /><b>{data.pack.name.replace(" Pack", "")}</b><small>{data.pack.count} PLAYERS</small></span>
+              <span className="taphint">Tap to open</span>
+            </motion.button>
+          )}
+
+          {inWalk && top && (
+            <motion.div key={`walk-${wi}`} className="walkscene" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <motion.div className="sil" initial={{ scale: 0.25, y: -60, opacity: 0 }} animate={{ scale: step === "walk" ? 0.7 : step === "rating" ? 1.08 : 0.95, y: 0, opacity: 1 }} transition={{ duration: step === "walk" ? 1.4 : 2.2, ease: "easeOut" }}>
+                <WalkoutFigure card={top} light={({ walk: 0, pos: 0, nation: 0, league: 0.06, club: 0.2, rating: 1 } as Record<string, number>)[step] ?? 0} />
+              </motion.div>
+              <div className="plates">
+                <AnimatePresence mode="wait">
+                  {step === "pos" && <motion.div key="pos" className="plate" initial={{ x: -120, opacity: 0, skewX: -12 }} animate={{ x: 0, opacity: 1, skewX: -6 }} exit={{ x: 120, opacity: 0 }}><small>POSITION</small><b className="huge">{top.positions[0]}</b></motion.div>}
+                  {step === "nation" && <motion.div key="nat" className="plate" initial={{ x: -120, opacity: 0, skewX: -12 }} animate={{ x: 0, opacity: 1, skewX: -6 }} exit={{ x: 120, opacity: 0 }}><small>NATION</small><span className="wave"><Flag nation={top.nation} className="bigflag" /></span><b>{top.nation}</b></motion.div>}
+                  {step === "league" && <motion.div key="lg" className="plate" initial={{ x: -120, opacity: 0, skewX: -12 }} animate={{ x: 0, opacity: 1, skewX: -6 }} exit={{ x: 120, opacity: 0 }}><small>LEAGUE</small><b>{top.league}</b></motion.div>}
+                  {step === "club" && <motion.div key="cl" className="plate" initial={{ x: -120, opacity: 0, skewX: -12 }} animate={{ x: 0, opacity: 1, skewX: -6 }} exit={{ x: 120, opacity: 0 }}><small>CLUB</small><Crest club={top.club} className="bigcrest" /><b>{top.club}</b></motion.div>}
+                  {step === "rating" && <motion.div key="rt" className="plate rate" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 2, opacity: 0 }}><small>RATING</small><RatingRoll value={top.overall} /></motion.div>}
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          )}
+
+          {step === "reveal" && top && (
+            <motion.div key={`rev-${wi}`} className="walkout" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <motion.div className="flash" initial={{ opacity: 1, scale: 0.4 }} animate={{ opacity: 0, scale: 4 }} transition={{ duration: 0.7 }} />
+              <div className="rays" />
+              <Fireworks color={g} />
+              <Confetti color={g} />
+              <motion.div initial={{ y: 260, scale: 0.3, rotateY: 540 }} animate={{ y: 0, scale: 1, rotateY: 0 }} transition={{ duration: 1.3, ease: [0.2, 0.9, 0.2, 1] }} className="walkcard">
+                <CardView card={top} size="xl" onClick={() => openDetail(top)} />
+              </motion.div>
+              <motion.h2 initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.1 }}>{top.name}</motion.h2>
+              <motion.button className="btn go big" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.5 }} onClick={next} autoFocus>
+                {wi + 1 < walks.length ? "Next walkout →" : rest.length ? `See the other ${rest.length}` : "Continue"}</motion.button>
+            </motion.div>
+          )}
+
+          {step === "spread" && (
+            <motion.div key="s" style={{ display: "grid", gap: 20, justifyItems: "center" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              {walks.length > 0 && <div className="row center walkrow">{walks.map((w) => <span key={w.id} className="tag new">Walkout · {w.short} {w.overall}</span>)}</div>}
+              <div className="results">
+                {rest.map((c, i) => {
+                  const up = i < flipped;
+                  return (
+                    <motion.div key={c.id + i} className="wrap" initial={{ y: -300, x: (2 - i) * 40, opacity: 0, rotate: (i - 2) * 6 }} animate={{ y: 0, x: 0, opacity: 1, rotate: 0 }} transition={{ delay: i * 0.08, type: "spring", stiffness: 160, damping: 18 }}>
+                      <div className={`flipper ${up ? "up" : ""} ${up && c.overall >= 82 ? "big" : ""}`} style={{ "--g": glowOf(c) } as React.CSSProperties}>
+                        <div className="fback" aria-hidden={up}><span>P</span></div>
+                        <div className="ffront">{up && <CardView card={c} size="md" onClick={() => openDetail(c)} />}</div>
+                      </div>
+                      <span className={`tag ${!up ? "" : data.dupes.has(c.id) ? "dupe" : "new"}`} style={{ visibility: up ? "visible" : "hidden" }}>{data.dupes.has(c.id) ? `Dupe · +${Math.round(c.price * 0.4).toLocaleString()}` : "New"}</span>
+                    </motion.div>);
+                })}
+              </div>
+              {flipped >= rest.length ? <button className="btn go big" onClick={onDone} autoFocus>Continue</button>
+                : <button className="btn" onClick={() => setFlipped(rest.length)}>Reveal all</button>}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      {step !== "spread" && step !== "reveal" && step !== "pack" && <button className="btn skip" onClick={skip}>Skip</button>}
+    </motion.div>
+  );
+}
