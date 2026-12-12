@@ -2,7 +2,7 @@
    bid against each other (live, or sealed bids). When both XIs are full the stronger one wins. */
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { getCard } from "../engine/catalog";
+import { getCard, type Card } from "../engine/catalog";
 import { FORMATIONS } from "../engine/squad";
 import {
   BUDGETS, FIRST, INCS, NOM_WINDOW, RESETS, SEAL_WINDOW, STAR_REVEAL, aiMove, amountFor, auctionReducer, canBid, canSeal, canUse, eligible, maxBid, newAuction, opening, recentAfter, squadOf,
@@ -63,7 +63,7 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
       <section className="herocopy">
         <span className="onair big">● LIVE · Transfer window open</span>
         <h1>Outbid them.<br /><span>Build the best XI.</span></h1>
-        <p className="lead">Players go under the hammer one at a time: prime Messi, CR7, Pelé and 600 more. Every bid resets the clock. Fill 11 slots before the money runs out, then the match plays itself.</p>
+        <p className="lead">Players go under the hammer one at a time: prime Messi, CR7, Pelé and 700 more. Every bid resets the clock. Fill 11 slots before the money runs out, then the match plays itself.</p>
         <div className="heroctas">
           <button className="btn go big pulse" onClick={solo} autoFocus>⚡ Play vs AI</button>
           <button className="btn big hot" onClick={() => onGo({ kind: "host", setup: clean() })}>🌐 Challenge a friend</button>
@@ -104,11 +104,29 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
   );
 }
 
-const SHOW = ["neymar-goat", "lionel-messi-goat", "cristiano-ronaldo-goat", "pele-goat", "luka-modric-prime"];
+const SHOW = ["cristiano-ronaldo-goat", "lionel-messi-goat", "jude-bellingham", "harry-kane-prime", "vinicius-junior-prime", "pele-goat", "zinedine-zidane-goat", "neymar-goat"];
+/** 3D stage: the best cards orbit over a stadium floor; the whole scene leans toward the pointer. */
 function Showcase() {
-  return <div className="showcase" aria-hidden="true">{SHOW.map((id, i) => { const c = getCard(id); return c ? (
-    <motion.div key={id} className={`sc sc${i}`} initial={{ y: 80, opacity: 0, rotate: 0 }} animate={{ y: 0, opacity: 1, rotate: (i - 2) * 7 }} transition={{ delay: 0.15 + i * 0.08, type: "spring", stiffness: 90, damping: 14 }}>
-      <CardView card={c} size={i === 2 ? "lg" : "md"} /></motion.div>) : null; })}</div>;
+  const ref = useRef<HTMLDivElement>(null);
+  const cards = SHOW.map(getCard).filter(Boolean) as Card[];
+  const move = (e: React.PointerEvent) => {
+    const el = ref.current; if (!el) return; const r = el.getBoundingClientRect();
+    el.style.setProperty("--px", String((e.clientX - r.left) / r.width - 0.5)); el.style.setProperty("--py", String((e.clientY - r.top) / r.height - 0.5));
+  };
+  return (
+    <div className="stage3d" ref={ref} onPointerMove={move} onPointerLeave={() => { ref.current?.style.setProperty("--px", "0"); ref.current?.style.setProperty("--py", "0"); }} aria-hidden="true">
+      <div className="tilt3d">
+        <i className="floor3d" />
+        <div className="orbit" style={{ "--n": cards.length } as React.CSSProperties}>
+          {cards.map((c, i) => (
+            <div key={c.id} className="slot" style={{ "--i": i } as React.CSSProperties}>
+              <div className="sface"><CardView card={c} size="md" tilt={false} /></div>
+              <div className="sback"><b>D</b></div>
+            </div>))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /* ── the four ways to run a game ── */

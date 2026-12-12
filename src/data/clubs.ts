@@ -95,7 +95,7 @@ export const NATIONS: Record<string, { colors: string[]; v?: boolean }> = {
   Colombia: { colors: ["#fcd116", "#fcd116", "#003893", "#ce1126"] }, Morocco: { colors: ["#c1272d", "#c1272d", "#006233", "#c1272d", "#c1272d"] },
   Senegal: { colors: ["#00853f", "#fdef42", "#e31b23"], v: true }, Nigeria: { colors: ["#008751", "#ffffff", "#008751"], v: true },
   Georgia: { colors: ["#ffffff", "#ff0000", "#ffffff"] }, Korea: { colors: ["#ffffff", "#cd2e3a", "#0047a0", "#ffffff"] },
-  Japan: { colors: ["#ffffff", "#bc002d", "#ffffff"] }, USA: { colors: ["#3c3b6e", "#b22234", "#ffffff", "#b22234", "#ffffff", "#b22234"] },
+  Japan: { colors: ["#ffffff", "#bc002d", "#ffffff"] }, Romania: { colors: ["#002b7f", "#fcd116", "#ce1126"], v: true }, "Costa Rica": { colors: ["#002b7f", "#ffffff", "#ce1126", "#ffffff", "#002b7f"] }, USA: { colors: ["#3c3b6e", "#b22234", "#ffffff", "#b22234", "#ffffff", "#b22234"] },
   Poland: { colors: ["#ffffff", "#dc143c"] }, Sweden: { colors: ["#006aa7", "#fecc00", "#006aa7"] },
   Denmark: { colors: ["#c8102e", "#ffffff", "#c8102e"] }, Switzerland: { colors: ["#d52b1e", "#ffffff", "#d52b1e"] },
   Austria: { colors: ["#ed2939", "#ffffff", "#ed2939"] }, Scotland: { colors: ["#0065bd", "#ffffff", "#0065bd"] },

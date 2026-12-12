@@ -11,17 +11,17 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { isWalkout, type PackDef } from "../engine/packs";
 import type { Card } from "../engine/catalog";
-import { CardView, Crest, Face, Flag } from "./CardView";
+import { CardView, CELEBRATIONS, celebUrl, Crest, cutUrl, Face, Flag } from "./CardView";
 import { usePhoto } from "./photos";
 import { cutout, useCutout } from "./cutout";
 import { openDetail, sfx, toast } from "./kit";
 
 export interface Opened { cards: Card[]; dupes: Set<string>; pity: boolean; pack: PackDef; msgs: string[] }
-type Step = "pack" | "tunnel" | "walk" | "pos" | "nation" | "league" | "club" | "rating" | "reveal" | "spread";
+type Step = "pack" | "rip" | "tunnel" | "walk" | "pos" | "nation" | "league" | "club" | "rating" | "reveal" | "spread";
 
 export function glowOf(c: Card) {
-  if (c.tier === "goat") return "#ff4fd8";
-  if (c.tier === "prime") return "#4fe3ff";
+  if (c.tier === "goat") return "#eef3ff";
+  if (c.tier === "prime") return "#cfefff";
   if (c.tier === "icon") return "#fff3c4";
   if (c.tier === "toty") return "#4f7bff";
   if (c.tier === "future") return "#ff5fd2";
@@ -63,7 +63,9 @@ function Fireworks({ color }: { color: string }) {
 function WalkoutFigure({ card, light }: { card: Card; light: number }) {
   const photo = usePhoto(card.name, card.club);
   const big = photo?.replace(/\/(\d+)px-/, "/960px-");
-  const cut = useCutout(big);
+  const made = celebUrl(card) ?? cutUrl(card);
+  const live = useCutout(made ? undefined : big);
+  const cut = made ?? live;
   return (
     <div className="wfig" style={{ ["--lit" as string]: light }}>
       <div className="wfig-3d">
@@ -79,7 +81,11 @@ function WalkoutFigure({ card, light }: { card: Card; light: number }) {
 /** Starts the photo lookup + cutout while the tunnel plays, so the walkout is ready on time. */
 function Prefetch({ card }: { card: Card }) {
   const photo = usePhoto(card.name, card.club);
-  useEffect(() => { if (photo && import.meta.env.MODE !== "test") cutout(photo.replace(/\/(\d+)px-/, "/960px-")); }, [photo]);
+  const made = celebUrl(card) ?? cutUrl(card);
+  useEffect(() => {
+    if (made) { new Image().src = made; return; }
+    if (photo && import.meta.env.MODE !== "test") cutout(photo.replace(/\/(\d+)px-/, "/960px-"));
+  }, [photo, made]);
   return null;
 }
 
@@ -92,6 +98,13 @@ function RatingRoll({ value }: { value: number }) {
     return () => clearInterval(t);
   }, [value]);
   return <span className={`rating num ${n === value ? "landed" : ""}`}>{n}</span>;
+}
+
+/** The six face stats count up from zero, one after another. */
+function StatTicker({ card }: { card: Card }) {
+  const [t, setT] = useState(0);
+  useEffect(() => { let raf = 0; const start = performance.now() + 1500; const run = (now: number) => { setT(Math.max(0, Math.min(1, (now - start) / 1100))); if (now < start + 1100) raf = requestAnimationFrame(run); }; raf = requestAnimationFrame(run); return () => cancelAnimationFrame(raf); }, [card.id]);
+  return <div className="ticker6">{Object.entries(card.face).map(([k, v], i) => { const p = Math.max(0, Math.min(1, t * 1.6 - i * 0.12)); return <span key={k} className={p >= 1 ? "done" : ""}><em>{k}</em><b>{Math.round(v * p)}</b></span>; })}</div>;
 }
 
 const TIMES: Partial<Record<Step, [Step, number]>> = {
@@ -130,7 +143,11 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
   }, [step, flipped, rest.length]);
 
   useEffect(() => { if (data.pity) toast("Pity timer: guaranteed big pull!"); }, [data.pity]);
-  const tap = () => { if (step === "pack") { setStep("tunnel"); sfx("tap"); } };
+  const tap = () => { if (step === "pack") { setStep("rip"); sfx("tap"); } };
+  useEffect(() => { if (step !== "rip") return; const t = setTimeout(() => { setStep("tunnel"); sfx("flip"); }, 1100); return () => clearTimeout(t); }, [step]);
+  // the rating lands: the whole screen flashes and shakes
+  const [boom, setBoom] = useState(false);
+  useEffect(() => { setBoom(false); if (step !== "rating") return; const t = setTimeout(() => setBoom(true), 1150); return () => clearTimeout(t); }, [step]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onDone(); if ((e.key === " " || e.key === "Enter") && step === "pack") { e.preventDefault(); tap(); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); });
 
   const skip = () => { if (walks.length && step !== "reveal") setStep("reveal"); else { setStep("spread"); setFlipped(rest.length); } };
@@ -139,7 +156,7 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
   const g = top ? glowOf(top) : glow;
 
   return (
-    <motion.div className={`opening fc ${inWalk || step === "tunnel" || step === "reveal" ? "dark" : ""}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label="Pack opening"
+    <motion.div className={`opening fc ${inWalk || step === "tunnel" || step === "reveal" ? "dark" : ""} ${boom ? "boom" : ""}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label="Pack opening"
       style={{ "--glow": g, "--hue": data.pack.hue } as React.CSSProperties}>
 
       {/* the tunnel: stays as the backdrop through the walkout */}
@@ -155,13 +172,13 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
 
       <div className="stage">
         <AnimatePresence mode="wait">
-          {step === "pack" && (
-            <motion.button key="pack" className="bigpack pack" onClick={tap} aria-label={`Open ${data.pack.name}`}
+          {(step === "pack" || step === "rip") && (
+            <motion.button key="pack" className={`bigpack pack ${step === "rip" ? "ripping" : ""}`} onClick={tap} aria-label={`Open ${data.pack.name}`}
               initial={{ y: 200, scale: 0.6, opacity: 0, rotate: -8 }} animate={{ y: 0, scale: 1, opacity: 1, rotate: 0 }}
               exit={{ scale: 0.15, y: -120, opacity: 0, transition: { duration: 0.5, ease: "easeIn" } }} transition={{ type: "spring", stiffness: 140, damping: 15 }}>
               <span className="packglow" />
               <span className="packbody"><span className="packtop" /><b>{data.pack.name.replace(" Pack", "")}</b><small>{data.pack.count} PLAYERS</small></span>
-              <span className="taphint">Tap to open</span>
+              <span className="seam" aria-hidden="true" /><span className="taphint">Tap to open</span>
             </motion.button>
           )}
 
@@ -186,12 +203,19 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
             <motion.div key={`rev-${wi}`} className="walkout" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <motion.div className="flash" initial={{ opacity: 1, scale: 0.4 }} animate={{ opacity: 0, scale: 4 }} transition={{ duration: 0.7 }} />
               <div className="rays" />
+              {(() => { const art = celebUrl(top) ?? cutUrl(top); return art && (
+                <motion.img className="revfig" src={art} alt="" aria-hidden="true" initial={{ y: 140, scale: 0.7, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 0.5 }} transition={{ delay: 0.35, duration: 1.1, ease: [0.2, 0.9, 0.2, 1] }} />); })()}
+              {CELEBRATIONS[top.name] && (
+                <motion.div className="shout" aria-hidden="true" style={{ "--sl": CELEBRATIONS[top.name].length } as React.CSSProperties} initial={{ scale: 3, opacity: 0, rotate: -14 }} animate={{ scale: [3, 1, 1, 1.15], opacity: [0, 1, 1, 0], rotate: -6 }} transition={{ delay: 1.45, duration: 2.6, times: [0, 0.12, 0.8, 1], ease: "easeOut" }}>{CELEBRATIONS[top.name]}</motion.div>)}
               <Fireworks color={g} />
               <Confetti color={g} />
               <motion.div initial={{ y: 260, scale: 0.3, rotateY: 540 }} animate={{ y: 0, scale: 1, rotateY: 0 }} transition={{ duration: 1.3, ease: [0.2, 0.9, 0.2, 1] }} className="walkcard">
                 <CardView card={top} size="xl" onClick={() => openDetail(top)} />
+                <i className="sweep" aria-hidden="true" />
               </motion.div>
               <motion.h2 initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.1 }}>{top.name}</motion.h2>
+              <StatTicker card={top} />
+              {CELEBRATIONS[top.name] && <span className="sr-only">Celebration: {CELEBRATIONS[top.name]}</span>}
               <motion.button className="btn go big" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.5 }} onClick={next} autoFocus>
                 {wi + 1 < walks.length ? "Next walkout →" : rest.length ? `See the other ${rest.length}` : "Continue"}</motion.button>
             </motion.div>
@@ -219,7 +243,8 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
           )}
         </AnimatePresence>
       </div>
-      {step !== "spread" && step !== "reveal" && step !== "pack" && <button className="btn skip" onClick={skip}>Skip</button>}
+      {boom && <i className="boomflash" aria-hidden="true" />}
+      {step !== "spread" && step !== "reveal" && step !== "pack" && step !== "rip" && <button className="btn skip" onClick={skip}>Skip</button>}
     </motion.div>
   );
 }

@@ -104,9 +104,13 @@ function buildCatalog() {
   const rand = mulberry32(weekNumber() * 7919 + 13);
   const form = base.filter((c) => c.overall >= 76 && c.overall <= 85).map((c) => ({ c, k: c.overall + rand() * 18 }));
   const totw = bestXI(form.sort((a, b) => b.k - a.k).map((x) => x.c).map((c, i) => ({ ...c, overall: 1000 - i }))).map((c) => boost(CATALOG_BASE(base, c.baseId), "totw", 3, "totw"));
-  const all = [...base, ...icons, ...goats, ...primes, ...toty, ...future, ...totw];
-  const byId = new Map(all.map((c) => [c.id, c]));
-  return { all, base, icons, toty, future, totw, byId };
+  // one card per player: anyone with a peak (Prime/GOAT) card loses their weaker current-day card.
+  // The old cards stay in byId so collections that already own them still load.
+  const peak = new Set([...goats, ...primes].map((c) => c.baseId));
+  const live = base.filter((c) => !peak.has(c.baseId));
+  const all = [...live, ...icons, ...goats, ...primes, ...toty, ...future, ...totw];
+  const byId = new Map([...base, ...all].map((c) => [c.id, c]));
+  return { all, base: live, icons, toty, future, totw, byId };
 }
 
 export const CATALOG = buildCatalog();

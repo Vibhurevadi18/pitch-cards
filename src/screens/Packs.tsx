@@ -3,13 +3,19 @@ import { AnimatePresence } from "motion/react";
 import { PackOpening, type Opened } from "../ui/PackOpening";
 import { useGame } from "../store";
 import { PACKS, PITY_AFTER } from "../engine/packs";
-import { TIER_INFO, type Tier } from "../engine/catalog";
+import { getCard, TIER_INFO, type Card, type Tier } from "../engine/catalog";
 import { Coin, sfx, toast } from "../ui/kit";
 
 
 export default function Packs() {
   const coins = useGame((s) => s.coins), buy = useGame((s) => s.buyPack), freePacks = useGame((s) => s.freePacks), since = useGame((s) => s.sincePull), best = useGame((s) => s.stats.best);
-  const [open, setOpen] = useState<Opened | null>(null);
+  // Preview only: localhost/#walkout=<card id>[,<card id>] replays a walkout without buying a pack.
+  const [open, setOpen] = useState<Opened | null>(() => {
+    const m = location.hash.match(/^#walkout=(.+)$/);
+    if (!m || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return null;
+    const cards = m[1].split(",").map(getCard).filter(Boolean) as Card[];
+    return cards.length ? { cards, dupes: new Set(), pity: false, pack: PACKS[PACKS.length - 1], msgs: [] } : null;
+  });
   const go = (id: string, free = false) => {
     const r = buy(id, free);
     if (typeof r === "string") { toast(r); return; }

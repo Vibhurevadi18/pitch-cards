@@ -3,7 +3,8 @@ import { CLUBS, NATIONS } from "../data/clubs";
 import { flagUrl } from "../data/nationCodes";
 import CRESTS from "../data/crests.json";
 import PRIME_PHOTOS from "../data/primePhotos.json";
-import { TIER_INFO, type Card } from "../engine/catalog";
+import { CATALOG, TIER_INFO, type Card } from "../engine/catalog";
+import CUTS from "../data/cutouts.json";
 import { hash } from "../engine/rng";
 import { usePhoto } from "./photos";
 
@@ -66,46 +67,74 @@ export const Face = memo(function Face({ card, className }: { card: Card; classN
 });
 
 const PEAK_TIERS = new Set(["goat", "prime", "icon"]);
-/** Real photo when we have one, drawn bust otherwise. Prime, GOAT and Icon cards use a peak-era photo
-    (src/data/primePhotos.json, picked by scripts/prime-photos.mjs) instead of today's. */
+const CUT = new Set(CUTS as string[]);
+/** Same slug as scripts/cutouts (python): accents stripped, other non-ASCII dropped, dashes. */
+const slug = (n: string) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** Signature celebrations: special cards use this cutout (public/cutouts/c-<slug>.webp) and the walkout shouts it. */
+export const CELEBRATIONS: Record<string, string> = {
+  "Cristiano Ronaldo": "SIUUU!", "Lionel Messi": "LEO!", "Jude Bellingham": "HEY JUDE", "Kylian Mbappé": "KYLIAN!", "Erling Haaland": "ZEN", "Neymar": "NEY!",
+};
+/** Best background-free art for a card, or undefined: celebration (specials) → peak photo (specials) → current photo. */
+export function cutUrl(card: Card): string | undefined {
+  const s = slug(card.name), peak = PEAK_TIERS.has(card.tier);
+  for (const k of peak ? [`c-${s}`, `p-${s}`, s] : [s]) if (CUT.has(k)) return `/cutouts/${k}.webp`;
+}
+/** The celebration cutout, any tier (used by the walkout). */
+export const celebUrl = (card: Card) => CUT.has(`c-${slug(card.name)}`) ? `/cutouts/c-${slug(card.name)}.webp` : undefined;
+/** Player art: a background-free cutout when we made one (public/cutouts), else the photo, else a drawn bust.
+    Prime, GOAT and Icon cards use the peak-era photo (src/data/primePhotos.json). */
 const Portrait = memo(function Portrait({ card }: { card: Card }) {
-  const peak = PEAK_TIERS.has(card.tier) ? (PRIME_PHOTOS as Record<string, string>)[card.name] : undefined;
-  const live = usePhoto(card.name), url = peak ?? live;
-  const [bad, setBad] = useState(false);
-  if (!url || bad) return <Face card={card} className="face" />;
-  return <img className="face photo" src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} onError={() => setBad(true)} />;
+  const peakUrl = PEAK_TIERS.has(card.tier) ? (PRIME_PHOTOS as Record<string, string>)[card.name] : undefined;
+  const cut = cutUrl(card);
+  const live = usePhoto(card.name), url = peakUrl ?? live;
+  const [bad, setBad] = useState(0);
+  if (cut && bad < 1) return <img className="face cut" src={cut} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBad(1)} />;
+  if (!url || bad > 1) return <Face card={card} className="face" />;
+  return <img className="face photo" src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} onError={() => setBad(2)} />;
 });
 
+/* Collector-card layout: name and rating on top, framed art window, stats below.
+   Commons get a plain window, rare golds a holo window, specials are full-art with an aura. */
+const FULL_ART = new Set(["goat", "prime", "icon", "toty", "future", "totw", "flashback", "evo"]);
+const RARITY: Record<string, string> = { bronze: "●", silver: "●", gold: "◆", rare_gold: "★", totw: "★", future: "★★", toty: "★★", icon: "★★", flashback: "★★", evo: "★★", prime: "★★★", goat: "✦" };
+const SET_NO = new Map(CATALOG.all.map((c, i) => [c.id, i + 1]));
+const SET_SIZE = CATALOG.all.length;
+// collector's edition: hand-numbered print run, fixed per card so the same card always shows the same serial
+const EDITION: Record<string, number> = { goat: 10, prime: 50, icon: 99 };
+
 interface Props { card: Card; size?: "xs" | "sm" | "md" | "lg" | "xl"; onClick?: () => void; tilt?: boolean; className?: string; badge?: string; label?: string }
+
 export const CardView = memo(function CardView({ card, size = "md", onClick, tilt = true, className = "", badge, label }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const move = (e: React.PointerEvent) => {
     if (!tilt || e.pointerType !== "mouse" || !ref.current) return;
     const r = ref.current.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    ref.current.style.transform = `rotateY(${(x - 0.5) * 16}deg) rotateX(${(0.5 - y) * 14}deg)`;
+    ref.current.style.transform = `rotateY(${(x - 0.5) * 18}deg) rotateX(${(0.5 - y) * 16}deg)`;
     ref.current.style.setProperty("--mx", x * 100 + "%"); ref.current.style.setProperty("--my", y * 100 + "%");
   };
-  const leave = () => { if (ref.current) ref.current.style.transform = ""; };
+  const leave = () => { if (ref.current) { ref.current.style.transform = ""; ref.current.style.removeProperty("--mx"); ref.current.style.removeProperty("--my"); } };
+  const full = FULL_ART.has(card.tier);
   const labels = Object.keys(card.face);
   const Tag = onClick ? "button" : "div";
   return (
-    <Tag className={`card ${size} t-${card.tier} ${className}`} onClick={onClick} onPointerMove={move} onPointerLeave={leave}
+    <Tag className={`card ${size} t-${card.tier} ${full ? "full" : "std"} ${EDITION[card.tier] ? "ce" : ""} ${className}`} onClick={onClick} onPointerMove={move} onPointerLeave={leave}
       aria-label={label ?? `${card.name}, ${card.overall} ${card.positions[0]}, ${TIER_INFO[card.tier].label}`} type={onClick ? "button" : undefined}>
       {badge && <span className="badge">{badge}</span>}
       <div className="cf" ref={ref}>
-        <div className="art"><Portrait card={card} /></div>
-        <div className="hud">
-          <span className="ovr">{card.overall}</span>
-          <span className="pos">{card.positions[0]}</span>
-          <Flag nation={card.nation} className="flag" />
-          <Crest club={card.club} className="crest" />
-        </div>
-        <div className="cinfo">
+        <div className="bg" />
+        {full && <i className="aura" />}
+        <div className="ctop">
           <span className="nm">{card.short}</span>
-          <div className="stats">{labels.map((l) => <span key={l}><em>{l}</em><b>{card.face[l]}</b><i style={{ width: `${card.face[l]}%` }} /></span>)}</div>
-          <span className="tierlbl">{TIER_INFO[card.tier].label}</span>
+          <span className="hp"><b className="ovr">{card.overall}</b><small>{card.positions[0]}</small></span>
         </div>
-        <i className="foil" />
+        <div className="win"><div className="art"><Portrait card={card} /></div><i className="holo" /></div>
+        {EDITION[card.tier] && <>
+          <span className="auto" aria-hidden="true" style={{ "--al": card.name.length } as React.CSSProperties}>{card.name}</span>
+          <span className="serial" title="Numbered edition"><b>{String((hash(card.id) % EDITION[card.tier]) + 1).padStart(2, "0")}</b>/{EDITION[card.tier]}</span>
+        </>}
+        <div className="strip"><Flag nation={card.nation} className="flag" /><Crest club={card.club} className="crest" /><em>{card.club} · {card.age} yrs</em></div>
+        <div className="stats">{labels.map((l) => <span key={l}><em>{l}</em><b>{card.face[l]}</b></span>)}</div>
+        <div className="foot"><span className="rar">{RARITY[card.tier] ?? "●"}</span><span>{String(SET_NO.get(card.id) ?? 0).padStart(3, "0")}/{SET_SIZE}</span><span className="tierlbl">{TIER_INFO[card.tier].label}</span></div>
         <i className="shine" />
       </div>
     </Tag>
