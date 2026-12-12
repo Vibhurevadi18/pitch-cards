@@ -42,58 +42,73 @@ export default function Auction() {
 
 /* ── lobby ── */
 function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
-  const [s, setS] = useState<AuctionSetup>(defaultSetup);
+  const profile = useGame((g) => g.profile);
+  const [s, setS] = useState<AuctionSetup>(() => { const d = defaultSetup(); return profile?.name ? { ...d, names: [profile.name, d.names[1]] } : d; });
   const [code, setCode] = useState("");
+  useEffect(() => { if (profile?.name) setS((p) => ({ ...p, names: [profile.name, p.names[1]] })); }, [profile?.name]);
+  const myName = (fallback: string) => s.names[0].trim() && s.names[0].trim() !== "Player 1" ? s.names[0].trim() : profile?.name || fallback;
+  // opened from an invite link (#join=CODE): go straight into the friend's room
+  useEffect(() => {
+    const m = location.hash.match(/^#join=([A-Z0-9]{4})$/i);
+    if (!m) return;
+    history.replaceState(null, "", location.pathname);
+    onGo({ kind: "guest", code: m[1].toUpperCase(), name: myName("Player 2") });
+  }, []);
   const up = (p: Partial<AuctionSetup>) => setS({ ...s, ...p });
   const clean = (): AuctionSetup => { const n = { ...s, names: [s.names[0].trim() || "Player 1", s.names[1].trim() || "Player 2"] as [string, string] }; localStorage.setItem(SETUP_KEY, JSON.stringify(n)); return { ...n, recent: loadRecent() }; };
+  const solo = () => onGo({ kind: "solo", setup: { ...clean(), names: [myName("You"), RIVALS[Math.floor(Math.random() * RIVALS.length)]], ai: [false, true] } });
+  const summary = `${k(s.budget)} · ${s.formation} · ${s.bidding === "live" ? "Live" : "Sealed"} · ${s.nominate === "random" ? "Random lots" : "Nominate"}${s.bidding === "live" ? ` · ${RESETS.find((r) => r.ms === s.reset)?.label ?? ""}` : ""}`;
   return (
-    <div className="landing">
-      <section className="panel cta auc-cta">
-        <span className="eyebrow">Auction Draft</span>
-        <h1>{k(s.budget)} budget.<br /><span>Best XI wins.</span></h1>
-        <p className="lead muted">Players come up one at a time and you bid for them, against an AI manager or a friend. Fill all 11 slots, then the match plays itself and you get the result straight away.</p>
-        <div className="aucnames">
-          {[0, 1].map((i) => (
-            <label key={i} className={`aucname p${i}`}><span>{i === 0 ? "You / Player 1" : "Player 2 (same device)"}</span>
-              <input value={s.names[i]} maxLength={14} onChange={(e) => { const n = [...s.names] as [string, string]; n[i] = e.target.value; up({ names: n }); }} />
-              <small>Keys: {KEYS[i].bid.map((x) => x.toUpperCase()).join(" ")} bid · {KEYS[i].pass.toUpperCase()} pass</small>
-            </label>))}
+    <div className="hero">
+      <section className="herocopy">
+        <span className="onair big">● LIVE · Transfer window open</span>
+        <h1>Outbid them.<br /><span>Build the best XI.</span></h1>
+        <p className="lead">Players go under the hammer one at a time: prime Messi, CR7, Pelé and 600 more. Every bid resets the clock. Fill 11 slots before the money runs out, then the match plays itself.</p>
+        <div className="heroctas">
+          <button className="btn go big pulse" onClick={solo} autoFocus>⚡ Play vs AI</button>
+          <button className="btn big hot" onClick={() => onGo({ kind: "host", setup: clean() })}>🌐 Challenge a friend</button>
         </div>
-        <div className="setgrid">
-          <b>Budget</b><div className="row">{BUDGETS.map((b) => <button key={b} className="chip" aria-pressed={s.budget === b} onClick={() => up({ budget: b })}>{k(b)}</button>)}</div>
-          <b>Formation</b><div className="row">{Object.keys(FORMATIONS).map((f) => <button key={f} className="chip" aria-pressed={s.formation === f} onClick={() => up({ formation: f })}>{f}</button>)}</div>
-          <b>Bidding</b><div className="row">
-            <button className="chip" aria-pressed={s.bidding === "live"} onClick={() => up({ bidding: "live" })}>Live auction</button>
-            <button className="chip" aria-pressed={s.bidding === "sealed"} onClick={() => up({ bidding: "sealed" })}>Sealed bids</button></div>
-          <b>Lots</b><div className="row">
-            <button className="chip" aria-pressed={s.nominate === "random"} onClick={() => up({ nominate: "random" })}>Random</button>
-            <button className="chip" aria-pressed={s.nominate === "turns"} onClick={() => up({ nominate: "turns" })}>Take turns nominating</button></div>
-          {s.bidding === "live" && <><b>Clock</b><div className="row">{RESETS.map((r) => <button key={r.ms} className="chip" aria-pressed={s.reset === r.ms} onClick={() => up({ reset: r.ms })}>{r.label}</button>)}</div></>}
+        <div className="herojoin">
+          <span>Got a code?</span>
+          <input className="codein" placeholder="CODE" aria-label="Room code" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} onKeyDown={(e) => e.key === "Enter" && code.length === 4 && onGo({ kind: "guest", code, name: myName("Player 2") })} />
+          <button className="btn go" disabled={code.length !== 4} onClick={() => onGo({ kind: "guest", code, name: myName("Player 2") })}>Join</button>
+          <button className="btn ghost" onClick={() => onGo({ kind: "local", setup: clean() })}>👥 2 players, 1 device</button>
         </div>
-        <p className="muted small">{s.bidding === "live" ? "Live: bid up in steps, every bid resets the clock. Going once, going twice, sold." : "Sealed: both secretly lock in one bid. Highest wins and pays what they bid. Bluff or overpay."}
-          {" "}{s.nominate === "turns" ? "You take turns choosing who goes up for auction: nominate players your rival needs to drain their budget." : ""}</p>
-        <div className="row">
-          <button className="btn go big" onClick={() => onGo({ kind: "solo", setup: { ...clean(), names: [s.names[0].trim() && s.names[0].trim() !== "Player 1" ? s.names[0].trim() : "You", RIVALS[Math.floor(Math.random() * RIVALS.length)]], ai: [false, true] } })} autoFocus>🤖 Play vs AI</button>
-          <button className="btn big" onClick={() => onGo({ kind: "local", setup: clean() })}>Play 2P on this device</button>
-          <button className="btn big" onClick={() => onGo({ kind: "host", setup: clean() })}>🌐 Create online room</button>
-        </div>
+        <details className="settings">
+          <summary><b>Match settings</b><span>{summary}</span></summary>
+          <div className="setgrid">
+            <b>Budget</b><div className="row">{BUDGETS.map((b) => <button key={b} className="chip" aria-pressed={s.budget === b} onClick={() => up({ budget: b })}>{k(b)}</button>)}</div>
+            <b>Formation</b><div className="row">{Object.keys(FORMATIONS).map((f) => <button key={f} className="chip" aria-pressed={s.formation === f} onClick={() => up({ formation: f })}>{f}</button>)}</div>
+            <b>Bidding</b><div className="row">
+              <button className="chip" aria-pressed={s.bidding === "live"} onClick={() => up({ bidding: "live" })}>Live auction</button>
+              <button className="chip" aria-pressed={s.bidding === "sealed"} onClick={() => up({ bidding: "sealed" })}>Sealed bids</button></div>
+            <b>Lots</b><div className="row">
+              <button className="chip" aria-pressed={s.nominate === "random"} onClick={() => up({ nominate: "random" })}>Random</button>
+              <button className="chip" aria-pressed={s.nominate === "turns"} onClick={() => up({ nominate: "turns" })}>Take turns nominating</button></div>
+            {s.bidding === "live" && <><b>Clock</b><div className="row">{RESETS.map((r) => <button key={r.ms} className="chip" aria-pressed={s.reset === r.ms} onClick={() => up({ reset: r.ms })}>{r.label}</button>)}</div></>}
+            <b>Names</b><div className="row">{[0, 1].map((i) => (
+              <label key={i} className={`aucname p${i}`}><span>{i === 0 ? "You" : "Player 2 (same device)"}</span>
+                <input value={s.names[i]} maxLength={14} onChange={(e) => { const n = [...s.names] as [string, string]; n[i] = e.target.value; up({ names: n }); }} />
+                <small>Keys: {KEYS[i].bid.map((x) => x.toUpperCase()).join(" ")} bid · {KEYS[i].pass.toUpperCase()} pass</small>
+              </label>))}</div>
+          </div>
+          <p className="muted small">{s.bidding === "live" ? "Live: bid up in steps, every bid resets the clock. Going once, going twice, sold." : "Sealed: both secretly lock in one bid. Highest wins and pays what they bid. Bluff or overpay."}
+            {" "}{s.nominate === "turns" ? "You take turns choosing who goes up: nominate players your rival needs to drain their budget." : ""}</p>
+        </details>
+        <ul className="herohow">
+          <li><b>⏱️</b>Every bid resets the clock</li><li><b>🧪</b>Same club, league or nation = chemistry</li><li><b>🎲</b>Broke? Lucky dip fills your XI</li>
+        </ul>
       </section>
-      <section className="panel" style={{ display: "grid", gap: 14, alignContent: "start" }}>
-        <h3>Join a friend</h3>
-        <p className="muted small" style={{ margin: 0 }}>Your friend creates a room and sends you the 4-letter code. Your name is taken from the first box.</p>
-        <div className="row"><input className="codein" placeholder="CODE" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
-          <button className="btn go" disabled={code.length !== 4} onClick={() => onGo({ kind: "guest", code, name: s.names[0].trim() && s.names[0].trim() !== "Player 1" ? s.names[0].trim() : "Player 2" })}>Join</button></div>
-        <h3 style={{ marginTop: 10 }}>Rules</h3>
-        <ol className="how">
-          <li>You can't bid for a position you've filled, and you always keep 100 per empty slot.</li>
-          <li>Chemistry counts: same club, league or nation makes your team stronger.</li>
-          <li>When both XIs are full the match is simulated instantly. The stronger team (rating plus chemistry) usually wins, but upsets happen.</li>
-          <li>A draw goes to penalties.</li>
-          <li>🎲 Run low on cash and you stop bidding: your empty slots get a Lucky Dip of random players. Could be a dud, could be a legend.</li>
-        </ol>
-      </section>
+      <Showcase />
     </div>
   );
+}
+
+const SHOW = ["neymar-goat", "lionel-messi-goat", "cristiano-ronaldo-goat", "pele-goat", "luka-modric-prime"];
+function Showcase() {
+  return <div className="showcase" aria-hidden="true">{SHOW.map((id, i) => { const c = getCard(id); return c ? (
+    <motion.div key={id} className={`sc sc${i}`} initial={{ y: 80, opacity: 0, rotate: 0 }} animate={{ y: 0, opacity: 1, rotate: (i - 2) * 7 }} transition={{ delay: 0.15 + i * 0.08, type: "spring", stiffness: 90, damping: 14 }}>
+      <CardView card={c} size={i === 2 ? "lg" : "md"} /></motion.div>) : null; })}</div>;
 }
 
 /* ── the four ways to run a game ── */
@@ -143,7 +158,9 @@ function HostGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void
       {room.status === "error" ? <><h2>Couldn't open a room</h2><p className="muted">{room.error}. Check your internet and try again.</p></>
         : room.code ? <><p className="muted">Send this code to your friend</p>
           <button className="roomcode num" onClick={() => { navigator.clipboard?.writeText(room.code); setCopied(true); }} title="Copy">{room.code}</button>
-          <span className="muted small">{copied ? "Copied!" : "Tap to copy"} · {room.status === "connected" ? "Friend connected, starting…" : "Waiting for them to join…"}</span></>
+          <span className="muted small">{copied ? "Copied!" : "Tap to copy"} · {room.status === "connected" ? "Friend connected, starting…" : "Waiting for them to join…"}</span>
+          <p className="muted small">Or send a link: they tap it and land straight in your room.</p>
+          <InviteButtons code={room.code} name={setup.names[0]} /></>
         : <h2>Opening room…</h2>}
       <button className="btn" onClick={onLeave}>Cancel</button>
     </section>
@@ -179,6 +196,31 @@ function GuestGame({ code, name, onLeave }: { code: string; name: string; onLeav
     </section>
   );
   return <>{room.status !== "connected" && <Banner text="Lost connection to the host." />}<NetBadge via={room.via} /><AuctionView st={{ ...st, now: Date.now() + last.current.off }} me={[1]} send={act} onLeave={onLeave} /></>;
+}
+
+const SITE = "https://deadlineday.vercel.app";
+/** Share text, through the phone's share sheet when there is one, else WhatsApp or the clipboard. */
+function shareOut(text: string, url: string, setDone: (s: string) => void) {
+  if (navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }
+  navigator.clipboard?.writeText(`${text} ${url}`).then(() => setDone("Copied! Paste it anywhere."), () => setDone(url));
+}
+function InviteButtons({ code, name }: { code: string; name: string }) {
+  const [done, setDone] = useState(""), url = `${SITE}/#join=${code}`;
+  const text = `⚽ ${name} challenges you to a football transfer auction on Deadline Day. Outbid me for Messi, Ronaldo and the rest:`;
+  return <div className="row center wrap">
+    <button className="btn go" onClick={() => shareOut(text, url, setDone)}>📨 Send invite link</button>
+    <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noreferrer">WhatsApp</a>
+    {done && <span className="muted small">{done}</span>}
+  </div>;
+}
+function ShareResult({ st, me, headline }: { st: AState; me: (0 | 1)[]; headline: string }) {
+  const [done, setDone] = useState("");
+  const side = me[0] ?? 0, other = (1 - side) as 0 | 1, r = st.result!, won = r.winner === side;
+  const stars = st.buys.filter((b) => b.side === side).map((b) => card(b.cardId)).sort((a, b) => b.overall - a.overall).slice(0, 3);
+  const text = `📰 "${headline.toUpperCase()}"\n${won ? "🏆 Beat" : "😤 Lost to"} ${st.bidders[other].name} ${r.score[side]}-${r.score[other]}${r.pens ? ` (pens ${r.pens[side]}-${r.pens[other]})` : ""} on Deadline Day ⚽\nMy XI: ${stars.map((c) => `${c.short} ${c.overall}`).join(", ")}\nThink you can build a better team?`;
+  return <div className="row center wrap"><button className="btn" onClick={() => shareOut(text, SITE, setDone)}>📤 Share result</button>
+    <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${SITE}`)}`} target="_blank" rel="noreferrer">WhatsApp</a>
+    {done && <span className="muted small">{done}</span>}</div>;
 }
 
 const NetBadge = ({ via }: { via: string }) => via ? <span className={`netbadge ${via}`} title={via === "direct" ? "Connected straight to your friend" : "Connected through the relay server"}>{via === "direct" ? "⚡ Direct" : "🌐 Relay"}</span> : null;
@@ -263,7 +305,7 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
   useEffect(() => { const el = mid.current; if (!el || !st.bid) return; el.classList.remove("kick"); void el.offsetWidth; el.classList.add("kick"); }, [st.bid?.amount]);
 
   return (
-    <div className={`auc ${danger ? "danger" : ""}`}>
+    <div className={`auc ${danger ? "danger" : ""} ${st.phase === "sold" && st.sold?.side != null && star ? "glitch" : ""}`}>
       <div className="auchead tvbar">
         <span className="onair">● LIVE</span>
         <b className="tvtitle">Deadline Day</b>
@@ -274,6 +316,9 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
       <div className="aucroom">
         {([0, 1] as const).map((side) => <BidderPanel key={side} st={st} side={side} mine={me.includes(side)} send={send} local={local} say={side === 1 ? say : null} />)}
         <section ref={mid} className="aucmid" style={{ "--glow": glow } as React.CSSProperties}>
+          <AnimatePresence>{st.phase === "reveal" && lotCard && tease >= 3 && (
+            <motion.div key={`brk${st.lotNo}`} className="breaking" initial={{ x: "-110%" }} animate={{ x: 0 }} exit={{ x: "110%" }} transition={{ type: "spring", stiffness: 260, damping: 24 }}>
+              <b>BREAKING</b><span>{breakingLine(lotCard, st.lot!.pos)}</span></motion.div>)}</AnimatePresence>
           {st.bid && <motion.i key={st.bid.amount} className={`bidflash p${st.bid.side}`} initial={{ opacity: 0.5 }} animate={{ opacity: 0 }} transition={{ duration: 0.45 }} />}
           {st.phase === "nominate" && st.nomOpts ? (
             <div className="nominate">
@@ -296,7 +341,7 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
                 </motion.div>)}
               {lotCard && st.lot && tease >= 3 && (
                 <motion.div key={lotCard.id} className="lotcard" initial={{ y: -40, opacity: 0, rotateY: 180, scale: 0.7 }} animate={{ y: 0, opacity: 1, rotateY: 0, scale: 1 }} exit={{ y: 60, opacity: 0, scale: 0.8 }} transition={{ type: "spring", stiffness: 120, damping: 15 }}>
-                  {lotCard.tier === "goat" ? <span className="hype goat">🐐 GOAT LOT · PRIME</span> : (band === "legend" || band === "star") && <span className={`hype ${band}`}>{band === "legend" ? "🔥 LEGEND LOT" : "⭐ STAR LOT"}</span>}
+                  {lotCard.tier === "goat" ? <span className="hype goat">🐐 GOAT LOT · PRIME</span> : lotCard.tier === "prime" ? <span className="hype prime">👑 PRIME LOT</span> : (band === "legend" || band === "star") && <span className={`hype ${band}`}>{band === "legend" ? "🔥 LEGEND LOT" : "⭐ STAR LOT"}</span>}
                   <CardView card={lotCard} size="lg" onClick={() => openDetail(lotCard)} />
                   <span className="lotpos">For a <b>{st.lot.pos}</b> · {st.setup.bidding === "sealed" ? "minimum" : "opens at"} <b>{opening(st).toLocaleString()}</b></span>
                 </motion.div>)}
@@ -315,7 +360,8 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
           <AnimatePresence>
             {st.phase === "sold" && st.sold && (
               <motion.div className={`soldbang ${st.sold.side == null ? "unsold" : `p${st.sold.side}`}`} initial={{ scale: 3, opacity: 0, rotate: -12 }} animate={{ scale: 1, opacity: 1, rotate: -6 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }}>
-                {st.sold.side == null ? "UNSOLD" : <>{star ? "HERE WE GO!" : "SOLD!"}<small>✍️ {st.bidders[st.sold.side].name} · {st.sold.price.toLocaleString()}</small></>}
+                {st.sold.side == null ? "UNSOLD" : <>{star ? "HERE WE GO! 🚨" : "SOLD!"}<small>✍️ {st.bidders[st.sold.side].name} · {st.sold.price.toLocaleString()}</small>
+                  {star && lotCard && <span className="contract"><em>Contract · {lotCard.name} · {st.sold.price.toLocaleString()}</em><svg viewBox="0 0 300 50" aria-hidden="true"><text x="10" y="38">{lotCard.name}</text></svg></span>}</>}
               </motion.div>)}
           </AnimatePresence>
           {st.phase === "sold" && st.sold?.side != null && lotCard && lotCard.overall >= 87 && <Confetti color={glow} n={40} />}
@@ -327,9 +373,28 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
           </AnimatePresence>
         </section>
       </div>
+      <Feed st={st} />
       <Ticker st={st} />
     </div>
   );
+}
+
+const BREAK = [
+  (n: string, c: string) => `${c} open talks over ${n}`, (n: string) => `${n} is ON THE MARKET`, (n: string, c: string) => `${c} accept bids for ${n}`,
+  (n: string) => `${n}'s agent spotted at the training ground`, (n: string) => `Medical team on standby for ${n}`,
+];
+const breakingLine = (c: { name: string; club: string; overall: number }, pos: string) => `${BREAK[(c.name.length + c.overall) % BREAK.length](c.name, c.club)} · ${pos} · ${c.overall} OVR`;
+
+/** Live feed: every bid as a "source", every signing joins the club group chat. */
+const CHAT = ["Medical done ✅", "Who's my partner up front?", "Ready to work 💪", "What's the WiFi password?", "Let's win this", "Which shirt number is free?", "Here to win trophies 🏆", "Gaffer, where do I sit?"];
+function Feed({ st }: { st: AState }) {
+  const [items, setItems] = useState<{ k: string; side: 0 | 1; t: string; join?: boolean }[]>([]);
+  const add = (i: { k: string; side: 0 | 1; t: string; join?: boolean }) => setItems((p) => (p.some((x) => x.k === i.k) ? p : [i, ...p].slice(0, 5)));
+  useEffect(() => { if (st.bid && st.lot) add({ k: `b${st.lotNo}-${st.bid.amount}`, side: st.bid.side, t: `🔴 Sources: ${st.bidders[st.bid.side].name} bid ${st.bid.amount.toLocaleString()} for ${card(st.lot.cardId).short}` }); }, [st.bid?.amount, st.lotNo]);
+  const last = st.buys[st.buys.length - 1];
+  useEffect(() => { if (!last) return; const c = card(last.cardId); add({ k: `j${st.buys.length}`, side: last.side, join: true, t: `${c.short} joined ${st.bidders[last.side].name}'s chat${c.tier === "goat" ? " 🐐" : c.overall >= 87 ? " 🔥" : ""} · "${CHAT[(c.overall + st.buys.length) % CHAT.length]}"` }); }, [st.buys.length]);
+  if (!items.length) return null;
+  return <div className="feed" aria-live="polite">{items.map((i) => <motion.div key={i.k} layout className={`p${i.side} ${i.join ? "join" : ""}`} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>{i.t}</motion.div>)}</div>;
 }
 
 /** Transfer window clock: 23:00 when the auction opens, 23:59 on the last signing. */
@@ -447,22 +512,39 @@ function MiniXI({ st, side }: { st: AState; side: 0 | 1 }) {
   );
 }
 function Result({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)[]; send: (a: AAction) => void; onLeave: () => void; local: boolean }) {
-  const r = st.result!, w = r.winner, n = st.bidders;
+  const r = st.result!, w = r.winner, l = (1 - w) as 0 | 1, n = st.bidders;
+  const profile = useGame((g) => g.profile);
+  const clubOf = (s: 0 | 1) => (profile?.club && n[s].name === profile.name ? profile.club : `${n[s].name}'s XI`);
+  const margin = Math.abs(r.score[0] - r.score[1]);
+  const verb = r.pens ? "SURVIVE SHOOTOUT v" : margin >= 3 ? "HUMILIATE" : margin === 2 ? "CRUISE PAST" : "EDGE";
+  const hero = st.buys.filter((b) => b.side === w).map((b) => card(b.cardId)).sort((a, b) => b.overall - a.overall)[0];
+  const scorers = [...new Set(r.goals.filter((g) => g.side === w).map((g) => card(g.cardId).short))];
+  const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const headline = `${clubOf(w)} ${verb} ${n[l].name} ${r.score[w]}–${r.score[l]}`;
   return (
     <div style={{ display: "grid", gap: 16 }}>
-      <motion.section className={`splash good goal winbox p${w}`} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-        <Confetti color={w === 0 ? "#4cc9ff" : "#ff5f6d"} n={90} />
-        <span className="eyebrow">Full time</span>
-        <div className="ftscore num"><span className="p0">{n[0].name}</span><b>{r.score[0]} – {r.score[1]}</b><span className="p1">{n[1].name}</span></div>
-        {r.pens && <p>{r.pens[0]}–{r.pens[1]} on penalties</p>}
-        <h1>{n[w].name} wins! 🏆</h1>
-        {r.goals.length > 0 && <ul className="ftgoals">{r.goals.map((g, i) => (
-          <motion.li key={i} className={`p${g.side}`} initial={{ opacity: 0, x: g.side ? 20 : -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.15 }}>⚽ {g.min}' {card(g.cardId).short}</motion.li>))}</ul>}
-        <p className="muted small">Strength {r.strength[0]} vs {r.strength[1]} (team rating plus chemistry) · Series {st.wins[0]}–{st.wins[1]}</p>
+      <motion.section className={`paper p${w}`} initial={{ rotate: -540, scale: 0.1, opacity: 0 }} animate={{ rotate: -1.5, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 70, damping: 13 }}>
+        <Confetti color={w === 0 ? "#4cc9ff" : "#ff5f6d"} n={70} />
+        <header><b>The Deadline</b><span>{today} · Late edition · Full time</span></header>
+        <h1>{headline}</h1>
+        <div className="papercols">
+          {hero && <figure><CardView card={hero} size="md" onClick={() => openDetail(hero)} /><figcaption>{hero.short} ({hero.overall}) led the way</figcaption></figure>}
+          <div className="paperbody">
+            <div className="ftscore num"><span className="p0">{n[0].name}</span><b>{r.score[0]} – {r.score[1]}</b><span className="p1">{n[1].name}</span></div>
+            {r.pens && <p><b>{r.pens[0]}–{r.pens[1]} on penalties.</b></p>}
+            <p>{scorers.length ? `Goals from ${scorers.join(", ")} sealed it` : "A tight, cagey night was settled from the spot"} as {n[w].name}'s deadline-day spending paid off. {n[l].name} were left asking where the money went.</p>
+            {r.goals.length > 0 && <ul className="ftgoals">{r.goals.map((g, i) => <li key={i} className={`p${g.side}`}>⚽ {g.min}' {card(g.cardId).short}</li>)}</ul>}
+            <p className="small">Strength {r.strength[0]} vs {r.strength[1]} (rating plus chemistry) · Series {st.wins[0]}–{st.wins[1]}</p>
+          </div>
+        </div>
+      </motion.section>
+      <section className="panel" style={{ display: "grid", gap: 12, justifyItems: "center" }}>
+        <h2 style={{ margin: 0 }}>{n[w].name} wins! 🏆</h2>
         <AuctionReward key={st.wins.join("-")} won={me.includes(w)} />
         <div className="row center">{(local || me.includes(0)) ? <button className="btn go big" onClick={() => send({ type: "rematch" })} autoFocus>Rematch</button> : <span className="muted">The host can start a rematch</span>}
           <button className="btn big" onClick={onLeave}>Leave</button></div>
-      </motion.section>
+        <ShareResult st={st} me={me} headline={headline} />
+      </section>
       <div className="grid2">{([0, 1] as const).map((s) => <MiniXI key={s} st={st} side={s} />)}</div>
     </div>
   );

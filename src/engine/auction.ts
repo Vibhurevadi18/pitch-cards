@@ -53,7 +53,7 @@ export const canUse = (b: Bidder, formation: string, pos: string) => openSlots(b
 
 /** Opening price, scaled so a 30k budget buys roughly one superstar and a solid XI. */
 export function startPrice(c: Card, budget = 30000) {
-  const raw = Math.max(1, c.overall - 72) ** 2 * 5.5 * (c.tier === "goat" ? 1.8 : c.tier === "icon" || c.tier === "toty" ? 1.4 : 1);
+  const raw = Math.max(1, c.overall - 72) ** 2 * 5.5 * (c.tier === "goat" ? 1.8 : c.tier === "icon" || c.tier === "toty" || c.tier === "prime" ? 1.4 : 1);
   return Math.max(MIN_BID, Math.round((raw * budget) / 30000 / 100) * 100);
 }
 

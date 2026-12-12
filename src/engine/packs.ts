@@ -9,11 +9,11 @@ export const PACKS: PackDef[] = [
   { id: "silver", name: "Silver Pack", cost: 1500, count: 5, odds: { bronze: 10, silver: 62, gold: 24, rare_gold: 4 }, blurb: "Cheap fodder for challenges.", hue: "#c9d2dc" },
   { id: "gold", name: "Gold Pack", cost: 6000, count: 6, odds: { gold: 72, rare_gold: 22, totw: 4, future: 2 }, blurb: "Solid golds, a few rares.", hue: "#e8c34a" },
   { id: "rare", name: "Rare Players Pack", cost: 15000, count: 6, odds: { rare_gold: 84, totw: 9, future: 5, icon: 2 }, guarantee: { tier: ["rare_gold", "totw", "future", "icon"], n: 6 }, blurb: "All rares. Promo chances.", hue: "#f5b400" },
-  { id: "promo", name: "Promo Pack", cost: 35000, count: 5, odds: { rare_gold: 50, totw: 24, future: 15, icon: 6, toty: 4, goat: 1 }, guarantee: { tier: ["totw", "future", "icon", "toty", "goat"], n: 1 }, blurb: "At least one promo card.", hue: "#7c5cff" },
+  { id: "promo", name: "Promo Pack", cost: 35000, count: 5, odds: { rare_gold: 46, totw: 22, future: 14, icon: 6, prime: 7, toty: 4, goat: 1 }, guarantee: { tier: ["totw", "future", "icon", "prime", "toty", "goat"], n: 1 }, blurb: "At least one promo card.", hue: "#7c5cff" },
   { id: "icon", name: "Icon Pack", cost: 95000, count: 3, odds: { rare_gold: 40, future: 20, toty: 10, icon: 26, goat: 4 }, guarantee: { tier: ["icon", "goat"], n: 1 }, blurb: "A guaranteed Icon. Small chance of a GOAT.", hue: "#f0d68a" },
 ];
 export const PITY_AFTER = 8;              // packs without an 86+ before the pity kicks in
-export const isWalkout = (c: Card) => c.overall >= 86 || ["totw", "future", "toty", "icon", "goat", "flashback"].includes(c.tier);
+export const isWalkout = (c: Card) => c.overall >= 86 || ["totw", "future", "toty", "icon", "goat", "prime", "flashback"].includes(c.tier);
 
 const POOLS = new Map<Tier, Card[]>();
 for (const c of CATALOG.all) { if (!POOLS.has(c.tier)) POOLS.set(c.tier, []); POOLS.get(c.tier)!.push(c); }

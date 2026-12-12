@@ -51,7 +51,7 @@ describe("auction and objectives screens", () => {
     const h = document.createElement("div"); document.body.append(h); const rt = createRoot(h);
     act(() => rt.render(<Auction />));
     const byText = (t: string) => [...h.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.includes(t)) ?? null;
-    act(() => byText("Play 2P on this device")!.click());
+    act(() => byText("2 players, 1 device")!.click());
     act(() => { vi.advanceTimersByTime(4000); });   // past the 3.6s walkout a star lot gets
     expect(h.textContent).toContain("Lot 1");
     const bid = h.querySelector<HTMLElement>(".bidder.p0 .bidbtn:not(:disabled)");

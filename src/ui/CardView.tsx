@@ -2,6 +2,7 @@ import { memo, useRef, useState } from "react";
 import { CLUBS, NATIONS } from "../data/clubs";
 import { flagUrl } from "../data/nationCodes";
 import CRESTS from "../data/crests.json";
+import PRIME_PHOTOS from "../data/primePhotos.json";
 import { TIER_INFO, type Card } from "../engine/catalog";
 import { hash } from "../engine/rng";
 import { usePhoto } from "./photos";
@@ -64,9 +65,12 @@ export const Face = memo(function Face({ card, className }: { card: Card; classN
   );
 });
 
-/** Real photo when we have one, drawn bust otherwise. */
+const PEAK_TIERS = new Set(["goat", "prime", "icon"]);
+/** Real photo when we have one, drawn bust otherwise. Prime, GOAT and Icon cards use a peak-era photo
+    (src/data/primePhotos.json, picked by scripts/prime-photos.mjs) instead of today's. */
 const Portrait = memo(function Portrait({ card }: { card: Card }) {
-  const url = usePhoto(card.name);
+  const peak = PEAK_TIERS.has(card.tier) ? (PRIME_PHOTOS as Record<string, string>)[card.name] : undefined;
+  const live = usePhoto(card.name), url = peak ?? live;
   const [bad, setBad] = useState(false);
   if (!url || bad) return <Face card={card} className="face" />;
   return <img className="face photo" src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} onError={() => setBad(true)} />;

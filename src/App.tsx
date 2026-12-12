@@ -1,3 +1,4 @@
+import { ProfileButton } from "./ui/Profile";
 import { lazy, Suspense, useState } from "react";
 import { useGame } from "./store";
 import { Coin, DetailModal, Toasts, sfx } from "./ui/kit";
@@ -31,6 +32,7 @@ export function App() {
         </nav>
         <div className="wallet">
           <button className="lvl" onClick={() => go("goals")} aria-label={`Level ${lv.level}`}><span>Level <b>{lv.level}</b></span><div className="bar"><i style={{ width: `${(lv.into / lv.need) * 100}%` }} /></div></button>
+          <ProfileButton />
           <Radio />
           <span className="coins" aria-label={`${coins} coins`}><Coin />{coins.toLocaleString()}</span>
           <button className="iconbtn" onClick={() => set({ sound: !sound })} aria-label={sound ? "Mute sound" : "Unmute sound"} aria-pressed={sound}>

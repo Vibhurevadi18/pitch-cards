@@ -9,11 +9,12 @@ import { OBJECTIVES, SBCS, XP_FOR, levelOf, levelReward, type Counter } from "./
 export interface Owned { uid: string; cardId: string; isNew?: boolean }
 type Reward = { kind: "pack"; pack: string } | { kind: "coins"; n: number };
 export interface ActiveObj { t: number; base: number }
+export interface Profile { name: string; club: string; badge: string }
 
 interface State {
   coins: number; club: Owned[]; sincePull: number; freePacks: string[]; sound: boolean;
   stats: { runs: number; cups: number; bestRound: number; matches: number; wins: number; goals: number; packs: number; best: number };
-  xp: number; counts: Record<Counter, number>; objectives: ActiveObj[]; objCursor: number;
+  xp: number; counts: Record<Counter, number>; objectives: ActiveObj[]; objCursor: number; profile: Profile;
 }
 interface Actions {
   buyPack: (id: string, free?: boolean) => { cards: Card[]; pity: boolean; dupes: Set<string>; msgs: string[] } | string;
@@ -30,7 +31,7 @@ const initial = (): State => ({
   coins: 15000, club: [], sincePull: 0, freePacks: ["gold"], sound: true,
   stats: { runs: 0, cups: 0, bestRound: -1, matches: 0, wins: 0, goals: 0, packs: 0, best: 0 },
   xp: 0, counts: { packs: 0, walkouts: 0, auctions: 0, auctionWins: 0, sbcs: 0 },
-  objectives: [0, 1, 2, 3].map((t) => ({ t, base: 0 })), objCursor: 4,
+  objectives: [0, 1, 2, 3].map((t) => ({ t, base: 0 })), objCursor: 4, profile: { name: "", club: "", badge: "⚽" },
 });
 
 export const useGame = create<State & Actions>()(persist((set, get) => ({
@@ -98,7 +99,7 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
   },
 }), {
   name: "pitch-cards-v2", version: 5,
-  partialize: ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor }) => ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor }),
+  partialize: ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile }) => ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile }),
   // keep coins, cards and XP; v5 dropped the Draft Cup, so its objectives are replaced with fresh ones
   migrate: (old, v) => {
     const o = old as Partial<State>, fresh = initial();

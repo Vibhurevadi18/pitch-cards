@@ -584,3 +584,48 @@ Paolo Maldini|AC Milan|Italy|CB/LB|CBb|95|28|R|4|2|Anticipate+,Jockey+,Block+
 Franz Beckenbauer|Icons|Germany|CB|CBb|95|29|R|4|3|Long Ball Pass+,Anticipate+
 Lev Yashin|Icons|Russia|GK|GK|95|30|R|3|1|Far Reach+,Footwork+,Cross Claimer+
 `;
+
+/* Prime: great players at their peak, in their peak club. Same name as their current card, so an
+   auction never puts both versions of one player up in the same game. */
+export const PRIMES = `
+Luka Modrić|Real Madrid|Croatia|CM|CMp|91|32|R|4|4|Tiki Taka+,Incisive Pass+,Trivela+
+Paul Pogba|Juventus|France|CM|CMb|88|23|R|4|5|Power Shot+,Long Ball Pass+,Technical
+Karim Benzema|Real Madrid|France|ST|STc|92|34|R|4|4|Finesse Shot+,First Touch+,Incisive Pass
+Robert Lewandowski|Bayern Munich|Poland|ST|STp|93|32|R|4|4|Acrobatic+,Power Shot+,First Touch+
+Kevin De Bruyne|Manchester City|Belgium|CM/CAM|CMp|92|29|R|5|4|Incisive Pass+,Whipped Pass+,Power Shot
+Toni Kroos|Real Madrid|Germany|CM|CMp|90|28|R|5|3|Long Ball Pass+,Tiki Taka+,Dead Ball
+Luis Suárez|Barcelona|Uruguay|ST|STc|92|28|R|4|4|Finesse Shot+,Relentless+,Acrobatic
+Manuel Neuer|Bayern Munich|Germany|GK|GK|93|28|R|4|1|Footwork+,Far Reach+
+Sergio Ramos|Real Madrid|Spain|CB|CBb|91|30|R|4|3|Aerial+,Bruiser+,Block
+Sergio Busquets|Barcelona|Spain|CDM|DMd|89|27|R|4|3|Intercept+,Tiki Taka+
+Gerard Piqué|Barcelona|Spain|CB|CBb|89|28|R|3|2|Anticipate+,Aerial
+Gareth Bale|Real Madrid|Wales|RW|Wi|90|27|L|3|4|Rapid+,Power Shot+,Aerial
+Eden Hazard|Chelsea|Belgium|LW|Wi|91|27|R|4|5|Trickster+,Technical+,Rapid
+Arjen Robben|Bayern Munich|Netherlands|RW|Wi|90|30|L|2|4|Finesse Shot+,Rapid+
+Franck Ribéry|Bayern Munich|France|LW|Wi|90|30|R|4|5|Trickster+,Rapid
+Thomas Müller|Bayern Munich|Germany|CAM/ST|AM|88|30|R|4|3|Incisive Pass+,Relentless
+Sergio Agüero|Manchester City|Argentina|ST|STs|90|27|R|4|4|Finesse Shot+,Quick Step+
+Virgil van Dijk|Liverpool|Netherlands|CB|CBb|92|28|R|3|2|Anticipate+,Aerial+,Block+
+N'Golo Kanté|Chelsea|France|CDM/CM|DMd|90|27|R|3|3|Intercept+,Relentless+
+Philipp Lahm|Bayern Munich|Germany|RB/CDM|FBa|89|29|R|4|3|Intercept+,Tiki Taka
+Marcelo|Real Madrid|Brazil|LB|FBa|88|30|L|3|4|Technical+,Trickster
+Dani Alves|Barcelona|Brazil|RB|FBa|88|28|R|4|4|Whipped Pass+,Relentless
+Giorgio Chiellini|Juventus|Italy|CB|CBs|89|32|L|3|2|Bruiser+,Block+
+Thiago Silva|Paris Saint-Germain|Brazil|CB|CBb|90|29|R|3|2|Anticipate+,Block
+Casemiro|Real Madrid|Brazil|CDM|DMd|89|27|R|3|3|Intercept+,Bruiser+
+Ángel Di María|Paris Saint-Germain|Argentina|RW|Wi|89|30|L|3|4|Whipped Pass+,Trivela+
+Antoine Griezmann|Atlético Madrid|France|ST/CAM|STc|90|27|L|4|4|Finesse Shot+,Incisive Pass
+Sadio Mané|Liverpool|Senegal|LW|Wi|90|27|R|4|4|Rapid+,Finesse Shot
+Son Heung-min|Tottenham Hotspur|Korea|LW/ST|Wi|90|29|R|5|4|Finesse Shot+,Rapid+
+Mesut Özil|Arsenal|Germany|CAM|AM|89|26|L|3|4|Incisive Pass+,Technical
+Paulo Dybala|Juventus|Argentina|CF/CAM|STc|89|24|L|3|4|Dead Ball+,Finesse Shot+
+Kalidou Koulibaly|Napoli|Senegal|CB|CBs|89|28|R|3|2|Bruiser+,Anticipate
+Raphaël Varane|Real Madrid|France|CB|CBb|88|25|R|3|2|Anticipate+,Rapid
+Marco Reus|Borussia Dortmund|Germany|CAM/LW|AM|88|27|R|4|4|Finesse Shot+,Dead Ball
+Riyad Mahrez|Manchester City|Algeria|RW|Wi|87|30|L|4|4|Finesse Shot+,Trickster
+Isco|Real Madrid|Spain|CAM|AM|88|25|R|4|4|Technical+,Tiki Taka
+David Silva|Manchester City|Spain|CAM|AM|89|28|L|3|4|Incisive Pass+,Tiki Taka+
+Fernando Torres|Liverpool|Spain|ST|STs|89|24|R|4|4|Rapid+,Finesse Shot
+Edinson Cavani|Paris Saint-Germain|Uruguay|ST|STp|88|29|R|4|3|Aerial+,Relentless+
+Radamel Falcao|Atlético Madrid|Colombia|ST|STp|89|26|R|4|4|Acrobatic+,Aerial+
+`;

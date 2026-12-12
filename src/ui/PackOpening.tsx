@@ -21,6 +21,7 @@ type Step = "pack" | "tunnel" | "walk" | "pos" | "nation" | "league" | "club" | 
 
 export function glowOf(c: Card) {
   if (c.tier === "goat") return "#ff4fd8";
+  if (c.tier === "prime") return "#4fe3ff";
   if (c.tier === "icon") return "#fff3c4";
   if (c.tier === "toty") return "#4f7bff";
   if (c.tier === "future") return "#ff5fd2";
