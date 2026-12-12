@@ -1055,3 +1055,91 @@ img.crestimg { object-fit: contain; display: block; aspect-ratio: 1 }
 .ticker6 em { font: 700 12px/1 var(--fd); font-style: normal; letter-spacing: .12em; color: var(--dim) }
 .ticker6 b { font: 800 clamp(22px, 3vw, 32px)/1 var(--fd); font-variant-numeric: tabular-nums; text-shadow: 0 0 18px var(--glow) }
 @media (prefers-reduced-motion: reduce) { .bigpack.ripping .packbody, .opening.boom .stage, .walkcard .sweep::before { animation: none } .boomflash { display: none } }
+
+/* ═══════════ THEME: game menu (overrides everything above) ═══════════
+   COLOUR ink background, flat slate panels, one accent (pitch teal) for every go-action, gold only for coins
+   TYPE   Saira Condensed for headings/nav/numbers (upright, never italic) · Saira for reading
+   SHAPE  4px corners; primary actions are solid blocks with a clipped corner like a menu tile */
+:root {
+  --bg: #07090d; --bg2: #0b0e14; --panel: #10141b; --panel2: #161b24; --line: rgba(255,255,255,.07); --line2: rgba(255,255,255,.13);
+  --text: #f2f5f8; --dim: #7f8a99; --lime: #2ee6b0; --teal: #2ee6b0; --coral: #ff5a64; --gold: #f2c94c; --sky: #2ee6b0; --violet: #2ee6b0;
+  --r: 6px; --ff: Saira, system-ui, sans-serif; --fd: "Saira Condensed", "Arial Narrow", sans-serif; --clip: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+body { background: var(--bg); font: 15px/1.5 var(--ff) }
+body::before, body::after { display: none !important }
+h1, h2, h3 { font-family: var(--fd); font-weight: 700; font-style: normal; letter-spacing: .02em }
+.top { background: rgba(7,9,13,.92); border-bottom: 1px solid var(--line); backdrop-filter: blur(10px) }
+.brand { font: 700 20px/1 var(--fd); font-style: normal; letter-spacing: .08em; text-transform: uppercase }
+.brand i { background: var(--lime); color: #04140e; border-radius: 4px; width: 30px; height: 30px; font-style: normal }
+.tab { font: 600 15px/1 var(--fd); letter-spacing: .1em; text-transform: uppercase; border-radius: 0; padding: 12px 14px; background: none !important }
+.tab[aria-selected=true] { color: var(--text); box-shadow: inset 0 -2px 0 var(--lime) }
+.tab::after { display: none }
+.coins { font: 700 20px/1 var(--fd); text-shadow: none }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: none }
+.btn { font: 700 16px/1 var(--fd); letter-spacing: .08em; text-transform: uppercase; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line2); box-shadow: none; padding: 12px 18px }
+.btn:hover:not(:disabled) { background: #1d2430; border-color: rgba(255,255,255,.24); box-shadow: none }
+.btn.go { background: var(--lime); color: #04140e; border-color: transparent; box-shadow: none; clip-path: var(--clip); border-radius: 0 }
+.btn.go:hover:not(:disabled) { background: #5cf0c4; box-shadow: none }
+.btn.big { font-size: 18px; padding: 16px 28px }
+.btn.hot { background: transparent; border: 1px solid var(--line2); color: var(--text); box-shadow: none }
+.btn.hot:hover { border-color: var(--text); box-shadow: none }
+.btn.ghost { border: 1px solid var(--line); background: none; color: var(--dim) }
+.btn.pulse { animation: none; box-shadow: none }
+.btn.gold { background: var(--gold); color: #1d1600; clip-path: var(--clip); border-radius: 0 }
+.chip { border-radius: 4px; font: 600 14px/1 var(--fd); letter-spacing: .05em; padding: 8px 12px }
+.chip[aria-pressed=true] { background: var(--lime); color: #04140e; border-color: var(--lime) }
+.tag { border-radius: 3px; font: 700 12px/1 var(--fd); letter-spacing: .08em; text-transform: uppercase }
+input, select { border-radius: 4px !important; font-family: var(--ff) }
+:focus-visible { outline-color: var(--lime) }
+
+/* hero: plain white headline, one accent, quiet copy */
+.herocopy h1, .hero h1 { font: 700 clamp(44px, 6.4vw, 92px)/.92 var(--fd); font-style: normal; text-transform: uppercase; letter-spacing: 0; background: none; -webkit-text-fill-color: currentColor; color: var(--text) }
+.herocopy h1 span { background: none; -webkit-text-fill-color: currentColor; color: var(--dim) }
+.onair.big { background: none; border: 0; border-left: 3px solid var(--lime); border-radius: 0; color: var(--lime); padding: 2px 0 2px 10px; font: 600 14px/1 var(--fd); letter-spacing: .18em; text-transform: uppercase; animation: none }
+.herocopy .lead { color: var(--dim); font-size: 17px; max-width: 520px }
+.codein { font: 700 20px/1 var(--fd) !important; letter-spacing: .3em }
+.settings { border-radius: var(--r); background: var(--panel) }
+.herohow { gap: 20px }
+.herohow li { background: none; border: 0; padding: 0 0 0 12px; border-left: 2px solid var(--line2); border-radius: 0; color: var(--dim); font-size: 14px }
+.herohow li b { display: none }
+.floor3d { opacity: .6 }
+.heroctas .btn, .herojoin .btn, .hero .btn { border-radius: 4px }
+.heroctas .btn.go, .herojoin .btn.go { border-radius: 0 }
+.hero::before, .hero::after, .herocopy::before, .herocopy::after { display: none !important }
+.brand i { box-shadow: none !important; animation: none !important }
+
+/* ═══ phones: one-row header, compact auction, bid bar fixed under the thumb ═══ */
+@media (max-width: 620px) {
+  .top { gap: 8px; padding: 8px 12px 0 }
+  .brand { font-size: 16px; gap: 8px } .brand i { width: 26px; height: 26px; font-size: 14px }
+  .top .radio, .top .lvl { display: none }
+  .tabs { justify-content: space-between } .tab { padding: 12px 6px; font-size: 13px; letter-spacing: .06em }
+  .coins { font-size: 17px }
+  .tvbar { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 12px }
+  .tvbar .tvtitle { display: none }
+  .tvbar .onair { grid-row: 1 / 3 }
+  .tvbar .wclock { font-size: 22px; line-height: 1 }
+  .tvbar .eyebrow { grid-column: 2; font-size: 11px; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .tvbar .btn.danger { grid-column: 3; grid-row: 1 / 3; padding: 8px 10px; font-size: 13px }
+  .aucmid { padding: 44px 10px 14px !important; min-height: 0 !important }
+  .aucmid .card { --w: 168px !important }
+  .aucmid .hype { font-size: 13px; padding: 5px 12px }
+  .bidder { padding: 12px; gap: 8px }
+  .bidder .bbudget { font-size: 26px }
+  .bslots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px }
+  .bslot { display: grid; padding: 5px 6px; gap: 0; min-height: 0 }
+  .bslot em { font-size: 10px } .bslot span { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .bslot b { font-size: 13px } .bslot small { display: none }
+  .auc.one { padding-bottom: 96px }
+  .auc.one .bidder.mine .bbtns { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: grid; grid-template-columns: repeat(3, 1fr) .8fr; gap: 6px;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); background: rgba(7,9,13,.97); border-top: 1px solid var(--line2) }
+  .auc.one .bidder.mine .bbtns .btn { padding: 12px 4px; min-height: 58px; flex-direction: column; gap: 2px; font-size: 15px }
+  .auc.one .bidder.mine .bbtns kbd { display: none }
+  .auc.one .bidder.mine .passbtn { grid-column: auto }
+  .feed, .ticker { font-size: 12px }
+}
+.pickbar { position: sticky; top: 64px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px; background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--r) }
+.pickbar b { font: 700 18px/1 var(--fd); margin-right: auto }
+.card.picked .cf { outline: 3px solid var(--lime); outline-offset: 2px }
+.card.picked .badge { background: var(--lime); color: #04140e }
+.btn[aria-pressed=true] { border-color: var(--lime); color: var(--lime) }
+@media (max-width: 620px) { .pickbar { top: 92px } .pickbar .btn { padding: 10px 10px; font-size: 13px } }

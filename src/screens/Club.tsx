@@ -27,10 +27,30 @@ export default function Club() {
   const v = useVirtualizer({ count: rows, getScrollElement: () => parent.current, estimateSize: () => 252, overscan: 3 });
   const spares = items.filter(({ c }) => (c.tier === "bronze" || c.tier === "silver" || c.tier === "gold") && c.overall < 78);
   const value = items.reduce((s, x) => s + x.c.price, 0);
+  // duplicates: every copy after the first of the same card
+  const dupes = useMemo(() => { const seen = new Set<string>(); return club.filter((o) => { if (seen.has(o.cardId)) return true; seen.add(o.cardId); return false; }).map((o) => o.uid); }, [club]);
+  const [picking, setPicking] = useState(false), [picked, setPicked] = useState<Set<string>>(new Set());
+  const toggle = (uid: string) => setPicked((p) => { const n = new Set(p); if (n.has(uid)) n.delete(uid); else n.add(uid); return n; });
+  const sellNow = (uids: string[], what: string) => {
+    if (!uids.length || !confirm(`Sell ${what}?`)) return;
+    const c = sell(uids); toast(`Sold ${uids.length} card${uids.length > 1 ? "s" : ""} · +${c.toLocaleString()} coins`); sfx("coin"); setPicked(new Set());
+  };
+  const exitPick = () => { setPicking(false); setPicked(new Set()); };
   return (
     <section className="panel">
       <div className="sidehead"><h2>Collection <span className="muted">· {items.length} cards · value {value.toLocaleString()}</span></h2>
-        <button className="btn danger" disabled={!spares.length} onClick={() => { if (confirm(`Quick sell ${spares.length} spare cards under 78 ?`)) { const c = sell(spares.map((x) => x.o.uid)); toast(`+${c.toLocaleString()} coins`); sfx("coin"); } }}>Quick sell {spares.length} spares</button></div>
+        <div className="row wrap">
+          <button className="btn" aria-pressed={picking} onClick={() => (picking ? exitPick() : setPicking(true))}>{picking ? "Done" : "Select"}</button>
+          <button className="btn danger" disabled={!dupes.length} onClick={() => sellNow(dupes, `${dupes.length} duplicate${dupes.length > 1 ? "s" : ""} (one of each card is kept)`)}>Sell {dupes.length} duplicates</button>
+          <button className="btn danger" disabled={!spares.length} onClick={() => sellNow(spares.map((x) => x.o.uid), `${spares.length} spare cards under 78`)}>Sell {spares.length} spares</button>
+        </div></div>
+      {picking && (
+        <div className="pickbar">
+          <b>{picked.size} selected</b>
+          <button className="btn" onClick={() => setPicked(new Set(items.map((x) => x.o.uid)))}>Select all shown ({items.length})</button>
+          <button className="btn" disabled={!picked.size} onClick={() => setPicked(new Set())}>Clear</button>
+          <button className="btn go" disabled={!picked.size} onClick={() => sellNow([...picked], `${picked.size} selected card${picked.size > 1 ? "s" : ""}`)}>Sell selected</button>
+        </div>)}
       <div className="filters">
         <input type="search" placeholder="Search name, club, nation" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
         {["", "GK", "DEF", "MID", "ATT"].map((g) => <button key={g} className="chip" aria-pressed={group === g} onClick={() => setGroup(g)}>{g || "All"}</button>)}
@@ -43,7 +63,8 @@ export default function Club() {
           {v.getVirtualItems().map((r) => (
             <div key={r.key} className="vrow" style={{ position: "absolute", top: 0, left: 0, right: 0, transform: `translateY(${r.start}px)` }}>
               {items.slice(r.index * perRow, r.index * perRow + perRow).map(({ o, c }) => (
-                <CardView key={o.uid} card={c} onClick={() => openDetail(c, o.uid)} badge={o.isNew ? "NEW" : undefined} />
+                <CardView key={o.uid} card={c} className={picking && picked.has(o.uid) ? "picked" : ""} onClick={() => (picking ? toggle(o.uid) : openDetail(c, o.uid))}
+                  badge={picking ? (picked.has(o.uid) ? "✓" : undefined) : o.isNew ? "NEW" : undefined} label={picking ? `${picked.has(o.uid) ? "Deselect" : "Select"} ${c.name}` : undefined} />
               ))}
             </div>
           ))}

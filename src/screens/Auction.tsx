@@ -61,18 +61,18 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
   return (
     <div className="hero">
       <section className="herocopy">
-        <span className="onair big">● LIVE · Transfer window open</span>
+        <span className="onair big">Transfer window open</span>
         <h1>Outbid them.<br /><span>Build the best XI.</span></h1>
         <p className="lead">Players go under the hammer one at a time: prime Messi, CR7, Pelé and 700 more. Every bid resets the clock. Fill 11 slots before the money runs out, then the match plays itself.</p>
         <div className="heroctas">
-          <button className="btn go big pulse" onClick={solo} autoFocus>⚡ Play vs AI</button>
-          <button className="btn big hot" onClick={() => onGo({ kind: "host", setup: clean() })}>🌐 Challenge a friend</button>
+          <button className="btn go big pulse" onClick={solo} autoFocus>Play vs AI</button>
+          <button className="btn big hot" onClick={() => onGo({ kind: "host", setup: clean() })}>Challenge a friend</button>
         </div>
         <div className="herojoin">
           <span>Got a code?</span>
           <input className="codein" placeholder="CODE" aria-label="Room code" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} onKeyDown={(e) => e.key === "Enter" && code.length === 4 && onGo({ kind: "guest", code, name: myName("Player 2") })} />
           <button className="btn go" disabled={code.length !== 4} onClick={() => onGo({ kind: "guest", code, name: myName("Player 2") })}>Join</button>
-          <button className="btn ghost" onClick={() => onGo({ kind: "local", setup: clean() })}>👥 2 players, 1 device</button>
+          <button className="btn ghost" onClick={() => onGo({ kind: "local", setup: clean() })}>2 players, 1 device</button>
         </div>
         <details className="settings">
           <summary><b>Match settings</b><span>{summary}</span></summary>
@@ -96,7 +96,7 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
             {" "}{s.nominate === "turns" ? "You take turns choosing who goes up: nominate players your rival needs to drain their budget." : ""}</p>
         </details>
         <ul className="herohow">
-          <li><b>⏱️</b>Every bid resets the clock</li><li><b>🧪</b>Same club, league or nation = chemistry</li><li><b>🎲</b>Broke? Lucky dip fills your XI</li>
+          <li>Every bid resets the clock</li><li>Same club, league or nation adds chemistry</li><li>Out of money? A lucky dip fills your XI</li>
         </ul>
       </section>
       <Showcase />
@@ -323,7 +323,7 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
   useEffect(() => { const el = mid.current; if (!el || !st.bid) return; el.classList.remove("kick"); void el.offsetWidth; el.classList.add("kick"); }, [st.bid?.amount]);
 
   return (
-    <div className={`auc ${danger ? "danger" : ""} ${st.phase === "sold" && st.sold?.side != null && star ? "glitch" : ""}`}>
+    <div className={`auc ${me.length === 1 ? "one" : ""} ${danger ? "danger" : ""} ${st.phase === "sold" && st.sold?.side != null && star ? "glitch" : ""}`}>
       <div className="auchead tvbar">
         <span className="onair">● LIVE</span>
         <b className="tvtitle">Deadline Day</b>
@@ -457,7 +457,7 @@ function BidderPanel({ st, side, mine, send, local, say }: { st: AState; side: 0
   const why = !lot || st.phase === "nominate" ? "" : !canUse(b, f, lot.pos) ? `${lot.pos} filled` : !el ? "Out of budget" : "";
   const keysFor = local ? KEYS[side] : KEYS[0];
   return (
-    <section className={`bidder p${side} ${leading ? "leading" : ""} ${passed ? "passed" : ""}`}>
+    <section className={`bidder p${side} ${mine ? "mine" : ""} ${leading ? "leading" : ""} ${passed ? "passed" : ""}`}>
       <AnimatePresence>{say && <motion.div key={say.n} className="taunt" initial={{ scale: 0.4, opacity: 0, y: 10 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>{say.t}</motion.div>}</AnimatePresence>
       <div className="bhead"><b>{b.name}</b>{!mine && !local && <span className="tag">RIVAL</span>}{leading && <span className="tag new">HIGHEST</span>}{passed && <span className="tag">PASSED</span>}
         {st.setup.bidding === "sealed" && st.phase === "bidding" && st.sealed[side] != null && el && <span className="tag new">🔒 LOCKED</span>}</div>
