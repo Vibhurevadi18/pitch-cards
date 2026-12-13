@@ -93,6 +93,15 @@ const Portrait = memo(function Portrait({ card }: { card: Card }) {
   return <img className="face photo" src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} onError={() => setBad(2)} />;
 });
 
+/** Star cards wear their club's kit: the darker kit colour is the base, the lighter one the accent. */
+const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return 0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255); };
+const KIT_OVERRIDE: Record<string, [string, string]> = { "Real Madrid": ["#2b1d66", "#febe10"] };  // white/gold kits need a dark base
+function kitVars(club: string) {
+  const info = CLUBS[club]; if (!info) return undefined;
+  const [base, acc] = KIT_OVERRIDE[club] ?? [...info.colors].sort((a, b) => lum(a) - lum(b));
+  return { "--k1": base, "--k2": lum(acc) - lum(base) < 40 ? "#f0c24b" : acc, "--code": `"${info.short}"` } as React.CSSProperties;
+}
+
 /* Collector-card layout: name and rating on top, framed art window, stats below.
    Commons get a plain window, rare golds a holo window, specials are full-art with an aura. */
 const FULL_ART = new Set(["goat", "prime", "icon", "toty", "future", "totw", "flashback", "evo"]);
@@ -114,15 +123,17 @@ export const CardView = memo(function CardView({ card, size = "md", onClick, til
   };
   const leave = () => { if (ref.current) { ref.current.style.transform = ""; ref.current.style.removeProperty("--mx"); ref.current.style.removeProperty("--my"); } };
   const full = FULL_ART.has(card.tier);
+  const star = !full && card.overall >= 85 && (card.tier === "gold" || card.tier === "rare_gold");
+  const kit = star ? kitVars(card.club) : undefined;
   const labels = Object.keys(card.face);
   const Tag = onClick ? "button" : "div";
   return (
-    <Tag className={`card ${size} t-${card.tier} ${full ? "full" : "std"} ${EDITION[card.tier] ? "ce" : ""} ${className}`} onClick={onClick} onPointerMove={move} onPointerLeave={leave}
+    <Tag className={`card ${size} t-${card.tier} ${full ? "full" : "std"}${star ? " star" : ""} ${EDITION[card.tier] ? "ce" : ""} ${className}`} onClick={onClick} onPointerMove={move} onPointerLeave={leave} style={kit}
       aria-label={label ?? `${card.name}, ${card.overall} ${card.positions[0]}, ${TIER_INFO[card.tier].label}`} type={onClick ? "button" : undefined}>
       {badge && <span className="badge">{badge}</span>}
       <div className="cf" ref={ref}>
         <div className="bg" />
-        {full && <i className="aura" />}
+        {(full || star) && <i className="aura" />}
         <div className="ctop">
           <span className="nm">{card.short}</span>
           <span className="hp"><b className="ovr">{card.overall}</b><small>{card.positions[0]}</small></span>

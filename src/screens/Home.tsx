@@ -15,15 +15,17 @@ export default function Home({ go }: { go: (t: TabId) => void }) {
   const free = useGame((s) => s.freePacks.length), xp = useGame((s) => s.xp), club = useGame((s) => s.club), solved = useGame((s) => s.quizDone.length);
   const claimable = useGame((s) => s.objectives.filter((o) => { const d = OBJECTIVES[o.t % OBJECTIVES.length]; return s.counts[d.key] - o.base >= d.n; }).length);
   const lv = levelOf(xp);
-  const best = useMemo(() => club.map((o) => cardOf(o.cardId)).sort((a, b) => b.overall - a.overall)[0], [club]);
+  // Tile shows Pelé or Neymar first when owned (user's pick), never Messi; then the best card.
+  const FEATURE = ["Pelé", "Neymar"];
+  const best = useMemo(() => club.map((o) => cardOf(o.cardId)).filter((c) => c.name !== "Lionel Messi")
+    .sort((a, b) => (+FEATURE.includes(b.name) - +FEATURE.includes(a.name)) || FEATURE.indexOf(a.name) - FEATURE.indexOf(b.name) || b.overall - a.overall)[0], [club]);
   const open = (t: TabId) => { sfx("tap"); go(t); };
   const hover = () => sfx("beat");
 
   return (
     <div className="menu">
       <button className="tile t-auction" onClick={() => open("auction")} onMouseEnter={hover} style={{ "--i": 0 } as React.CSSProperties}>
-        <img className="art a1" src="/cutouts/c-lionel-messi.webp" alt="" />
-        <img className="art a2" src="/cutouts/c-cristiano-ronaldo.webp" alt="" />
+        <img className="hero" src="/art/cr7-messi.webp" alt="" /><i className="shade" />
         <span className="tcopy"><small>Main event</small><b>Auction</b><em>Outbid a rival for prime Messi and CR7, then play the match</em></span>
         <span className="tcta">Play now</span>
       </button>
@@ -48,7 +50,7 @@ export default function Home({ go }: { go: (t: TabId) => void }) {
 
       <button className="tile t-club" onClick={() => open("club")} onMouseEnter={hover} style={{ "--i": 4 } as React.CSSProperties}>
         {best ? <span className="bestcard"><CardView card={best} size="sm" tilt={false} /></span> : <img className="art a4" src="/cutouts/p-zinedine-zidane.webp" alt="" />}
-        <span className="tcopy"><small>Your club</small><b>Collection</b><em>{club.length ? `${club.length} cards · best ${best.short} ${best.overall}` : "Open packs to start your club"}</em></span>
+        <span className="tcopy"><small>Your club</small><b>Collection</b><em>{club.length ? `${club.length} cards · ${best ? `${best.short} ${best.overall}` : ""}` : "Open packs to start your club"}</em></span>
       </button>
     </div>
   );

@@ -1356,3 +1356,48 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 @media (max-width: 900px) { .menu { grid-template-rows: none } }
 @media (max-width: 900px) { .menu { grid-auto-rows: minmax(190px, auto) } .t-auction { min-height: 340px } }
 @media (max-width: 560px) { .menu { grid-auto-rows: minmax(170px, auto) } .t-auction { min-height: 320px } }
+
+/* Icon card: art-deco gold frame, corner fans, an embossed ICON mark and a slow foil sweep */
+.t-icon .cf .bg::before { opacity: 1; background:
+  conic-gradient(from 90deg at 0 0, transparent 0 0, rgba(176,138,52,.55) 0 2deg, transparent 2deg 8deg, rgba(176,138,52,.45) 8deg 10deg, transparent 10deg 18deg, rgba(176,138,52,.35) 18deg 20deg, transparent 20deg 30deg, rgba(176,138,52,.3) 30deg 32deg, transparent 32deg) 0 0 / 34% 26% no-repeat,
+  conic-gradient(from 180deg at 100% 0, transparent 0 58deg, rgba(176,138,52,.3) 58deg 60deg, transparent 60deg 70deg, rgba(176,138,52,.35) 70deg 72deg, transparent 72deg 80deg, rgba(176,138,52,.45) 80deg 82deg, transparent 82deg 88deg, rgba(176,138,52,.55) 88deg 90deg, transparent 90deg) 100% 0 / 34% 26% no-repeat,
+  repeating-linear-gradient(135deg, rgba(176,138,52,.09) 0 1px, transparent 1px 9px);
+  box-shadow: inset 0 0 0 calc(var(--w) * .022) transparent, inset 0 0 0 calc(var(--w) * .028) rgba(176,138,52,.75), inset 0 0 0 calc(var(--w) * .04) transparent, inset 0 0 0 calc(var(--w) * .044) rgba(176,138,52,.5) }
+.t-icon .cf .bg::after { content: "ICON"; display: grid; place-items: center; writing-mode: vertical-rl; rotate: 180deg; inset: 8% auto 40% 3.5%; width: 16%;
+  font: 900 calc(var(--w) * .2)/1 var(--fd); letter-spacing: .02em; color: transparent; -webkit-text-stroke: 1.2px rgba(150,112,30,.5);
+  background: none; mix-blend-mode: multiply }
+.t-icon .cf .bg { background: linear-gradient(115deg, transparent 35%, rgba(255,247,215,.9) 45%, transparent 55%) -150% 0 / 250% 100% no-repeat, var(--bgc); animation: iconfoil 5s ease-in-out infinite }
+@keyframes iconfoil { 0%, 55% { background-position: -150% 0, 0 0 } 100% { background-position: 250% 0, 0 0 } }
+.t-icon .cf .stats { border-top: 2px solid rgba(176,138,52,.8); border-bottom: 2px solid rgba(176,138,52,.8); box-shadow: inset 0 3px 0 -1px rgba(255,255,255,.6), inset 0 -3px 0 -1px rgba(255,255,255,.6) }
+.t-icon .cf .strip { box-shadow: 0 0 0 1.5px rgba(176,138,52,.8) }
+.t-icon .cf .ovr { background: linear-gradient(180deg, #6b4a0c, #b88a2a 55%, #5a3d08); -webkit-background-clip: text; background-clip: text; color: transparent }
+@media (prefers-reduced-motion: reduce) { .t-icon .cf .bg { animation: none } }
+
+/* Star players (85+): the card wears the club's kit. Dark base from the darker kit colour, a diagonal kit sash and a glow in the
+   accent colour, the club code embossed down the side (same family as the ICON mark), and a foil sweep. */
+.card.star { --k1: #1c2c5b; --k2: #f0c24b; --winb: var(--k2);
+  --bgc: radial-gradient(90% 55% at 50% 30%, color-mix(in oklab, var(--k1) 85%, white 6%), transparent 72%), linear-gradient(170deg, color-mix(in oklab, var(--k1) 80%, #05070b), #05070b 70%);
+  --pat: radial-gradient(circle, color-mix(in oklab, var(--k2) 55%, transparent) 0 .8px, transparent 1.4px) 0 0 / 6px 6px }
+.card.star .cf { --ink: #fff }
+.card.star .cf .bg::before { opacity: .35; mask: linear-gradient(180deg, #000, transparent 55%) }
+.card.star .cf .bg { box-shadow: inset 0 0 0 calc(var(--w) * .012) var(--k2), inset 0 0 0 calc(var(--w) * .02) rgba(0,0,0,.6) }
+.card.star .cf .bg::after { content: var(--code); display: grid; place-items: center; writing-mode: vertical-rl; inset: 14% 3% 40% auto; width: 15%;
+  font: 900 calc(var(--w) * .17)/1 var(--fd); letter-spacing: .04em; color: transparent; -webkit-text-stroke: 1.2px color-mix(in oklab, var(--k2) 60%, transparent);
+  background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.5) 50%, transparent 60%) -150% 0 / 250% 100% no-repeat; animation: starfoil 4.5s ease-in-out infinite }
+@keyframes starfoil { 0%, 50% { background-position: -150% 0 } 100% { background-position: 250% 0 } }
+.card.star .cf .aura { display: block; background: linear-gradient(120deg, transparent 30%, color-mix(in oklab, var(--k2) 30%, transparent) 30% 44%, transparent 44% 47%, color-mix(in oklab, var(--k2) 18%, transparent) 47% 52%, transparent 52%) }
+.card.star .cf .win { background: radial-gradient(55% 55% at 50% 45%, color-mix(in oklab, var(--k2) 70%, transparent), transparent 75%), transparent; box-shadow: none; overflow: hidden }
+.card.star .cf .ovr { color: #fff; text-shadow: 0 0 calc(var(--w) * .04) var(--k2), 0 2px 0 rgba(0,0,0,.5) }
+.card.star .cf .nm, .card.star .cf .ctop small { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.7) }
+.card.star .cf .strip { background: rgba(0,0,0,.5); box-shadow: inset 3px 0 0 var(--k2) }
+.card.star .cf .strip em { color: #fff }
+.card.star .cf .stats { background: rgba(0,0,0,.45); border-top: 2px solid var(--k2); color: #fff }
+.card.star .cf .stats em { color: color-mix(in oklab, var(--k2) 70%, white) } .card.star .cf .stats b { color: #fff }
+.card.star .cf .foot { color: #fff; opacity: .7 }
+@media (prefers-reduced-motion: reduce) { .card.star .cf .bg::after { animation: none } }
+.t-auction .hero { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; z-index: 0; transition: transform .6s var(--ease, ease) }
+.t-auction:hover .hero { transform: scale(1.04) }
+.t-auction .shade { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(5,7,11,.15) 0%, transparent 35%, rgba(5,7,11,.55) 65%, rgba(5,7,11,.95) 100%) }
+.t-auction .tcopy, .t-auction .tcta { z-index: 3 }
+.card.star .cf .aura::before, .card.star .cf .aura::after { display: none }
+.card.star .holo { display: none !important }
