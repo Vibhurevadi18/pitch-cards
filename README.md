@@ -1,4 +1,4 @@
-# Deadline Day
+# Transfer Window
 
 A browser football card game: bid for players in a live auction against an AI manager or a friend, then play the match.
 

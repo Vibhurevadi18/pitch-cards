@@ -3,15 +3,17 @@ import { lazy, Suspense, useState } from "react";
 import { useGame } from "./store";
 import { Coin, DetailModal, Toasts, sfx } from "./ui/kit";
 import { Radio } from "./ui/Radio";
+import { Flap } from "./ui/Flap";
 import Auction from "./screens/Auction";
 import { OBJECTIVES, levelOf } from "./engine/progress";
 
 const Club = lazy(() => import("./screens/Club"));
 const Packs = lazy(() => import("./screens/Packs"));
 const Objectives = lazy(() => import("./screens/Objectives"));
+const Quiz = lazy(() => import("./screens/Quiz"));
 
-export type TabId = "auction" | "packs" | "goals" | "club";
-const TABS: { id: TabId; label: string }[] = [{ id: "auction", label: "Auction" }, { id: "packs", label: "Packs" }, { id: "goals", label: "Objectives" }, { id: "club", label: "Collection" }];
+export type TabId = "auction" | "quiz" | "packs" | "goals" | "club";
+const TABS: { id: TabId; label: string }[] = [{ id: "auction", label: "Auction" }, { id: "quiz", label: "Quiz" }, { id: "packs", label: "Packs" }, { id: "goals", label: "Objectives" }, { id: "club", label: "Collection" }];
 
 export function App() {
   const [tab, setTab] = useState<TabId>("auction");
@@ -23,7 +25,7 @@ export function App() {
   return (
     <div className="shell">
       <header className="top">
-        <div className="brand"><i>D</i>DEADLINE DAY</div>
+        <div className="brand"><Flap text="TW" label="" />Transfer Window</div>
         <nav className="tabs" role="tablist" aria-label="Sections">
           {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className="tab" onClick={() => go(t.id)}>{t.label}
             {t.id === "club" && newCount > 0 && <span className="dot" aria-label={`${newCount} new`} />}
@@ -34,7 +36,7 @@ export function App() {
           <button className="lvl" onClick={() => go("goals")} aria-label={`Level ${lv.level}`}><span>Level <b>{lv.level}</b></span><div className="bar"><i style={{ width: `${(lv.into / lv.need) * 100}%` }} /></div></button>
           <ProfileButton />
           <Radio />
-          <span className="coins" aria-label={`${coins} coins`}><Coin />{coins.toLocaleString()}</span>
+          <span className="coins"><Coin /><Flap text={coins.toLocaleString()} label={`${coins} coins`} /></span>
           <button className="iconbtn" onClick={() => set({ sound: !sound })} aria-label={sound ? "Mute sound" : "Unmute sound"} aria-pressed={sound}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" />{sound ? <path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" /> : <path d="M17 9l5 6M22 9l-5 6" />}</svg>
           </button>
@@ -46,6 +48,7 @@ export function App() {
           {tab === "auction" && <Auction />}
           {tab === "goals" && <Objectives goPacks={() => go("packs")} />}
           {tab === "packs" && <Packs />}
+          {tab === "quiz" && <Quiz />}
         </Suspense>
       </main>
       <DetailModal />

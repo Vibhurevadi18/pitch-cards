@@ -10,6 +10,7 @@ import {
 } from "../engine/auction";
 import { bandOf } from "../engine/draft";
 import { CardView, Crest, Flag } from "../ui/CardView";
+import { Flap } from "../ui/Flap";
 import { Confetti, glowOf } from "../ui/PackOpening";
 import { Coin, openDetail, sfx, toast } from "../ui/kit";
 import { useDriver } from "../ui/useDriver";
@@ -61,8 +62,8 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
   return (
     <div className="hero">
       <section className="herocopy">
-        <span className="onair big">Transfer window open</span>
-        <h1>Outbid them.<br /><span>Build the best XI.</span></h1>
+        <span className="onair big"><Flap text="OPEN" label="Window open" /> The window shuts at 23:59</span>
+        <h1>Outbid them.<br /><span>Build the best{"\u00a0"}XI.</span></h1>
         <p className="lead">Players go under the hammer one at a time: prime Messi, CR7, Pelé and 700 more. Every bid resets the clock. Fill 11 slots before the money runs out, then the match plays itself.</p>
         <div className="heroctas">
           <button className="btn go big pulse" onClick={solo} autoFocus>Play vs AI</button>
@@ -121,7 +122,7 @@ function Showcase() {
           {cards.map((c, i) => (
             <div key={c.id} className="slot" style={{ "--i": i } as React.CSSProperties}>
               <div className="sface"><CardView card={c} size="md" tilt={false} /></div>
-              <div className="sback"><b>D</b></div>
+              <div className="sback"><b>TW</b></div>
             </div>))}
         </div>
       </div>
@@ -224,7 +225,7 @@ function shareOut(text: string, url: string, setDone: (s: string) => void) {
 }
 function InviteButtons({ code, name }: { code: string; name: string }) {
   const [done, setDone] = useState(""), url = `${SITE}/#join=${code}`;
-  const text = `⚽ ${name} challenges you to a football transfer auction on Deadline Day. Outbid me for Messi, Ronaldo and the rest:`;
+  const text = `⚽ ${name} challenges you to a football transfer auction in the Transfer Window. Outbid me for Messi, Ronaldo and the rest:`;
   return <div className="row center wrap">
     <button className="btn go" onClick={() => shareOut(text, url, setDone)}>📨 Send invite link</button>
     <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noreferrer">WhatsApp</a>
@@ -235,7 +236,7 @@ function ShareResult({ st, me, headline }: { st: AState; me: (0 | 1)[]; headline
   const [done, setDone] = useState("");
   const side = me[0] ?? 0, other = (1 - side) as 0 | 1, r = st.result!, won = r.winner === side;
   const stars = st.buys.filter((b) => b.side === side).map((b) => card(b.cardId)).sort((a, b) => b.overall - a.overall).slice(0, 3);
-  const text = `📰 "${headline.toUpperCase()}"\n${won ? "🏆 Beat" : "😤 Lost to"} ${st.bidders[other].name} ${r.score[side]}-${r.score[other]}${r.pens ? ` (pens ${r.pens[side]}-${r.pens[other]})` : ""} on Deadline Day ⚽\nMy XI: ${stars.map((c) => `${c.short} ${c.overall}`).join(", ")}\nThink you can build a better team?`;
+  const text = `📰 "${headline.toUpperCase()}"\n${won ? "🏆 Beat" : "😤 Lost to"} ${st.bidders[other].name} ${r.score[side]}-${r.score[other]}${r.pens ? ` (pens ${r.pens[side]}-${r.pens[other]})` : ""} in the Transfer Window ⚽\nMy XI: ${stars.map((c) => `${c.short} ${c.overall}`).join(", ")}\nThink you can build a better team?`;
   return <div className="row center wrap"><button className="btn" onClick={() => shareOut(text, SITE, setDone)}>📤 Share result</button>
     <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${SITE}`)}`} target="_blank" rel="noreferrer">WhatsApp</a>
     {done && <span className="muted small">{done}</span>}</div>;
@@ -326,8 +327,8 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
     <div className={`auc ${me.length === 1 ? "one" : ""} ${danger ? "danger" : ""} ${st.phase === "sold" && st.sold?.side != null && star ? "glitch" : ""}`}>
       <div className="auchead tvbar">
         <span className="onair">● LIVE</span>
-        <b className="tvtitle">Deadline Day</b>
-        <span className={`wclock num ${total - filled <= 3 ? "late" : ""}`}>{windowClock(filled, total)}</span>
+        <b className="tvtitle">Transfer Window</b>
+        <span className={`wclock num ${total - filled <= 3 ? "late" : ""}`}><Flap text={windowClock(filled, total)} label={`Window clock ${windowClock(filled, total)}`} /></span>
         <span className="eyebrow">Lot {st.lotNo} · {filled}/{total} signed · {st.setup.bidding === "sealed" ? "Sealed bids" : "Live"}{st.setup.ai ? " · vs AI" : local ? "" : " · Online"}</span>
         <button className="btn danger" onClick={() => { if (confirm("Leave this auction?")) onLeave(); }}>Leave</button>
       </div>
@@ -550,7 +551,7 @@ function Result({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)[]; s
           <div className="paperbody">
             <div className="ftscore num"><span className="p0">{n[0].name}</span><b>{r.score[0]} – {r.score[1]}</b><span className="p1">{n[1].name}</span></div>
             {r.pens && <p><b>{r.pens[0]}–{r.pens[1]} on penalties.</b></p>}
-            <p>{scorers.length ? `Goals from ${scorers.join(", ")} sealed it` : "A tight, cagey night was settled from the spot"} as {n[w].name}'s deadline-day spending paid off. {n[l].name} were left asking where the money went.</p>
+            <p>{scorers.length ? `Goals from ${scorers.join(", ")} sealed it` : "A tight, cagey night was settled from the spot"} as {n[w].name}'s transfer-window spending paid off. {n[l].name} were left asking where the money went.</p>
             {r.goals.length > 0 && <ul className="ftgoals">{r.goals.map((g, i) => <li key={i} className={`p${g.side}`}>⚽ {g.min}' {card(g.cardId).short}</li>)}</ul>}
             <p className="small">Strength {r.strength[0]} vs {r.strength[1]} (rating plus chemistry) · Series {st.wins[0]}–{st.wins[1]}</p>
           </div>

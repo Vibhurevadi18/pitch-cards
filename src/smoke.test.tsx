@@ -13,6 +13,7 @@ import { renderToString } from "react-dom/server";
 import Packs from "./screens/Packs";
 import Club from "./screens/Club";
 import Auction from "./screens/Auction";
+import Quiz from "./screens/Quiz";
 import Objectives from "./screens/Objectives";
 import { useGame } from "./store";
 
@@ -62,5 +63,9 @@ describe("auction and objectives screens", () => {
   it("objectives render and SBCs list", () => {
     const html = renderToString(<Objectives goPacks={() => {}} />);
     expect(html).toContain("Objectives"); expect(html).toContain("Squad Building Challenges"); expect(html).toContain("Level");
+  });
+  it("the crest quiz renders a career path", () => {
+    const html = renderToString(<Quiz />);
+    expect(html).toContain("Who&#x27;s this?"); expect(html).toContain("Guess"); expect(html).toContain("■");
   });
 });

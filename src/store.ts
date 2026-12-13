@@ -15,6 +15,7 @@ interface State {
   coins: number; club: Owned[]; sincePull: number; freePacks: string[]; sound: boolean;
   stats: { runs: number; cups: number; bestRound: number; matches: number; wins: number; goals: number; packs: number; best: number };
   xp: number; counts: Record<Counter, number>; objectives: ActiveObj[]; objCursor: number; profile: Profile;
+  quizDone: string[];   // players already solved in the Crest Quiz: each pays coins once
 }
 interface Actions {
   buyPack: (id: string, free?: boolean) => { cards: Card[]; pity: boolean; dupes: Set<string>; msgs: string[] } | string;
@@ -31,7 +32,7 @@ const initial = (): State => ({
   coins: 15000, club: [], sincePull: 0, freePacks: ["gold"], sound: true,
   stats: { runs: 0, cups: 0, bestRound: -1, matches: 0, wins: 0, goals: 0, packs: 0, best: 0 },
   xp: 0, counts: { packs: 0, walkouts: 0, auctions: 0, auctionWins: 0, sbcs: 0 },
-  objectives: [0, 1, 2, 3].map((t) => ({ t, base: 0 })), objCursor: 4, profile: { name: "", club: "", badge: "⚽" },
+  objectives: [0, 1, 2, 3].map((t) => ({ t, base: 0 })), objCursor: 4, profile: { name: "", club: "", badge: "⚽" }, quizDone: [],
 });
 
 export const useGame = create<State & Actions>()(persist((set, get) => ({
@@ -99,7 +100,7 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
   },
 }), {
   name: "pitch-cards-v2", version: 5,
-  partialize: ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile }) => ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile }),
+  partialize: ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile, quizDone }) => ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile, quizDone }),
   // keep coins, cards and XP; v5 dropped the Draft Cup, so its objectives are replaced with fresh ones
   migrate: (old, v) => {
     const o = old as Partial<State>, fresh = initial();
