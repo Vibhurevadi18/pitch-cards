@@ -1401,3 +1401,6 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .t-auction .tcopy, .t-auction .tcta { z-index: 3 }
 .card.star .cf .aura::before, .card.star .cf .aura::after { display: none }
 .card.star .holo { display: none !important }
+/* Dark crests (Juventus, Newcastle…) vanish on the dark UI: a thin light halo outlines every crest */
+img.crestimg { filter: drop-shadow(0 0 .6px rgba(255,255,255,.95)) drop-shadow(0 0 1px rgba(255,255,255,.8)) drop-shadow(0 0 5px rgba(255,255,255,.25)) }
+.pathcrest.crestimg { filter: drop-shadow(0 0 .8px rgba(255,255,255,.95)) drop-shadow(0 0 1.5px rgba(255,255,255,.8)) drop-shadow(0 0 8px rgba(255,255,255,.3)) }
