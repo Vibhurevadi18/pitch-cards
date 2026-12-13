@@ -17,7 +17,7 @@ describe("careers", () => {
   });
 });
 
-import { maskName, suggest } from "./careers";
+import { hiddenLetters, maskName, suggest } from "./careers";
 describe("quiz helpers", () => {
   it("suggests by any word, start-of-name first, capped", () => {
     const names = ["Alexander Isak", "Isaac Hayden", "Kylian Mbappé", "Isco"];
@@ -29,5 +29,7 @@ describe("quiz helpers", () => {
   it("masks letters and can reveal initials", () => {
     expect(maskName("N'Golo Kanté", false)).toBe("■'■■■■ ■■■■■");
     expect(maskName("N'Golo Kanté", true)).toBe("N'G■■■ K■■■■");
+    expect(maskName("Rodri", false, [2])).toBe("■■D■■");
+    expect(hiddenLetters("Rodri", true, [2])).toEqual([1, 3, 4]);
   });
 });

@@ -1,14 +1,15 @@
-/* Crest Quiz: a player's career as a departures board of club crests and years. Guess who.
-   The nation is free; a wrong guess reveals initials, a second one the club names. Each player pays coins once. */
+/* Crest Quiz: a player's career as a board of club crests and years. Guess who.
+   The nation is free; more hints cost coins. Wrong guesses lower the fee. Each player pays the fee once. */
 import { useId, useMemo, useState } from "react";
 import { useGame } from "../store";
-import { CAREERS, isRight, maskName, suggest, type Career } from "../data/careers";
+import { CAREERS, hiddenLetters, isRight, maskName, suggest, type Career } from "../data/careers";
 import { CATALOG } from "../engine/catalog";
 import { Crest, Flag } from "../ui/CardView";
 import { Coin, sfx, toast } from "../ui/kit";
 import { Flap } from "../ui/Flap";
 
 export const QUIZ_PAY = [4000, 2500, 1500];   // by guess number; a match win pays 3,000
+export const HINT_COST = { initials: 400, letter: 250, clubs: 800 };
 const NAMES = [...new Set([...CAREERS.map((c) => c.name), ...CATALOG.all.map((c) => c.name)])].sort();
 
 function pick(done: string[], not?: string): Career {
@@ -18,7 +19,8 @@ function pick(done: string[], not?: string): Career {
 }
 
 export default function Quiz() {
-  const done = useGame((s) => s.quizDone), set = useGame((s) => s.set), grant = useGame((s) => s.grant);
+  const done = useGame((s) => s.quizDone), set = useGame((s) => s.set), grant = useGame((s) => s.grant), coins = useGame((s) => s.coins);
+  const [hint, setHint] = useState({ initials: false, clubs: false, letters: [] as number[] });
   const [p, setP] = useState(() => pick(done));
   const [wrong, setWrong] = useState<string[]>([]), [guess, setGuess] = useState(""), [over, setOver] = useState<"won" | "lost" | null>(null);
   const [active, setActive] = useState(-1), [closed, setClosed] = useState(false);
@@ -48,15 +50,22 @@ export default function Quiz() {
     else if (e.key === "Enter" && active >= 0) { e.preventDefault(); choose(list[active]); }
     else if (e.key === "Escape") setClosed(true);
   };
-  const next = () => { setP(pick(useGame.getState().quizDone, p.name)); setWrong([]); setOver(null); setGuess(""); };
-  const initials = wrong.length >= 1, showNames = wrong.length >= 2 || !!over;
+  const next = () => { setP(pick(useGame.getState().quizDone, p.name)); setWrong([]); setOver(null); setGuess(""); setHint({ initials: false, clubs: false, letters: [] }); };
+  const initials = hint.initials, showNames = hint.clubs || !!over;
+  const hidden = hiddenLetters(p.name, initials, hint.letters);
+  const buy = (k: keyof typeof HINT_COST) => {
+    const cost = HINT_COST[k], have = useGame.getState().coins;
+    if (have < cost) { toast("Not enough coins for that hint"); return; }
+    set({ coins: have - cost }); sfx("flip");
+    setHint((h) => k === "letter" ? { ...h, letters: [...h.letters, hidden[Math.floor(Math.random() * hidden.length)]] } : { ...h, [k]: true });
+  };
 
   return (
     <section className="panel quiz">
       <header className="qhead">
         <div>
           <h2>Who's this?</h2>
-          <p className="muted">Every club, in order. A wrong guess reveals initials, a second one the clubs, and each lowers the fee.</p>
+          <p className="muted">Every club, in order. Buy hints if you're stuck. Each wrong guess lowers the fee.</p>
         </div>
         <div className="qfee">
           <span className="muted small">{paid ? "Solved before, no fee" : "Fee"}</span>
@@ -67,7 +76,7 @@ export default function Quiz() {
 
       <div className="qboard">
         <div className="qname">
-          <Flap text={over ? p.name.toUpperCase() : maskName(p.name, initials)} label={over ? p.name : initials ? "Player initials" : "Hidden player name"} />
+          <Flap text={over ? p.name.toUpperCase() : maskName(p.name, initials, hint.letters)} label={over ? p.name : "Hidden player name"} />
           <span className="qnation"><Flag nation={p.nation} className="flag" />{p.nation}</span>
         </div>
         <div className="qrow qhd" aria-hidden="true"><span /><span>Club</span><span>Years</span><span>Status</span></div>
@@ -85,6 +94,13 @@ export default function Quiz() {
         </ol>
       </div>
 
+      {!over && (
+        <div className="hintshop" aria-label="Hints">
+          <span className="muted small">Hints</span>
+          <button className="btn hint" disabled={hint.initials || coins < HINT_COST.initials} onClick={() => buy("initials")}>Initials <span><Coin />{HINT_COST.initials}</span></button>
+          <button className="btn hint" disabled={hidden.length <= 1 || coins < HINT_COST.letter} onClick={() => buy("letter")}>A letter <span><Coin />{HINT_COST.letter}</span></button>
+          <button className="btn hint" disabled={hint.clubs || coins < HINT_COST.clubs} onClick={() => buy("clubs")}>Club names <span><Coin />{HINT_COST.clubs}</span></button>
+        </div>)}
       {wrong.length > 0 && <div className="hints">{wrong.map((w, i) => <span key={i} className="pill wrong">✗ {w}</span>)}</div>}
 
       {over ? (

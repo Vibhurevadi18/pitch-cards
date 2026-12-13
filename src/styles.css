@@ -1208,3 +1208,79 @@ input, select { border-radius: 4px !important; font-family: var(--ff) }
 .radiohint summary { cursor: pointer; list-style: none } .radiohint summary::-webkit-details-marker { display: none }
 .brand { flex-shrink: 0 }
 .qcombo input { background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font-family: var(--ff) } .qcombo input:focus { outline: none; border-color: var(--lime) }
+.hintshop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.btn.hint { padding: 9px 12px; font-size: 14px; gap: 10px }
+.btn.hint span { display: inline-flex; align-items: center; gap: 4px; color: var(--gold) } .btn.hint svg { width: 14px; height: 14px }
+
+/* ═══ walkout: night stadium ═══ */
+.stadium { position: absolute; inset: 0; overflow: hidden; pointer-events: none; perspective: 700px; perspective-origin: 50% 38%;
+  background: radial-gradient(120% 70% at 50% 0%, #0b1426 0%, #03050b 60%) }
+.stadium .st-stands { position: absolute; left: -10%; right: -10%; top: 6%; height: 42%; border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+  background: repeating-linear-gradient(180deg, #0a0f1b 0 10px, #070b14 10px 20px); box-shadow: inset 0 -40px 60px #03050b; opacity: .9 }
+.stadium .st-stands i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: 0; animation: camflash 3s infinite }
+@keyframes camflash { 0%, 92%, 100% { opacity: 0; transform: scale(1) } 94% { opacity: 1; transform: scale(2.4); box-shadow: 0 0 10px 3px #fff } }
+.stadium .st-pitch { position: absolute; left: -40%; right: -40%; bottom: -20%; height: 75%; transform-origin: 50% 100%; transform: rotateX(72deg);
+  background: repeating-linear-gradient(180deg, #0f3a1f 0 70px, #0c321a 70px 140px); box-shadow: inset 0 200px 200px #03050b }
+.stadium .st-pitch i { position: absolute; left: 50%; top: 18%; width: 340px; height: 340px; margin-left: -170px; border: 3px solid rgba(255,255,255,.25); border-radius: 50% }
+.stadium .st-pitch::after { content: ""; position: absolute; left: 0; right: 0; top: 18%; margin-top: 170px; border-top: 3px solid rgba(255,255,255,.25) }
+.stadium .st-beam { position: absolute; top: -20%; width: 46vw; height: 150%; transform-origin: 50% 0; filter: blur(14px); mix-blend-mode: screen; opacity: .0;
+  background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.08) 70%, transparent); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  transition: background .5s, opacity .5s }
+.stadium .st-beam.l { left: 0; rotate: -38deg } .stadium .st-beam.r { right: 0; rotate: 38deg }
+.stadium.run .st-beam.l { animation: sweepl 2.4s cubic-bezier(.3,0,.2,1) forwards } .stadium.run .st-beam.r { animation: sweepr 2.4s cubic-bezier(.3,0,.2,1) forwards }
+@keyframes sweepl { 0% { opacity: 0; rotate: -70deg } 25% { opacity: .55 } 100% { opacity: .7; rotate: -24deg } }
+@keyframes sweepr { 0% { opacity: 0; rotate: 70deg } 25% { opacity: .55 } 100% { opacity: .7; rotate: 24deg } }
+.stadium.lit .st-beam { opacity: .75 } .stadium.lit .st-beam.l { rotate: -24deg } .stadium.lit .st-beam.r { rotate: 24deg }
+/* the tell: beams flare to the card's colour */
+.stadium.flare .st-beam { background: linear-gradient(180deg, var(--glow), color-mix(in oklab, var(--glow) 25%, transparent) 70%, transparent); opacity: .9 }
+.stadium.flare .st-haze { background: radial-gradient(60% 40% at 50% 62%, color-mix(in oklab, var(--glow) 30%, transparent), transparent 70%) }
+.stadium .st-haze { position: absolute; inset: 0; background: radial-gradient(60% 40% at 50% 62%, rgba(255,255,255,.08), transparent 70%); animation: hazebreathe 5s ease-in-out infinite alternate }
+@keyframes hazebreathe { to { transform: scale(1.08) translateY(-10px) } }
+.stadium .st-sparks i { position: absolute; bottom: -10px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 8px var(--glow); opacity: 0; animation: rise linear infinite }
+.stadium:not(.flare) .st-sparks i { display: none }
+@keyframes rise { 0% { transform: translateY(0); opacity: 0 } 10% { opacity: .9 } 100% { transform: translateY(-90vh) translateX(20px); opacity: 0 } }
+.double { position: absolute; top: 14%; left: 0; right: 0; text-align: center; font: 800 clamp(36px, 7vw, 80px)/1 var(--fd); text-transform: uppercase; color: var(--glow); text-shadow: 0 0 30px var(--glow); z-index: 3 }
+
+/* giant flag / crest behind the silhouette */
+.walkscene { perspective: 900px }
+.backdrop { position: absolute; left: 50%; top: 4%; translate: -50% 0; z-index: 0; pointer-events: none }
+.flagbd .bdflag { display: block; width: min(820px, 92vw); height: auto; aspect-ratio: 3 / 2; object-fit: cover; opacity: .38; filter: saturate(1.2) blur(1px);
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); animation: flagwave 2.2s ease-in-out infinite alternate }
+@keyframes flagwave { from { transform: skewY(-2deg) scaleX(1) } to { transform: skewY(2deg) scaleX(1.03) } }
+.crestbd .bdcrest { display: block; width: min(460px, 70vw); height: auto; opacity: .5; filter: drop-shadow(0 0 60px var(--glow)) }
+.crestbd svg.bdcrest { height: min(520px, 80vw) }
+.bdleague { display: block; margin-top: 18vh; font: 800 clamp(60px, 11vw, 150px)/.9 var(--fd); text-transform: uppercase; color: transparent; -webkit-text-stroke: 2px color-mix(in oklab, var(--glow) 70%, transparent); white-space: nowrap }
+.sil { z-index: 1 } .plates { z-index: 3 }
+
+/* plates: broadcast slams */
+.plate { min-width: min(520px, 90vw); padding: 14px 48px 18px; background: linear-gradient(90deg, transparent, rgba(3,5,11,.9) 12%, rgba(3,5,11,.9) 88%, transparent);
+  border: 0; box-shadow: inset 0 2px 0 var(--glow), inset 0 -2px 0 var(--glow) }
+.plate small { letter-spacing: .12em; text-transform: uppercase; font-size: 13px }
+.plate b { font-size: clamp(44px, 8vw, 88px) }
+.plate .huge { font-size: clamp(110px, 18vw, 200px) }
+.plate.rate { box-shadow: none; background: none }
+.plate.rate .rating { font-size: clamp(140px, 24vw, 260px) !important; text-shadow: 0 0 60px var(--glow) }
+
+/* fire jets when the rating lands */
+.jets { position: absolute; inset: 0; z-index: 2; pointer-events: none }
+.jets i { position: absolute; bottom: 12%; width: 70px; height: 0; border-radius: 50% 50% 20% 20%; filter: blur(6px);
+  background: linear-gradient(0deg, #fff6d0, #ffb03a 30%, #ff5a1f 60%, transparent); animation: jet 1.1s cubic-bezier(.2,.8,.2,1) 1.15s both }
+.jets i:nth-child(1) { left: 2% } .jets i:nth-child(2) { left: 14%; animation-delay: 1.22s } .jets i:nth-child(3) { right: 14%; animation-delay: 1.22s } .jets i:nth-child(4) { right: 2% }
+@keyframes jet { 0% { height: 0; opacity: 0 } 15% { height: 62vh; opacity: 1 } 60% { height: 48vh; opacity: .9 } 100% { height: 0; opacity: 0 } }
+
+/* final card: bigger bloom, no clutter */
+.walkout .walkcard { filter: drop-shadow(0 0 60px var(--glow)) drop-shadow(0 30px 40px rgba(0,0,0,.6)) }
+.walkout .revfig { opacity: .35 !important }
+.walkout h2 { font-size: clamp(34px, 5.4vw, 60px); letter-spacing: .02em }
+.ticker6 { margin-top: 4px } .ticker6 b { font-size: clamp(26px, 3.4vw, 38px) !important }
+
+@media (prefers-reduced-motion: reduce) {
+  .stadium .st-beam, .stadium .st-haze, .stadium .st-stands i, .stadium .st-sparks i, .jets i, .flagbd .bdflag { animation: none !important }
+  .stadium .st-beam { opacity: .7 }
+}
+/* tuning: slimmer beams, visible pitch, quieter beams behind the final card */
+.stadium .st-beam { width: 34vw; filter: blur(22px); clip-path: polygon(48% 0, 52% 0, 82% 100%, 18% 100%) }
+.stadium.lit .st-beam, .stadium.flare .st-beam { opacity: .5 }
+.stadium .st-pitch { bottom: -8%; height: 58%; transform: rotateX(62deg); background: repeating-linear-gradient(180deg, #14532b 0 70px, #104824 70px 140px); box-shadow: inset 0 260px 160px -40px #03050b }
+.opening:has(.walkout) .stadium .st-beam { opacity: .22 }
+.opening:has(.walkout) .stadium .st-pitch { opacity: .5 }

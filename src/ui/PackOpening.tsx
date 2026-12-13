@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { isWalkout, type PackDef } from "../engine/packs";
 import type { Card } from "../engine/catalog";
-import { CardView, CELEBRATIONS, celebUrl, Crest, cutUrl, Face, Flag } from "./CardView";
+import { CardView, celebUrl, Crest, cutUrl, Face, Flag } from "./CardView";
 import { usePhoto } from "./photos";
 import { cutout, useCutout } from "./cutout";
 import { openDetail, sfx, toast } from "./kit";
@@ -89,6 +89,22 @@ function Prefetch({ card }: { card: Card }) {
   return null;
 }
 
+/** The night stadium behind the walkout: pitch in perspective, stands with camera flashes, two floodlight
+    beams that sweep in white and flare to the card's colour when it's a walkout (the tell), haze and rising sparks. */
+function Stadium({ run, walk, flare }: { run: boolean; walk: boolean; flare: boolean }) {
+  const dots = useMemo(() => Array.from({ length: 40 }, () => ({ x: Math.random() * 100, y: Math.random() * 100, d: Math.random() * 3 })), []);
+  const sparks = useMemo(() => Array.from({ length: 22 }, () => ({ x: 10 + Math.random() * 80, d: Math.random() * 4, t: 3 + Math.random() * 3, s: 2 + Math.random() * 3 })), []);
+  return (
+    <div className={`stadium ${run ? "run" : "lit"} ${walk ? "haswalk" : ""} ${flare ? "flare" : ""}`} aria-hidden="true">
+      <div className="st-stands">{dots.map((d, i) => <i key={i} style={{ left: `${d.x}%`, top: `${d.y}%`, animationDelay: `${d.d}s` }} />)}</div>
+      <div className="st-pitch"><i /></div>
+      <div className="st-beam l" /><div className="st-beam r" />
+      <div className="st-haze" />
+      <div className="st-sparks">{sparks.map((p, i) => <i key={i} style={{ left: `${p.x}%`, width: p.s, height: p.s, animationDelay: `${p.d}s`, animationDuration: `${p.t}s` }} />)}</div>
+    </div>
+  );
+}
+
 /** Rating that spins like a slot machine and lands on the real number. */
 function RatingRoll({ value }: { value: number }) {
   const [n, setN] = useState(60);
@@ -108,7 +124,7 @@ function StatTicker({ card }: { card: Card }) {
 }
 
 const TIMES: Partial<Record<Step, [Step, number]>> = {
-  walk: ["pos", 1300], pos: ["nation", 1250], nation: ["league", 1350], league: ["club", 1150], club: ["rating", 1350], rating: ["reveal", 1900],
+  walk: ["pos", 1100], pos: ["nation", 950], nation: ["league", 1100], league: ["club", 800], club: ["rating", 1100], rating: ["reveal", 1600],
 };
 
 export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void }) {
@@ -119,12 +135,13 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
   const glow = glowOf(walks[0] ?? data.cards[0]);
   const [step, setStep] = useState<Step>("pack");
   const [flipped, setFlipped] = useState(0);
+  const [flare, setFlare] = useState(false);   // beams flash to the card colour: a walkout is coming
 
   // tunnel: lights run, then either the tell (walkout) or a cut to the cards
   useEffect(() => {
     if (step !== "tunnel") return;
-    const t1 = walks.length ? setTimeout(() => sfx("walkout"), 1500) : undefined;
-    const t2 = setTimeout(() => { setStep(walks.length ? "walk" : "spread"); if (!walks.length) sfx("flip"); }, walks.length ? 3300 : 2000);
+    const t1 = walks.length ? setTimeout(() => { sfx("walkout"); setFlare(true); }, 1300) : undefined;
+    const t2 = setTimeout(() => { setStep(walks.length ? "walk" : "spread"); if (!walks.length) sfx("flip"); }, walks.length ? 2700 : 1600);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [step, walks.length]);
 
@@ -161,13 +178,11 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
 
       {/* the tunnel: stays as the backdrop through the walkout */}
       {walks.map((c) => <Prefetch key={c.id} card={c} />)}
-      {(step === "tunnel" || inWalk) && (
-        <div className={`tunnel ${step === "tunnel" ? "run" : "lit"} ${walks.length ? "haswalk" : ""}`} aria-hidden="true">
-          <div className="wall l" /><div className="wall r" /><div className="ceiling" />
-          <div className="floor"><i className="lights" /></div>
-          <div className="tend"><span className="tglow" />{walks.length > 0 && <div className="tell">{[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} style={{ animationDelay: step === "tunnel" ? `${1.55 + Math.abs(3 - i) * 0.06}s` : "0s" }} />)}</div>}</div>
-          {walks.length > 1 && step === "tunnel" && <motion.div className="double" initial={{ opacity: 0, scale: 2 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 2.2 }}>DOUBLE WALKOUT</motion.div>}
-        </div>
+      {(step === "tunnel" || inWalk || step === "reveal") && (
+        <>
+          <Stadium run={step === "tunnel"} walk={walks.length > 0} flare={flare || inWalk || step === "reveal"} />
+          {walks.length > 1 && step === "tunnel" && <motion.div className="double" initial={{ opacity: 0, scale: 2 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.6 }}>Double walkout</motion.div>}
+        </>
       )}
 
       <div className="stage">
@@ -184,16 +199,21 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
 
           {inWalk && top && (
             <motion.div key={`walk-${wi}`} className="walkscene" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <AnimatePresence>
+                {step === "nation" && <motion.div key="bdf" className="backdrop flagbd" initial={{ opacity: 0, scale: 1.3 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}><Flag nation={top.nation} className="bdflag" /></motion.div>}
+                {(step === "club" || step === "league") && <motion.div key="bdc" className="backdrop crestbd" initial={{ opacity: 0, rotateY: -90, scale: 0.6 }} animate={{ opacity: 1, rotateY: 0, scale: 1 }} exit={{ opacity: 0, scale: 1.4 }} transition={{ type: "spring", stiffness: 120, damping: 16 }}>{step === "club" ? <Crest club={top.club} className="bdcrest" /> : <b className="bdleague">{top.league}</b>}</motion.div>}
+              </AnimatePresence>
+              {step === "rating" && <div className="jets" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} />)}</div>}
               <motion.div className="sil" initial={{ scale: 0.25, y: -60, opacity: 0 }} animate={{ scale: step === "walk" ? 0.7 : step === "rating" ? 1.08 : 0.95, y: 0, opacity: 1 }} transition={{ duration: step === "walk" ? 1.4 : 2.2, ease: "easeOut" }}>
                 <WalkoutFigure card={top} light={({ walk: 0, pos: 0, nation: 0, league: 0.06, club: 0.2, rating: 1 } as Record<string, number>)[step] ?? 0} />
               </motion.div>
               <div className="plates">
                 <AnimatePresence mode="wait">
-                  {step === "pos" && <motion.div key="pos" className="plate" initial={{ x: -120, opacity: 0, skewX: -12 }} animate={{ x: 0, opacity: 1, skewX: -6 }} exit={{ x: 120, opacity: 0 }}><small>POSITION</small><b className="huge">{top.positions[0]}</b></motion.div>}
-                  {step === "nation" && <motion.div key="nat" className="plate" initial={{ x: -120, opacity: 0, skewX: -12 }} animate={{ x: 0, opacity: 1, skewX: -6 }} exit={{ x: 120, opacity: 0 }}><small>NATION</small><span className="wave"><Flag nation={top.nation} className="bigflag" /></span><b>{top.nation}</b></motion.div>}
-                  {step === "league" && <motion.div key="lg" className="plate" initial={{ x: -120, opacity: 0, skewX: -12 }} animate={{ x: 0, opacity: 1, skewX: -6 }} exit={{ x: 120, opacity: 0 }}><small>LEAGUE</small><b>{top.league}</b></motion.div>}
-                  {step === "club" && <motion.div key="cl" className="plate" initial={{ x: -120, opacity: 0, skewX: -12 }} animate={{ x: 0, opacity: 1, skewX: -6 }} exit={{ x: 120, opacity: 0 }}><small>CLUB</small><Crest club={top.club} className="bigcrest" /><b>{top.club}</b></motion.div>}
-                  {step === "rating" && <motion.div key="rt" className="plate rate" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 2, opacity: 0 }}><small>RATING</small><RatingRoll value={top.overall} /></motion.div>}
+                  {step === "pos" && <motion.div key="pos" className="plate" initial={{ scale: 1.6, opacity: 0, filter: "blur(10px)" }} animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }} exit={{ x: 160, opacity: 0, transition: { duration: 0.18 } }} transition={{ type: "spring", stiffness: 420, damping: 26 }}><small>Position</small><b className="huge">{top.positions[0]}</b></motion.div>}
+                  {step === "nation" && <motion.div key="nat" className="plate" initial={{ scale: 1.6, opacity: 0, filter: "blur(10px)" }} animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }} exit={{ x: 160, opacity: 0, transition: { duration: 0.18 } }} transition={{ type: "spring", stiffness: 420, damping: 26 }}><small>Nation</small><span className="wave"><Flag nation={top.nation} className="bigflag" /></span><b>{top.nation}</b></motion.div>}
+                  {step === "league" && <motion.div key="lg" className="plate" initial={{ scale: 1.6, opacity: 0, filter: "blur(10px)" }} animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }} exit={{ x: 160, opacity: 0, transition: { duration: 0.18 } }} transition={{ type: "spring", stiffness: 420, damping: 26 }}><small>League</small><b>{top.league}</b></motion.div>}
+                  {step === "club" && <motion.div key="cl" className="plate" initial={{ scale: 1.6, opacity: 0, filter: "blur(10px)" }} animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }} exit={{ x: 160, opacity: 0, transition: { duration: 0.18 } }} transition={{ type: "spring", stiffness: 420, damping: 26 }}><small>Club</small><Crest club={top.club} className="bigcrest" /><b>{top.club}</b></motion.div>}
+                  {step === "rating" && <motion.div key="rt" className="plate rate" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 2, opacity: 0 }}><small>Rating</small><RatingRoll value={top.overall} /></motion.div>}
                 </AnimatePresence>
               </div>
             </motion.div>
@@ -205,19 +225,17 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
               <div className="rays" />
               {(() => { const art = celebUrl(top) ?? cutUrl(top); return art && (
                 <motion.img className="revfig" src={art} alt="" aria-hidden="true" initial={{ y: 140, scale: 0.7, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 0.5 }} transition={{ delay: 0.35, duration: 1.1, ease: [0.2, 0.9, 0.2, 1] }} />); })()}
-              {CELEBRATIONS[top.name] && (
-                <motion.div className="shout" aria-hidden="true" style={{ "--sl": CELEBRATIONS[top.name].length } as React.CSSProperties} initial={{ scale: 3, opacity: 0, rotate: -14 }} animate={{ scale: [3, 1, 1, 1.15], opacity: [0, 1, 1, 0], rotate: -6 }} transition={{ delay: 1.45, duration: 2.6, times: [0, 0.12, 0.8, 1], ease: "easeOut" }}>{CELEBRATIONS[top.name]}</motion.div>)}
               <Fireworks color={g} />
               <Confetti color={g} />
-              <motion.div initial={{ y: 260, scale: 0.3, rotateY: 540 }} animate={{ y: 0, scale: 1, rotateY: 0 }} transition={{ duration: 1.3, ease: [0.2, 0.9, 0.2, 1] }} className="walkcard">
+              <motion.div initial={{ y: 40, scale: 0.2, rotateY: 900, opacity: 0 }} animate={{ y: 0, scale: 1, rotateY: 0, opacity: 1 }} transition={{ duration: 1.25, ease: [0.16, 1, 0.3, 1] }} className="walkcard">
                 <CardView card={top} size="xl" onClick={() => openDetail(top)} />
                 <i className="sweep" aria-hidden="true" />
               </motion.div>
               <motion.h2 initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.1 }}>{top.name}</motion.h2>
               <StatTicker card={top} />
-              {CELEBRATIONS[top.name] && <span className="sr-only">Celebration: {CELEBRATIONS[top.name]}</span>}
+              
               <motion.button className="btn go big" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.5 }} onClick={next} autoFocus>
-                {wi + 1 < walks.length ? "Next walkout →" : rest.length ? `See the other ${rest.length}` : "Continue"}</motion.button>
+                {wi + 1 < walks.length ? "Next walkout" : rest.length ? `See the other ${rest.length}` : "Continue"}</motion.button>
             </motion.div>
           )}
 

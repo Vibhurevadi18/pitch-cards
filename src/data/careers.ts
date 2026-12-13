@@ -96,6 +96,12 @@ export function suggest(q: string, names: string[], n = 6) {
   return [...starts, ...words].slice(0, n);
 }
 
-/** The name as board tiles: letters hidden as ■, spaces and punctuation shown; `initials` reveals each word's first letter. */
-export const maskName = (name: string, initials: boolean) =>
-  [...name.toUpperCase()].map((ch, i, a) => (!/\p{L}/u.test(ch) ? ch : initials && (i === 0 || !/\p{L}/u.test(a[i - 1])) ? ch : "■")).join("");
+const isL = (ch: string) => /\p{L}/u.test(ch);
+/** The name as board tiles: letters hidden as ■, spaces and punctuation shown; `initials` reveals each word's
+    first letter, `shown` reveals letters at those positions. */
+export const maskName = (name: string, initials: boolean, shown: number[] = []) =>
+  [...name.toUpperCase()].map((ch, i, a) => (!isL(ch) || shown.includes(i) || (initials && (i === 0 || !isL(a[i - 1]))) ? ch : "■")).join("");
+
+/** Positions of letters still hidden (for the "reveal a letter" hint). */
+export const hiddenLetters = (name: string, initials: boolean, shown: number[]) =>
+  [...maskName(name, initials, shown)].flatMap((ch, i) => (ch === "■" ? [i] : []));
