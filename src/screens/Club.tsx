@@ -1,3 +1,4 @@
+import { norm } from "../data/careers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useGame, cardOf, extraCopies } from "../store";
@@ -13,9 +14,9 @@ export default function Club() {
   const [q, setQ] = useState(""), [group, setGroup] = useState(""), [tier, setTier] = useState(""), [sort, setSort] = useState("ovr");
   useEffect(() => () => { set({ club: useGame.getState().club.map((o) => (o.isNew ? { ...o, isNew: false } : o)) }); }, [set]);
   const items = useMemo(() => {
-    const term = q.trim().toLowerCase();
+    const term = norm(q);   // accent-blind: "ozil" finds Özil, "modric" finds Modrić
     return club.map((o) => ({ o, c: cardOf(o.cardId) })).filter(({ c }) =>
-      (!term || c.name.toLowerCase().includes(term) || c.club.toLowerCase().includes(term) || c.nation.toLowerCase().includes(term)) &&
+      (!term || norm(`${c.name} ${c.short} ${c.club} ${c.nation}`).includes(term)) &&
       (!group || POS_GROUP[c.positions[0]] === group) && (!tier || c.tier === tier))
       .sort((a, b) => sort === "ovr" ? b.c.overall - a.c.overall : sort === "new" ? Number(!!b.o.isNew) - Number(!!a.o.isNew) : sort === "price" ? b.c.price - a.c.price : a.c.short.localeCompare(b.c.short));
   }, [club, q, group, tier, sort]);
@@ -38,7 +39,7 @@ export default function Club() {
   const exitPick = () => { setPicking(false); setPicked(new Set()); };
   return (
     <section className="panel">
-      <div className="sidehead"><h2>Collection <span className="muted">· {items.length} cards · value {value.toLocaleString()}</span></h2>
+      <div className="sidehead"><h2>Collection <span className="muted">· {items.length === club.length ? club.length : `${items.length} of ${club.length}`} cards · value {value.toLocaleString()}</span></h2>
         <div className="row wrap">
           <button className="btn" aria-pressed={picking} onClick={() => (picking ? exitPick() : setPicking(true))}>{picking ? "Done" : "Select"}</button>
           <button className="btn danger" disabled={!dupes.length} onClick={() => sellNow(dupes, `${dupes.length} duplicate${dupes.length > 1 ? "s" : ""}(your best version of each player is kept)`)}>Sell {dupes.length} duplicates</button>

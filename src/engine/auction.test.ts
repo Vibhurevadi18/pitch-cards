@@ -97,7 +97,7 @@ describe("auction", () => {
     const seen = new Map<string, number>();
     for (let i = 0; i < 2000; i++) { const l = nextLot([empty, empty], "4-3-3", new Set(), rand)!; const id = getCard(l.cardId)!.baseId; seen.set(id, (seen.get(id) ?? 0) + 1); }
     expect(seen.size).toBeGreaterThan(300);                       // most of the ~530 players turn up
-    expect(Math.max(...seen.values())).toBeLessThan(40);          // nobody dominates (2% of lots max)
+    expect(Math.max(...seen.values())).toBeLessThan(60);          // nobody dominates (3% max; famous names lead on purpose)
     const recent = new Set([...seen.keys()].slice(0, 150)); let hits = 0;
     for (let i = 0; i < 2000; i++) if (recent.has(getCard(nextLot([empty, empty], "4-3-3", new Set(), rand, recent)!.cardId)!.baseId)) hits++;
     expect(hits / 2000).toBeLessThan(0.12);

@@ -59,8 +59,25 @@ export function startPrice(c: Card, budget = 30000) {
 
 /** Per-player weight: every player at a position gets a real chance, a bit more for better ones;
     players from recent games come up far less, so each auction feels different. */
-const BAND_W: Record<Band, number> = { solid: 1, good: 1.3, star: 1.6, legend: 1.2 };
+const BAND_W: Record<Band, number> = { solid: 1, good: 1.3, star: 1.6, legend: 0.5 };  // legends are a treat, not every other lot
 const RECENT_W = 0.05;   // players seen in recent games come up 20x less, so the whole ~530-player pool cycles before repeats
+
+/** Fame: lots lean to names everyone knows. El Clásico and the Premier League's big six first, then Europe's giants. */
+const FAME: Record<string, number> = {
+  "Real Madrid": 2.6, "Barcelona": 2.6,
+  "Manchester City": 2.2, "Manchester United": 2.2, "Liverpool": 2.2, "Arsenal": 2.2, "Chelsea": 2.2, "Tottenham Hotspur": 2,
+  "Paris Saint-Germain": 2, "Bayern Munich": 2, "Juventus": 2, "AC Milan": 2, "Inter": 2, "Atlético Madrid": 1.8,
+  "Borussia Dortmund": 1.6, "Napoli": 1.6, "Newcastle United": 1.5, "Inter Miami": 1.5, "Al Nassr": 1.5,
+};
+/** The only legends that come up: Clásico and Premier League legends plus the all-time greats. */
+export const FAMOUS_LEGENDS = new Set([
+  "Pelé", "Diego Maradona", "Johan Cruyff", "Zinedine Zidane", "Ronaldo Nazário", "Ronaldinho", "Lionel Messi", "Cristiano Ronaldo", "Neymar",
+  "Xavi", "Andrés Iniesta", "Carles Puyol", "Rivaldo", "Samuel Eto'o", "Luís Figo", "Raúl", "Iker Casillas", "Roberto Carlos", "Kaká", "Sergio Ramos", "Luka Modrić", "Karim Benzema",
+  "Thierry Henry", "Dennis Bergkamp", "Patrick Vieira", "Steven Gerrard", "Frank Lampard", "Didier Drogba", "John Terry", "Wayne Rooney", "David Beckham",
+  "Paul Scholes", "Ryan Giggs", "Eric Cantona", "Roy Keane", "Rio Ferdinand", "Alan Shearer", "Robin van Persie", "Peter Schmeichel", "Michael Owen",
+  "Paolo Maldini", "Andrea Pirlo", "Gianluigi Buffon", "Zlatan Ibrahimović", "Franz Beckenbauer", "Kevin De Bruyne", "Harry Kane", "Eden Hazard", "Gareth Bale", "Mesut Özil",
+]);
+const fame = (c: Card) => bandOf(c) === "legend" ? (FAMOUS_LEGENDS.has(c.name) ? 1.5 : 0) : (FAME[c.club] ?? 1) * (c.overall >= 85 ? 1.3 : 1);
 
 /** Next player up: a position at least one bidder still needs (shared needs come up more). */
 export function nextLot(bs: [Bidder, Bidder], formation: string, used: Set<string>, rand: () => number = Math.random, recent: Set<string> = new Set()): Lot | null {
@@ -71,7 +88,7 @@ export function nextLot(bs: [Bidder, Bidder], formation: string, used: Set<strin
   let cands = POOL.filter((c) => !used.has(c.baseId) && fit(c, pos) === "natural");
   if (cands.length < 12) cands = cands.concat(POOL.filter((c) => !used.has(c.baseId) && fit(c, pos) === "close"));
   if (!cands.length) return null;
-  const w = cands.map((c) => BAND_W[bandOf(c)] * (recent.has(c.baseId) ? RECENT_W : 1));
+  const w = cands.map((c) => BAND_W[bandOf(c)] * fame(c) * (recent.has(c.baseId) ? RECENT_W : 1));
   let u = rand() * w.reduce((x, y) => x + y, 0);
   const c = cands.find((_, i) => (u -= w[i]) <= 0) ?? cands[cands.length - 1];
   return { cardId: c.id, pos };

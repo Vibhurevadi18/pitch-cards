@@ -709,7 +709,7 @@ Casemiro|Real Madrid|Brazil|CDM|DMd|89|27|R|3|3|Intercept+,Bruiser+
 Antoine Griezmann|Atlético Madrid|France|ST/CAM|STc|89|27|L|4|4|Finesse Shot+,Incisive Pass
 Sadio Mané|Liverpool|Senegal|LW|Wi|90|27|R|4|4|Rapid+,Finesse Shot
 Son Heung-min|Tottenham Hotspur|Korea|LW/ST|Wi|89|29|R|5|4|Finesse Shot+,Rapid+
-Mesut Özil|Arsenal|Germany|CAM|AM|88|26|L|3|4|Incisive Pass+,Technical
+Mesut Özil|Arsenal|Germany|CAM|AM|95|26|L|3|4|Incisive Pass+,Technical
 Paulo Dybala|Juventus|Argentina|CF/CAM|STc|89|24|L|3|4|Dead Ball+,Finesse Shot+
 Kalidou Koulibaly|Napoli|Senegal|CB|CBs|89|28|R|3|2|Bruiser+,Anticipate
 Raphaël Varane|Real Madrid|France|CB|CBb|87|25|R|3|2|Anticipate+,Rapid
