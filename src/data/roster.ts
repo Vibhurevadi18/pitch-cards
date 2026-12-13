@@ -135,9 +135,9 @@ Jude Bellingham|Real Madrid|England|CAM/CM|CMb|97|22|R|4|4|Relentless+,Technical
 Federico Valverde|Real Madrid|Uruguay|CM/RB|CMb|89|27|R|4|3|Relentless+,Power Shot+,Long Ball Pass
 Aurélien Tchouaméni|Real Madrid|France|CDM|DMd|85|26|R|3|3|Intercept,Long Ball Pass,Aerial
 Eduardo Camavinga|Real Madrid|France|CM/LB|CMb|83|23|L|3|4|Press Proven,Relentless
-Rodrygo|Real Madrid|Brazil|RW/LW|Wi|86|25|R|4|4|Finesse Shot+,Technical,Quick Step
-Arda Güler|Real Madrid|Turkey|CAM|AM|86|21|L|3|4|Dead Ball+,Incisive Pass+,Finesse Shot
-Yan Diomande|Real Madrid|Ivory Coast|LW/RW|Wi|85|19|R|4|5|Rapid+,Trickster+,Finesse Shot
+Rodrygo|Real Madrid|Brazil|RW/LW|Wi|84|25|R|4|4|Finesse Shot+,Technical,Quick Step
+Arda Güler|Real Madrid|Turkey|CAM|AM|84|21|L|3|4|Dead Ball+,Incisive Pass+,Finesse Shot
+Yan Diomande|Real Madrid|Ivory Coast|LW/RW|Wi|80|19|R|4|5|Rapid+,Trickster+,Finesse Shot
 Thibaut Courtois|Real Madrid|Belgium|GK|GK|89|33|L|3|1|Far Reach+,Footwork,Cross Claimer
 Éder Militão|Real Madrid|Brazil|CB|CBs|84|28|R|3|2|Bruiser,Quick Step
 Antonio Rüdiger|Real Madrid|Germany|CB|CBs|85|32|R|3|2|Bruiser+,Block
@@ -184,7 +184,7 @@ Nicolò Barella|Inter|Italy|CM|CMb|87|28|R|3|4|Relentless+,Press Proven,Incisive
 Hakan Çalhanoğlu|Inter|Turkey|CDM/CM|DMp|86|31|R|4|4|Dead Ball+,Long Ball Pass+
 Alessandro Bastoni|Inter|Italy|CB|CBb|87|26|L|3|3|Long Ball Pass,Anticipate
 Federico Dimarco|Inter|Italy|LWB|FBa|85|28|L|3|3|Whipped Pass+,Dead Ball
-Yann Sommer|Inter|Switzerland|GK|GK|87|37|R|3|1|Far Reach
+Yann Sommer|Inter|Switzerland|GK|GK|86|37|R|3|1|Far Reach
 Denzel Dumfries|Inter|Netherlands|RWB|FBa|83|29|R|3|3|Relentless,Aerial
 Henrikh Mkhitaryan|Inter|Armenia|CM|CMp|80|36|R|4|4|Tiki Taka
 Davide Frattesi|Inter|Italy|CM|CMb|80|26|R|3|3|Relentless
@@ -223,7 +223,7 @@ Manu Koné|Roma|France|CM|CMb|81|24|R|3|4|Press Proven
 Mile Svilar|Roma|Serbia|GK|GK|84|26|L|3|1|Far Reach
 Evan Ndicka|Roma|Ivory Coast|CB|CBs|80|26|L|3|2|Block
 Mattia Zaccagni|Lazio|Italy|LW|Wi|80|30|R|3|4|Finesse Shot
-Harry Kane|Bayern Munich|England|ST|STc|92|32|R|5|3|Power Shot+,Incisive Pass+,Dead Ball,Long Ball Pass
+Harry Kane|Bayern Munich|England|ST|STc|90|32|R|5|3|Power Shot+,Incisive Pass+,Dead Ball,Long Ball Pass
 Jamal Musiala|Bayern Munich|Germany|CAM|AM|88|22|R|4|5|Technical+,Trickster,Rapid
 Joshua Kimmich|Bayern Munich|Germany|CDM/RB|DMp|89|30|R|4|3|Long Ball Pass+,Dead Ball,Incisive Pass
 Michael Olise|Bayern Munich|France|RW|Wi|89|24|L|4|5|Incisive Pass+,Finesse Shot+,Trickster,Dead Ball
@@ -370,7 +370,7 @@ Mario Pašalić|Atalanta|Croatia|CM|CMb|77|30|R|3|3|Aerial
 Gianluca Scamacca|Atalanta|Italy|ST|STt|78|27|R|3|3|Power Shot,Acrobatic
 Éderson|Atalanta|Brazil|CM|CMb|80|26|R|3|3|Relentless
 Isak Hien|Atalanta|Sweden|CB|CBs|78|26|R|3|2|Bruiser
-Nico Paz|Como|Argentina|CAM|AM|84|21|L|4|4|Finesse Shot+,Dead Ball,Technical
+Nico Paz|Como|Argentina|CAM|AM|81|21|L|4|4|Finesse Shot+,Dead Ball,Technical
 Matteo Politano|Napoli|Italy|RW|Wi|78|32|L|3|4|Relentless
 Noa Lang|Napoli|Netherlands|LW|Wi|78|26|R|3|5|Trickster
 Alex Meret|Napoli|Italy|GK|GK|80|28|L|3|1|Far Reach
@@ -680,15 +680,15 @@ Lev Yashin|Icons|Russia|GK|GK|95|30|R|3|1|Far Reach+,Footwork+,Cross Claimer+
 /* Prime: great players at their peak, in their peak club. Same name as their current card, so an
    auction never puts both versions of one player up in the same game. */
 export const PRIMES = `
-Luka Modrić|Real Madrid|Croatia|CM|CMp|91|32|R|4|4|Tiki Taka+,Incisive Pass+,Trivela+
+Luka Modrić|Real Madrid|Croatia|CM|CMp|93|32|R|4|4|Tiki Taka+,Incisive Pass+,Trivela+
 Paul Pogba|Juventus|France|CM|CMb|88|23|R|4|5|Power Shot+,Long Ball Pass+,Technical
-Karim Benzema|Real Madrid|France|ST|STc|91|34|R|4|4|Finesse Shot+,First Touch+,Incisive Pass
+Karim Benzema|Real Madrid|France|ST|STc|93|34|R|4|4|Finesse Shot+,First Touch+,Incisive Pass
 Robert Lewandowski|Bayern Munich|Poland|ST|STp|92|32|R|4|4|Acrobatic+,Power Shot+,First Touch+
-Kevin De Bruyne|Manchester City|Belgium|CM/CAM|CMp|91|29|R|5|4|Incisive Pass+,Whipped Pass+,Power Shot
-Toni Kroos|Real Madrid|Germany|CM|CMp|90|28|R|5|3|Long Ball Pass+,Tiki Taka+,Dead Ball
+Kevin De Bruyne|Manchester City|Belgium|CM/CAM|CMp|92|29|R|5|4|Incisive Pass+,Whipped Pass+,Power Shot
+Toni Kroos|Real Madrid|Germany|CM|CMp|91|28|R|5|3|Long Ball Pass+,Tiki Taka+,Dead Ball
 Luis Suárez|Barcelona|Uruguay|ST|STc|92|28|R|4|4|Finesse Shot+,Relentless+,Acrobatic
 Manuel Neuer|Bayern Munich|Germany|GK|GK|92|28|R|4|1|Footwork+,Far Reach+
-Sergio Ramos|Real Madrid|Spain|CB|CBb|90|30|R|4|3|Aerial+,Bruiser+,Block
+Sergio Ramos|Real Madrid|Spain|CB|CBb|92|30|R|4|3|Aerial+,Bruiser+,Block
 Sergio Busquets|Barcelona|Spain|CDM|DMd|88|27|R|4|3|Intercept+,Tiki Taka+
 Gerard Piqué|Barcelona|Spain|CB|CBb|88|28|R|3|2|Anticipate+,Aerial
 Gareth Bale|Real Madrid|Wales|RW|Wi|89|27|L|3|4|Rapid+,Power Shot+,Aerial
