@@ -14,6 +14,7 @@ import Packs from "./screens/Packs";
 import Club from "./screens/Club";
 import Auction from "./screens/Auction";
 import Quiz from "./screens/Quiz";
+import Home from "./screens/Home";
 import Objectives from "./screens/Objectives";
 import { useGame } from "./store";
 
@@ -67,5 +68,9 @@ describe("auction and objectives screens", () => {
   it("the crest quiz renders a career path", () => {
     const html = renderToString(<Quiz />);
     expect(html).toContain("Who&#x27;s this?"); expect(html).toContain("Guess"); expect(html).toContain("■"); expect(html).toContain("role=\"combobox\"");
+  });
+  it("the home menu shows every section", () => {
+    const html = renderToString(<Home go={() => {}} />);
+    for (const t of ["Auction", "Who&#x27;s this?", "Packs", "Objectives", "Collection"]) expect(html).toContain(t);
   });
 });

@@ -1,5 +1,5 @@
 import { ProfileButton } from "./ui/Profile";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useGame } from "./store";
 import { Coin, DetailModal, Toasts, sfx } from "./ui/kit";
 import { Radio } from "./ui/Radio";
@@ -10,29 +10,40 @@ const Club = lazy(() => import("./screens/Club"));
 const Packs = lazy(() => import("./screens/Packs"));
 const Objectives = lazy(() => import("./screens/Objectives"));
 const Quiz = lazy(() => import("./screens/Quiz"));
+import Home from "./screens/Home";
 
 /** 42,000 stays as is; 7,733,286 becomes 7.73M so the header never overflows. */
 const compact = (n: number) => (n < 1e6 ? n.toLocaleString() : `${(n / 1e6).toFixed(n < 1e7 ? 2 : 1)}M`);
 
-export type TabId = "auction" | "quiz" | "packs" | "goals" | "club";
-const TABS: { id: TabId; label: string }[] = [{ id: "auction", label: "Auction" }, { id: "quiz", label: "Quiz" }, { id: "packs", label: "Packs" }, { id: "goals", label: "Objectives" }, { id: "club", label: "Collection" }];
+export type TabId = "home" | "auction" | "quiz" | "packs" | "goals" | "club";
+const TABS: { id: TabId; label: string }[] = [{ id: "home", label: "Home" }, { id: "auction", label: "Auction" }, { id: "quiz", label: "Quiz" }, { id: "packs", label: "Packs" }, { id: "goals", label: "Objectives" }, { id: "club", label: "Collection" }];
 
 export function App() {
-  const [tab, setTab] = useState<TabId>("auction");
+  const [tab, setTab] = useState<TabId>(() => (location.hash.startsWith("#join=") ? "auction" : "home"));
   const coins = useGame((s) => s.coins), sound = useGame((s) => s.sound), set = useGame((s) => s.set);
   const newCount = useGame((s) => s.club.filter((o) => o.isNew).length), free = useGame((s) => s.freePacks.length);
   const xp = useGame((s) => s.xp); const lv = levelOf(xp);
   const claimable = useGame((s) => s.objectives.filter((o) => { const d = OBJECTIVES[o.t % OBJECTIVES.length]; return s.counts[d.key] - o.base >= d.n; }).length);
   const go = (t: TabId) => { setTab(t); sfx("tap"); window.scrollTo({ top: 0 }); };
+  // Q / E switch tabs like a controller's shoulder buttons (not while typing)
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input, textarea, select, [contenteditable]")) return;
+      const d = e.key.toLowerCase() === "e" ? 1 : e.key.toLowerCase() === "q" ? -1 : 0; if (!d) return;
+      const i = TABS.findIndex((x) => x.id === tab); go(TABS[(i + d + TABS.length) % TABS.length].id);
+    };
+    addEventListener("keydown", k); return () => removeEventListener("keydown", k);
+  });
   return (
     <div className="shell">
       <header className="top">
-        <div className="brand"><i>T</i>TRANSFER WINDOW</div>
-        <nav className="tabs" role="tablist" aria-label="Sections">
+        <button className="brand" onClick={() => go("home")} aria-label="Home"><i>T</i>TRANSFER WINDOW</button>
+        <nav className="tabs" role="tablist" aria-label="Sections"><kbd className="shoulder" aria-hidden="true">Q</kbd>
           {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className="tab" onClick={() => go(t.id)}>{t.label}
             {t.id === "club" && newCount > 0 && <span className="dot" aria-label={`${newCount} new`} />}
             {t.id === "packs" && free > 0 && <span className="dot" aria-label={`${free} free packs`} />}
             {t.id === "goals" && claimable > 0 && <span className="dot" aria-label={`${claimable} rewards to claim`} />}</button>)}
+          <kbd className="shoulder" aria-hidden="true">E</kbd>
         </nav>
         <div className="wallet">
           <button className="lvl" onClick={() => go("goals")} aria-label={`Level ${lv.level}`}><span>Level <b>{lv.level}</b></span><div className="bar"><i style={{ width: `${(lv.into / lv.need) * 100}%` }} /></div></button>
@@ -47,6 +58,7 @@ export function App() {
       <main>
         <Suspense fallback={<div className="empty">Loading…</div>}>
           {tab === "club" && <Club />}
+          {tab === "home" && <Home go={go} />}
           {tab === "auction" && <Auction />}
           {tab === "goals" && <Objectives goPacks={() => go("packs")} />}
           {tab === "packs" && <Packs />}

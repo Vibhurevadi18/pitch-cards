@@ -1,0 +1,55 @@
+/* Home: a console-style main menu. Big tiles with player art lead to each part of the game,
+   each showing something live (free packs, level, best card). */
+import { useMemo } from "react";
+import { useGame, cardOf } from "../store";
+import { levelOf, OBJECTIVES } from "../engine/progress";
+import { CAREERS } from "../data/careers";
+import { Crest } from "../ui/CardView";
+import { CardView } from "../ui/CardView";
+import { Coin, sfx } from "../ui/kit";
+import type { TabId } from "../App";
+
+const QUIZ_CRESTS = ["Real Madrid", "Manchester United", "Juventus"];
+
+export default function Home({ go }: { go: (t: TabId) => void }) {
+  const free = useGame((s) => s.freePacks.length), xp = useGame((s) => s.xp), club = useGame((s) => s.club), solved = useGame((s) => s.quizDone.length);
+  const claimable = useGame((s) => s.objectives.filter((o) => { const d = OBJECTIVES[o.t % OBJECTIVES.length]; return s.counts[d.key] - o.base >= d.n; }).length);
+  const lv = levelOf(xp);
+  const best = useMemo(() => club.map((o) => cardOf(o.cardId)).sort((a, b) => b.overall - a.overall)[0], [club]);
+  const open = (t: TabId) => { sfx("tap"); go(t); };
+  const hover = () => sfx("beat");
+
+  return (
+    <div className="menu">
+      <button className="tile t-auction" onClick={() => open("auction")} onMouseEnter={hover} style={{ "--i": 0 } as React.CSSProperties}>
+        <img className="art a1" src="/cutouts/c-lionel-messi.webp" alt="" />
+        <img className="art a2" src="/cutouts/c-cristiano-ronaldo.webp" alt="" />
+        <span className="tcopy"><small>Main event</small><b>Auction</b><em>Outbid a rival for prime Messi and CR7, then play the match</em></span>
+        <span className="tcta">Play now</span>
+      </button>
+
+      <button className="tile t-quiz" onClick={() => open("quiz")} onMouseEnter={hover} style={{ "--i": 1 } as React.CSSProperties}>
+        <span className="crests">{QUIZ_CRESTS.map((c) => <Crest key={c} club={c} className="qc" />)}<i>?</i></span>
+        <span className="tcopy"><small>Crest Quiz</small><b>Who's this?</b><em><Coin /> up to 4,000 · {solved}/{CAREERS.length} solved</em></span>
+      </button>
+
+      <button className="tile t-packs" onClick={() => open("packs")} onMouseEnter={hover} style={{ "--i": 2 } as React.CSSProperties}>
+        <span className="pk" aria-hidden="true"><span>Icon</span></span>
+        <img className="art a3" src="/cutouts/erling-haaland.webp" alt="" />
+        <span className="tcopy"><small>Store</small><b>Packs</b><em>{free ? `${free} free pack${free > 1 ? "s" : ""} waiting` : "Walkouts, Icons and GOATs"}</em></span>
+        {free > 0 && <span className="tbadge">{free}</span>}
+      </button>
+
+      <button className="tile t-goals" onClick={() => open("goals")} onMouseEnter={hover} style={{ "--i": 3 } as React.CSSProperties}>
+        <span className="ring" style={{ "--p": lv.into / lv.need } as React.CSSProperties}><b>{lv.level}</b></span>
+        <span className="tcopy"><small>Season</small><b>Objectives</b><em>{claimable ? `${claimable} reward${claimable > 1 ? "s" : ""} to claim` : `${lv.need - lv.into} XP to level ${lv.level + 1}`}</em></span>
+        {claimable > 0 && <span className="tbadge">{claimable}</span>}
+      </button>
+
+      <button className="tile t-club" onClick={() => open("club")} onMouseEnter={hover} style={{ "--i": 4 } as React.CSSProperties}>
+        {best ? <span className="bestcard"><CardView card={best} size="sm" tilt={false} /></span> : <img className="art a4" src="/cutouts/p-zinedine-zidane.webp" alt="" />}
+        <span className="tcopy"><small>Your club</small><b>Collection</b><em>{club.length ? `${club.length} cards · best ${best.short} ${best.overall}` : "Open packs to start your club"}</em></span>
+      </button>
+    </div>
+  );
+}
