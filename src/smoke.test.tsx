@@ -66,6 +66,6 @@ describe("auction and objectives screens", () => {
   });
   it("the crest quiz renders a career path", () => {
     const html = renderToString(<Quiz />);
-    expect(html).toContain("Who&#x27;s this?"); expect(html).toContain("Guess"); expect(html).toContain("■");
+    expect(html).toContain("Who&#x27;s this?"); expect(html).toContain("Guess"); expect(html).toContain("■"); expect(html).toContain("role=\"combobox\"");
   });
 });

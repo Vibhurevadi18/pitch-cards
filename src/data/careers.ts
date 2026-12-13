@@ -84,3 +84,18 @@ export const isRight = (guess: string, c: Career) => {
   const g = norm(guess), n = norm(c.name);
   return !!g && (g === n || (g.length >= 3 && n.endsWith(" " + g)));
 };
+
+/** Up to `n` names where some word starts with the typed text ("isa" → Alexander Isak). Needs 2+ letters. */
+export function suggest(q: string, names: string[], n = 6) {
+  const g = norm(q); if (g.length < 2) return [];
+  const starts: string[] = [], words: string[] = [];
+  for (const name of names) {
+    const v = norm(name);
+    if (v.startsWith(g)) starts.push(name); else if (v.split(" ").some((w) => w.startsWith(g)) || v.includes(" " + g)) words.push(name);
+  }
+  return [...starts, ...words].slice(0, n);
+}
+
+/** The name as board tiles: letters hidden as ■, spaces and punctuation shown; `initials` reveals each word's first letter. */
+export const maskName = (name: string, initials: boolean) =>
+  [...name.toUpperCase()].map((ch, i, a) => (!/\p{L}/u.test(ch) ? ch : initials && (i === 0 || !/\p{L}/u.test(a[i - 1])) ? ch : "■")).join("");

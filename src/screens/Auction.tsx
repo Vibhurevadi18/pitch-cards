@@ -10,7 +10,6 @@ import {
 } from "../engine/auction";
 import { bandOf } from "../engine/draft";
 import { CardView, Crest, Flag } from "../ui/CardView";
-import { Flap } from "../ui/Flap";
 import { Confetti, glowOf } from "../ui/PackOpening";
 import { Coin, openDetail, sfx, toast } from "../ui/kit";
 import { useDriver } from "../ui/useDriver";
@@ -62,7 +61,7 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
   return (
     <div className="hero">
       <section className="herocopy">
-        <span className="onair big"><Flap text="OPEN" label="Window open" /> The window shuts at 23:59</span>
+        <span className="onair big">Transfer window open</span>
         <h1>Outbid them.<br /><span>Build the best{"\u00a0"}XI.</span></h1>
         <p className="lead">Players go under the hammer one at a time: prime Messi, CR7, Pelé and 700 more. Every bid resets the clock. Fill 11 slots before the money runs out, then the match plays itself.</p>
         <div className="heroctas">
@@ -328,7 +327,7 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
       <div className="auchead tvbar">
         <span className="onair">● LIVE</span>
         <b className="tvtitle">Transfer Window</b>
-        <span className={`wclock num ${total - filled <= 3 ? "late" : ""}`}><Flap text={windowClock(filled, total)} label={`Window clock ${windowClock(filled, total)}`} /></span>
+        <span className={`wclock num ${total - filled <= 3 ? "late" : ""}`}>{windowClock(filled, total)}</span>
         <span className="eyebrow">Lot {st.lotNo} · {filled}/{total} signed · {st.setup.bidding === "sealed" ? "Sealed bids" : "Live"}{st.setup.ai ? " · vs AI" : local ? "" : " · Online"}</span>
         <button className="btn danger" onClick={() => { if (confirm("Leave this auction?")) onLeave(); }}>Leave</button>
       </div>

@@ -16,3 +16,18 @@ describe("careers", () => {
     expect(isRight("", mbappe)).toBe(false);
   });
 });
+
+import { maskName, suggest } from "./careers";
+describe("quiz helpers", () => {
+  it("suggests by any word, start-of-name first, capped", () => {
+    const names = ["Alexander Isak", "Isaac Hayden", "Kylian Mbappé", "Isco"];
+    expect(suggest("is", names)).toEqual(["Isaac Hayden", "Isco", "Alexander Isak"]);
+    expect(suggest("mbap", names)).toEqual(["Kylian Mbappé"]);
+    expect(suggest("i", names)).toEqual([]);
+    expect(suggest("is", names, 1)).toHaveLength(1);
+  });
+  it("masks letters and can reveal initials", () => {
+    expect(maskName("N'Golo Kanté", false)).toBe("■'■■■■ ■■■■■");
+    expect(maskName("N'Golo Kanté", true)).toBe("N'G■■■ K■■■■");
+  });
+});
