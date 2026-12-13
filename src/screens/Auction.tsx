@@ -217,7 +217,7 @@ function GuestGame({ code, name, onLeave }: { code: string; name: string; onLeav
   return <>{room.status !== "connected" && <Banner text="Lost connection to the host." />}<NetBadge via={room.via} /><AuctionView st={{ ...st, now: Date.now() + last.current.off }} me={[1]} send={act} onLeave={onLeave} /></>;
 }
 
-const SITE = "https://deadlineday.vercel.app";
+const SITE = "https://transferwindowfc.vercel.app";
 /** Share text, through the phone's share sheet when there is one, else WhatsApp or the clipboard. */
 function shareOut(text: string, url: string, setDone: (s: string) => void) {
   if (navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }

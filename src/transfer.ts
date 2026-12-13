@@ -1,11 +1,13 @@
-/* The game moved from pitch-cards.vercel.app to deadlineday.vercel.app, and browsers keep saves
-   per site. The old address hands its save over in the URL hash; the new one merges it in.
+/* The game moved pitch-cards.vercel.app -> deadlineday.vercel.app -> transferwindowfc.vercel.app, and browsers
+   keep saves per site. An old address hands its save over in the URL hash; the new one merges it in.
    Imported first in main.tsx so it runs before the store loads the save. */
-const KEY = "pitch-cards-v2", NEW = "deadlineday.vercel.app";
+const KEY = "pitch-cards-v2", NEW = "transferwindowfc.vercel.app", OLD = ["pitch-cards.vercel.app", "deadlineday.vercel.app"];
 
-if (location.hostname === "pitch-cards.vercel.app") {
+if (OLD.includes(location.hostname)) {
   const raw = localStorage.getItem(KEY);
-  location.replace(`https://${NEW}/${raw ? "#import=" + encodeURIComponent(raw) : ""}`);
+  // keep an invite link's #join=CODE; otherwise carry the save
+  const join = location.hash.startsWith("#join=") ? location.hash : "";
+  location.replace(`https://${NEW}/${join || (raw ? "#import=" + encodeURIComponent(raw) : "")}`);
 } else if (location.hash.startsWith("#import=")) {
   try { mergeSave(decodeURIComponent(location.hash.slice(8))); } catch { /* bad link: keep the current save */ }
   history.replaceState(null, "", location.pathname);
