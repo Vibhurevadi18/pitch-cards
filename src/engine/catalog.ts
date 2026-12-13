@@ -90,6 +90,19 @@ export function weekNumber(d = new Date()) {
 }
 
 const ICON_BONUS = 2;
+// Evolution: standout 2025/26 seasons, upgraded by how good the form was (+2..+4)
+const EVOS: [string, number][] = [
+  ["Nico O'Reilly", 4], ["Elliot Anderson", 3], ["Matheus Nunes", 3], ["Senne Lammens", 4], ["Eric García", 3],
+  ["Marcos Llorente", 3], ["Yan Diomande", 4], ["Endrick", 4], ["Hugo Ekitiké", 3], ["Morgan Rogers", 3],
+  ["Rayan Cherki", 2], ["Lennart Karl", 4], ["Kenan Yıldız", 3], ["Nico Paz", 3], ["João Pedro", 2],
+];
+// Flashback: current veterans at a famous past peak: [name, club that season, peak level, age then]
+const FLASHBACKS: [string, string, number, number][] = [
+  ["Mohamed Salah", "Liverpool", 93, 25], ["Jan Oblak", "Atlético Madrid", 92, 27], ["Alisson", "Liverpool", 91, 26],
+  ["Joshua Kimmich", "Bayern Munich", 91, 25], ["Victor Osimhen", "Napoli", 91, 24], ["Bruno Fernandes", "Manchester United", 90, 26],
+  ["Bernardo Silva", "Manchester City", 89, 24], ["Marquinhos", "Paris Saint-Germain", 89, 26], ["Granit Xhaka", "Bayer Leverkusen", 88, 31],
+  ["Yassine Bounou", "Sevilla", 88, 31], ["Theo Hernández", "AC Milan", 88, 24],
+];
 const CATALOG_BASE = (base: Card[], id: string) => base.find((c) => c.baseId === id)!;
 
 function buildCatalog() {
@@ -103,21 +116,30 @@ function buildCatalog() {
   // GOAT prime cards: same baseId as the player's other card, so one version per auction
   const special = (list: string, tier: Tier) => (list.trim().split("\n").map((l) => build(l, true)).filter(Boolean) as Card[]).map((c) => ({ ...c, id: `${c.baseId}-${tier}`, tier, price: priceOf(c.overall, TIER_INFO[tier].mult) }));
   const goats = special(GOATS, "goat"), primes = special(PRIMES, "prime");
+  // no promo of a current player may outrate the weakest legend
+  const iconFloor = Math.min(...icons.map((c) => c.overall));
+  const promoCap = (cap: number) => Math.min(cap, iconFloor);
+  const byName = (n: string) => base.find((c) => c.name === n)!;
   // Team of the Year: the algorithm's best XI
   const toty = bestXI(base).map((c) => boost(c, "toty", 4, "toty", 94));
   // Future Stars: best 8 players aged 21 or under
-  const future = base.filter((c) => c.age <= 21 && c.overall >= 74).sort((a, b) => b.overall - a.overall).slice(0, 8).map((c) => boost(c, "future", 3, "fs", 88));
+  const future = base.filter((c) => c.age <= 21 && c.overall >= 74).sort((a, b) => b.overall - a.overall).filter((c) => c.overall < promoCap(88)).slice(0, 8).map((c) => boost(c, "future", 3, "fs", promoCap(88)));
   // Team of the Week: a seeded weekly pick of in-form golds
   const rand = mulberry32(weekNumber() * 7919 + 13);
   const form = base.filter((c) => c.overall >= 76 && c.overall <= 85).map((c) => ({ c, k: c.overall + rand() * 18 }));
-  const totw = bestXI(form.sort((a, b) => b.k - a.k).map((x) => x.c).map((c, i) => ({ ...c, overall: 1000 - i }))).map((c) => boost(CATALOG_BASE(base, c.baseId), "totw", 2, "totw", 88));
+  const totw = bestXI(form.sort((a, b) => b.k - a.k).map((x) => x.c).map((c, i) => ({ ...c, overall: 1000 - i }))).map((c) => boost(CATALOG_BASE(base, c.baseId), "totw", 2, "totw", promoCap(88)));
+  const evo = EVOS.map(([n, by]) => boost(byName(n), "evo", by, "evo", promoCap(93)));
+  const flashback = FLASHBACKS.map(([n, club, lvl, age]) => {
+    const c = boost(byName(n), "flashback", lvl - byName(n).overall + 2, "flashback", Math.min(94, lvl));
+    return { ...c, club, league: CLUBS[club]?.league ?? c.league, age };
+  });
   // one card per player: anyone with a peak (Prime/GOAT) card loses their weaker current-day card.
   // The old cards stay in byId so collections that already own them still load.
   const peak = new Set([...goats, ...primes].map((c) => c.baseId));
   const live = base.filter((c) => !peak.has(c.baseId));
-  const all = [...live, ...icons, ...goats, ...primes, ...toty, ...future, ...totw];
+  const all = [...live, ...icons, ...goats, ...primes, ...toty, ...future, ...totw, ...evo, ...flashback];
   const byId = new Map([...base, ...all].map((c) => [c.id, c]));
-  return { all, base: live, icons, toty, future, totw, byId };
+  return { all, base: live, icons, toty, future, totw, evo, flashback, byId };
 }
 
 export const CATALOG = buildCatalog();

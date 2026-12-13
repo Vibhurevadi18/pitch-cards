@@ -6,16 +6,16 @@
                DMd(destroyer) DMp(deep playmaker) CMb(box-to-box) CMp(playmaker) AM(creator) Wp(pace winger)
                Wi(inside forward) STp(poacher) STt(target man) STc(complete forward) STs(speed striker) */
 export const ROSTER = `
-Erling Haaland|Manchester City|Norway|ST|STp|90|25|L|3|3|Power Shot+,Acrobatic,Bruiser
+Erling Haaland|Manchester City|Norway|ST|STp|91|25|L|3|3|Power Shot+,Acrobatic,Bruiser
 Phil Foden|Manchester City|England|CAM/RW|AM|85|25|L|4|4|Finesse Shot,Technical,Tiki Taka
-Rodri|Manchester City|Spain|CDM|DMp|90|29|R|4|3|Tiki Taka+,Intercept,Long Ball Pass,Press Proven
+Rodri|Manchester City|Spain|CDM|DMp|88|29|R|4|3|Tiki Taka+,Intercept,Long Ball Pass,Press Proven
 Rúben Dias|Manchester City|Portugal|CB|CBs|86|28|R|3|2|Block+,Aerial,Anticipate
 Joško Gvardiol|Manchester City|Croatia|CB/LB|CBb|87|24|L|3|3|Anticipate,Long Ball Pass
 Jérémy Doku|Manchester City|Belgium|LW/RW|Wp|82|24|R|3|5|Rapid+,Trickster,Quick Step
 Bernardo Silva|Manchester City|Portugal|CM/RW|CMp|85|31|L|3|4|Tiki Taka+,Technical,Relentless
 Omar Marmoush|Manchester City|Egypt|ST/LW|STs|83|27|R|4|4|Rapid,Finesse Shot,Dead Ball
 Tijjani Reijnders|Manchester City|Netherlands|CM|CMb|84|27|R|4|4|Relentless,Incisive Pass
-Rayan Cherki|Manchester City|France|CAM/RW|AM|82|22|R|5|5|Trickster+,Finesse Shot,Technical
+Rayan Cherki|Manchester City|France|CAM/RW|AM|85|22|R|5|5|Trickster+,Finesse Shot,Technical
 Gianluigi Donnarumma|Manchester City|Italy|GK|GK|89|27|R|3|1|Far Reach+,Footwork
 Rayan Aït-Nouri|Manchester City|Algeria|LB|FBa|81|24|L|3|4|Trickster,Rapid
 Savinho|Manchester City|Brazil|RW|Wp|80|21|L|3|5|Rapid,Trickster
@@ -23,17 +23,17 @@ Mateo Kovačić|Manchester City|Croatia|CM|CMp|83|31|R|4|4|Press Proven+,Tiki Ta
 Nico González|Manchester City|Spain|CDM|DMp|79|24|R|3|3|Intercept,Long Ball Pass
 John Stones|Manchester City|England|CB/CDM|CBb|83|31|R|3|3|Long Ball Pass,Anticipate
 Abdukodir Khusanov|Manchester City|Uzbekistan|CB|CBs|76|21|R|3|2|Quick Step,Bruiser
-Matheus Nunes|Manchester City|Portugal|RB/CM|CMb|78|27|R|3|4|Relentless,Rapid
+Matheus Nunes|Manchester City|Portugal|RB/CM|CMb|81|27|R|3|4|Relentless,Rapid
 Bukayo Saka|Arsenal|England|RW|Wi|88|24|L|4|4|Finesse Shot+,Whipped Pass,Trickster
 Martin Ødegaard|Arsenal|Norway|CAM|AM|87|27|L|4|4|Incisive Pass+,Technical,Press Proven
-Declan Rice|Arsenal|England|CM/CDM|CMb|87|27|R|3|3|Relentless+,Dead Ball,Intercept
+Declan Rice|Arsenal|England|CM/CDM|CMb|89|27|R|3|3|Relentless+,Dead Ball,Intercept
 William Saliba|Arsenal|France|CB|CBb|87|24|R|3|2|Anticipate+,Jockey,Block
 Gabriel Magalhães|Arsenal|Brazil|CB|CBs|88|28|L|3|2|Aerial+,Bruiser,Block
 Jurriën Timber|Arsenal|Netherlands|RB/CB|FBd|82|24|R|3|3|Jockey,Press Proven
-David Raya|Arsenal|Spain|GK|GKs|87|30|R|4|1|Far Reach,Footwork,Cross Claimer
+David Raya|Arsenal|Spain|GK|GKs|88|30|R|4|1|Far Reach,Footwork,Cross Claimer
 Gabriel Martinelli|Arsenal|Brazil|LW|Wp|82|24|R|3|4|Rapid,Relentless
 Kai Havertz|Arsenal|Germany|ST/CAM|STc|82|26|L|3|4|Aerial,First Touch
-Viktor Gyökeres|Arsenal|Sweden|ST|STt|87|27|R|3|3|Power Shot+,Bruiser,Rapid
+Viktor Gyökeres|Arsenal|Sweden|ST|STt|85|27|R|3|3|Power Shot+,Bruiser,Rapid
 Martín Zubimendi|Arsenal|Spain|CDM|DMp|86|26|R|3|3|Tiki Taka,Intercept+,Press Proven
 Eberechi Eze|Arsenal|England|CAM/LW|AM|84|27|R|5|4|Finesse Shot,Trickster,Dead Ball
 Leandro Trossard|Arsenal|Belgium|LW/ST|Wi|81|31|R|5|4|Finesse Shot,Technical
@@ -42,17 +42,17 @@ Riccardo Calafiori|Arsenal|Italy|LB/CB|CBb|80|23|L|3|3|Long Ball Pass,Bruiser
 Ben White|Arsenal|England|RB/CB|FBd|81|28|R|3|3|Jockey,Press Proven
 Noni Madueke|Arsenal|England|RW|Wp|79|23|L|3|4|Rapid,Trickster
 Piero Hincapié|Arsenal|Ecuador|CB/LB|CBb|80|24|L|3|2|Jockey,Quick Step
-Mohamed Salah|Liverpool|Egypt|RW|Wi|91|33|L|3|4|Finesse Shot+,Rapid,Incisive Pass
-Virgil van Dijk|Liverpool|Netherlands|CB|CBb|90|34|R|3|2|Aerial+,Anticipate,Long Ball Pass
+Mohamed Salah|Liverpool|Egypt|RW|Wi|87|33|L|3|4|Finesse Shot+,Rapid,Incisive Pass
+Virgil van Dijk|Liverpool|Netherlands|CB|CBb|88|34|R|3|2|Aerial+,Anticipate,Long Ball Pass
 Alisson|Liverpool|Brazil|GK|GKs|89|33|R|3|1|Footwork+,Far Reach
-Dominik Szoboszlai|Liverpool|Hungary|CM/CAM|CMb|84|25|R|4|4|Power Shot,Relentless,Dead Ball
+Dominik Szoboszlai|Liverpool|Hungary|CM/CAM|CMb|87|25|R|4|4|Power Shot,Relentless,Dead Ball
 Alexis Mac Allister|Liverpool|Argentina|CM|CMp|87|27|R|3|4|Tiki Taka,Press Proven,Incisive Pass
 Ryan Gravenberch|Liverpool|Netherlands|CDM/CM|DMp|85|23|R|3|4|Press Proven,Long Ball Pass,Intercept
-Florian Wirtz|Liverpool|Germany|CAM|AM|89|22|R|4|4|Incisive Pass+,Technical,Finesse Shot
-Alexander Isak|Liverpool|Sweden|ST|STc|88|26|R|4|4|Finesse Shot+,Rapid,First Touch
-Hugo Ekitiké|Liverpool|France|ST|STs|83|23|R|3|4|Rapid,Technical
+Florian Wirtz|Liverpool|Germany|CAM|AM|86|22|R|4|4|Incisive Pass+,Technical,Finesse Shot
+Alexander Isak|Liverpool|Sweden|ST|STc|84|26|R|4|4|Finesse Shot+,Rapid,First Touch
+Hugo Ekitiké|Liverpool|France|ST|STs|84|23|R|3|4|Rapid,Technical
 Cody Gakpo|Liverpool|Netherlands|LW|Wi|83|26|R|4|4|Finesse Shot,Power Shot
-Ibrahima Konaté|Liverpool|France|CB|CBs|85|26|R|3|2|Bruiser,Quick Step
+Ibrahima Konaté|Liverpool|France|CB|CBs|83|26|R|3|2|Bruiser,Quick Step
 Jeremie Frimpong|Liverpool|Netherlands|RB/RWB|FBa|82|25|R|3|4|Rapid+,Quick Step
 Milos Kerkez|Liverpool|Hungary|LB|FBa|81|22|L|3|3|Relentless,Whipped Pass
 Andy Robertson|Liverpool|Scotland|LB|FBa|81|31|L|3|3|Whipped Pass+,Relentless
@@ -65,13 +65,13 @@ Reece James|Chelsea|England|RB|FBa|84|26|R|4|3|Whipped Pass+,Dead Ball
 Marc Cucurella|Chelsea|Spain|LB|FBd|83|27|L|3|3|Relentless,Jockey
 Levi Colwill|Chelsea|England|CB|CBb|82|22|L|3|2|Long Ball Pass,Anticipate
 Robert Sánchez|Chelsea|Spain|GK|GKs|80|28|R|3|1|Footwork
-João Pedro|Chelsea|Brazil|ST/CAM|STc|83|24|R|4|4|First Touch,Technical
+João Pedro|Chelsea|Brazil|ST/CAM|STc|85|24|R|4|4|First Touch,Technical
 Pedro Neto|Chelsea|Portugal|LW/RW|Wp|82|25|L|3|4|Rapid,Whipped Pass
 Estêvão|Chelsea|Brazil|RW|Wi|79|18|L|4|5|Trickster,Finesse Shot
 Liam Delap|Chelsea|England|ST|STt|77|22|R|3|3|Bruiser,Power Shot
 Wesley Fofana|Chelsea|France|CB|CBs|80|25|R|3|2|Bruiser
 Alejandro Garnacho|Chelsea|Argentina|LW|Wp|80|21|R|3|4|Rapid,Trickster
-Bruno Fernandes|Manchester United|Portugal|CAM/CM|AM|87|31|R|4|4|Incisive Pass+,Dead Ball,Relentless
+Bruno Fernandes|Manchester United|Portugal|CAM/CM|AM|89|31|R|4|4|Incisive Pass+,Dead Ball,Relentless
 Bryan Mbeumo|Manchester United|Cameroon|RW/ST|Wi|84|26|L|4|4|Finesse Shot,Dead Ball
 Matheus Cunha|Manchester United|Brazil|CF/CAM|STc|83|26|R|4|4|Technical,Power Shot
 Benjamin Šeško|Manchester United|Slovenia|ST|STt|80|22|R|3|3|Power Shot,Aerial
@@ -117,32 +117,32 @@ Danny Welbeck|Brighton|England|ST|STc|76|35|R|4|3|First Touch
 Morgan Gibbs-White|Nottingham Forest|England|CAM|AM|82|25|R|4|4|Incisive Pass,Technical
 Chris Wood|Nottingham Forest|New Zealand|ST|STt|80|34|R|3|2|Aerial+,Power Header
 Murillo|Nottingham Forest|Brazil|CB|CBb|81|23|L|3|2|Long Ball Pass
-Elliot Anderson|Nottingham Forest|England|CM|CMb|80|23|R|3|4|Relentless
+Elliot Anderson|Nottingham Forest|England|CM|CMb|84|23|R|3|4|Relentless
 Jean-Philippe Mateta|Crystal Palace|France|ST|STt|80|28|R|3|3|Power Shot
-Marc Guéhi|Crystal Palace|England|CB|CBs|83|25|R|3|2|Block,Anticipate
+Marc Guéhi|Manchester City|England|CB|CBs|83|25|R|3|2|Block,Anticipate
 Adam Wharton|Crystal Palace|England|CM|DMp|80|21|L|3|3|Long Ball Pass,Tiki Taka
 Daniel Muñoz|Crystal Palace|Colombia|RWB/RB|FBa|80|29|R|3|3|Relentless
 Jarrod Bowen|West Ham United|England|RW/ST|Wi|82|28|L|4|3|Finesse Shot
 Lucas Paquetá|West Ham United|Brazil|CAM/CM|AM|80|28|L|4|4|Technical,Trickster
-Antoine Semenyo|Bournemouth|Ghana|RW|Wp|81|26|R|4|4|Power Shot,Rapid
+Antoine Semenyo|Manchester City|Ghana|RW|Wp|83|26|R|4|4|Power Shot,Rapid
 Jordan Pickford|Everton|England|GK|GK|82|31|L|3|1|Far Reach
 Jack Grealish|Everton|England|LW|Wi|80|30|R|3|4|Trickster,Technical
 Iliman Ndiaye|Everton|Senegal|LW/CAM|Wp|78|25|R|3|4|Trickster
 Alex Iwobi|Fulham|Nigeria|CAM/RW|AM|78|29|R|3|4|Press Proven
 Kylian Mbappé|Real Madrid|France|ST/LW|STs|91|27|R|4|5|Rapid+,Finesse Shot+,Quick Step
-Vinícius Júnior|Real Madrid|Brazil|LW|Wp|89|25|R|4|5|Rapid+,Trickster+,Finesse Shot
+Vinícius Júnior|Real Madrid|Brazil|LW|Wp|87|25|R|4|5|Rapid+,Trickster+,Finesse Shot
 Jude Bellingham|Real Madrid|England|CAM/CM|CMb|97|22|R|4|4|Relentless+,Technical,Power Shot
 Federico Valverde|Real Madrid|Uruguay|CM/RB|CMb|89|27|R|4|3|Relentless+,Power Shot+,Long Ball Pass
-Aurélien Tchouaméni|Real Madrid|France|CDM|DMd|85|26|R|3|3|Intercept,Long Ball Pass,Aerial
-Eduardo Camavinga|Real Madrid|France|CM/LB|CMb|83|23|L|3|4|Press Proven,Relentless
-Rodrygo|Real Madrid|Brazil|RW/LW|Wi|84|25|R|4|4|Finesse Shot+,Technical,Quick Step
-Arda Güler|Real Madrid|Turkey|CAM|AM|84|21|L|3|4|Dead Ball+,Incisive Pass+,Finesse Shot
-Yan Diomande|Real Madrid|Ivory Coast|LW/RW|Wi|80|19|R|4|5|Rapid+,Trickster+,Finesse Shot
+Aurélien Tchouaméni|Real Madrid|France|CDM|DMd|86|26|R|3|3|Intercept,Long Ball Pass,Aerial
+Eduardo Camavinga|Real Madrid|France|CM/LB|CMb|80|23|L|3|4|Press Proven,Relentless
+Rodrygo|Real Madrid|Brazil|RW/LW|Wi|82|25|R|4|4|Finesse Shot+,Technical,Quick Step
+Arda Güler|Real Madrid|Turkey|CAM|AM|86|21|L|3|4|Dead Ball+,Incisive Pass+,Finesse Shot
+Yan Diomande|Real Madrid|Ivory Coast|LW/RW|Wi|82|19|R|4|5|Rapid+,Trickster+,Finesse Shot
 Thibaut Courtois|Real Madrid|Belgium|GK|GK|89|33|L|3|1|Far Reach+,Footwork,Cross Claimer
 Éder Militão|Real Madrid|Brazil|CB|CBs|84|28|R|3|2|Bruiser,Quick Step
 Antonio Rüdiger|Real Madrid|Germany|CB|CBs|85|32|R|3|2|Bruiser+,Block
 Dean Huijsen|Real Madrid|Spain|CB|CBb|82|20|R|3|2|Long Ball Pass,Anticipate
-Trent Alexander-Arnold|Real Madrid|England|RB|FBp|85|27|R|4|4|Long Ball Pass+,Dead Ball+,Whipped Pass+
+Trent Alexander-Arnold|Real Madrid|England|RB|FBp|83|27|R|4|4|Long Ball Pass+,Dead Ball+,Whipped Pass+
 Álvaro Carreras|Real Madrid|Spain|LB|FBa|80|22|L|3|3|Relentless
 Franco Mastantuono|Real Madrid|Argentina|RW/CAM|Wi|77|18|L|4|4|Trickster,Dead Ball
 Lamine Yamal|Barcelona|Spain|RW|Wi|89|18|L|4|5|Finesse Shot+,Trickster+,Incisive Pass+,Technical
@@ -157,14 +157,14 @@ Jules Koundé|Barcelona|France|RB/CB|FBd|87|27|R|3|3|Quick Step,Jockey
 Pau Cubarsí|Barcelona|Spain|CB|CBb|84|18|R|3|2|Long Ball Pass+,Anticipate
 Ronald Araújo|Barcelona|Uruguay|CB|CBs|83|26|R|3|2|Rapid,Bruiser
 Alejandro Balde|Barcelona|Spain|LB|FBa|81|22|L|3|3|Rapid
-Joan García|Barcelona|Spain|GK|GK|83|24|R|3|1|Far Reach
+Joan García|Barcelona|Spain|GK|GK|86|24|R|3|1|Far Reach
 Marcus Rashford|Barcelona|England|LW|Wp|81|28|R|4|4|Power Shot,Rapid
 Ferran Torres|Barcelona|Spain|ST/LW|STp|79|25|R|4|3|Finesse Shot
 Antoine Griezmann|Atlético Madrid|France|ST/CAM|STc|85|34|L|4|4|Incisive Pass,Dead Ball,Finesse Shot
 Julián Álvarez|Atlético Madrid|Argentina|ST|STc|87|25|R|4|4|Relentless,Finesse Shot,Dead Ball
 Jan Oblak|Atlético Madrid|Slovenia|GK|GK|88|33|R|3|1|Far Reach,Footwork+
 Koke|Atlético Madrid|Spain|CM|CMp|80|33|R|3|3|Long Ball Pass
-Marcos Llorente|Atlético Madrid|Spain|RB/CM|CMb|81|30|R|3|3|Relentless+,Rapid
+Marcos Llorente|Atlético Madrid|Spain|RB/CM|CMb|84|30|R|3|3|Relentless+,Rapid
 José María Giménez|Atlético Madrid|Uruguay|CB|CBs|81|30|R|3|2|Aerial,Bruiser
 Robin Le Normand|Atlético Madrid|Spain|CB|CBs|81|29|R|3|2|Block
 Álex Baena|Atlético Madrid|Spain|LW/CAM|AM|83|24|L|3|4|Incisive Pass,Dead Ball
@@ -183,12 +183,12 @@ Marcus Thuram|Inter|France|ST|STc|85|28|R|3|4|Rapid,Bruiser
 Nicolò Barella|Inter|Italy|CM|CMb|87|28|R|3|4|Relentless+,Press Proven,Incisive Pass
 Hakan Çalhanoğlu|Inter|Turkey|CDM/CM|DMp|86|31|R|4|4|Dead Ball+,Long Ball Pass+
 Alessandro Bastoni|Inter|Italy|CB|CBb|87|26|L|3|3|Long Ball Pass,Anticipate
-Federico Dimarco|Inter|Italy|LWB|FBa|85|28|L|3|3|Whipped Pass+,Dead Ball
+Federico Dimarco|Inter|Italy|LWB|FBa|87|28|L|3|3|Whipped Pass+,Dead Ball
 Yann Sommer|Inter|Switzerland|GK|GK|86|37|R|3|1|Far Reach
 Denzel Dumfries|Inter|Netherlands|RWB|FBa|83|29|R|3|3|Relentless,Aerial
 Henrikh Mkhitaryan|Inter|Armenia|CM|CMp|80|36|R|4|4|Tiki Taka
 Davide Frattesi|Inter|Italy|CM|CMb|80|26|R|3|3|Relentless
-Manuel Akanji|Inter|Switzerland|CB|CBb|83|30|R|3|2|Anticipate
+Manuel Akanji|Inter|Switzerland|CB|CBb|84|30|R|3|2|Anticipate
 Francesco Acerbi|Inter|Italy|CB|CBs|80|37|L|3|2|Block
 Rafael Leão|AC Milan|Portugal|LW|Wp|85|26|R|3|5|Rapid+,Trickster
 Christian Pulisic|AC Milan|USA|RW/CAM|Wi|84|27|R|4|4|Rapid,Finesse Shot
@@ -216,18 +216,18 @@ Rasmus Højlund|Napoli|Denmark|ST|STs|79|22|L|3|3|Rapid,Power Shot
 Romelu Lukaku|Napoli|Belgium|ST|STt|81|32|L|3|3|Bruiser+,Power Shot
 Giovanni Di Lorenzo|Napoli|Italy|RB|FBd|82|32|R|3|3|Jockey
 Alessandro Buongiorno|Napoli|Italy|CB|CBs|82|26|L|3|2|Anticipate
-Ademola Lookman|Atalanta|Nigeria|LW|Wi|84|28|R|4|4|Finesse Shot,Rapid
+Ademola Lookman|Atlético Madrid|Nigeria|LW|Wi|84|28|R|4|4|Finesse Shot,Rapid
 Charles De Ketelaere|Atalanta|Belgium|CAM/ST|AM|81|24|L|3|4|Technical
 Paulo Dybala|Roma|Argentina|CF/CAM|AM|83|32|L|3|4|Dead Ball+,Finesse Shot
 Manu Koné|Roma|France|CM|CMb|81|24|R|3|4|Press Proven
 Mile Svilar|Roma|Serbia|GK|GK|84|26|L|3|1|Far Reach
 Evan Ndicka|Roma|Ivory Coast|CB|CBs|80|26|L|3|2|Block
 Mattia Zaccagni|Lazio|Italy|LW|Wi|80|30|R|3|4|Finesse Shot
-Harry Kane|Bayern Munich|England|ST|STc|90|32|R|5|3|Power Shot+,Incisive Pass+,Dead Ball,Long Ball Pass
-Jamal Musiala|Bayern Munich|Germany|CAM|AM|88|22|R|4|5|Technical+,Trickster,Rapid
+Harry Kane|Bayern Munich|England|ST|STc|92|32|R|5|3|Power Shot+,Incisive Pass+,Dead Ball,Long Ball Pass
+Jamal Musiala|Bayern Munich|Germany|CAM|AM|86|22|R|4|5|Technical+,Trickster,Rapid
 Joshua Kimmich|Bayern Munich|Germany|CDM/RB|DMp|89|30|R|4|3|Long Ball Pass+,Dead Ball,Incisive Pass
 Michael Olise|Bayern Munich|France|RW|Wi|89|24|L|4|5|Incisive Pass+,Finesse Shot+,Trickster,Dead Ball
-Luis Díaz|Bayern Munich|Colombia|LW|Wp|85|28|R|4|4|Rapid,Trickster,Relentless
+Luis Díaz|Bayern Munich|Colombia|LW|Wp|87|28|R|4|4|Rapid,Trickster,Relentless
 Serge Gnabry|Bayern Munich|Germany|RW|Wp|80|30|R|4|4|Power Shot
 Dayot Upamecano|Bayern Munich|France|CB|CBs|84|27|R|3|2|Bruiser,Quick Step
 Kim Min-jae|Bayern Munich|Korea|CB|CBs|83|29|R|3|2|Anticipate,Bruiser
@@ -248,12 +248,12 @@ Karim Adeyemi|Borussia Dortmund|Germany|LW|Wp|79|23|R|3|4|Rapid+
 Xaver Schlager|RB Leipzig|Austria|CM|CMb|80|28|R|3|3|Relentless
 Hugo Larsson|Eintracht Frankfurt|Sweden|CM|CMb|78|21|R|3|3|Press Proven
 Ousmane Dembélé|Paris Saint-Germain|France|RW/ST|Wi|90|28|L|5|5|Rapid+,Finesse Shot,Trickster,Incisive Pass
-Khvicha Kvaratskhelia|Paris Saint-Germain|Georgia|LW|Wi|87|24|R|4|5|Trickster+,Finesse Shot,Technical
-Désiré Doué|Paris Saint-Germain|France|RW/CAM|Wi|84|20|R|4|5|Trickster,Technical
-Vitinha|Paris Saint-Germain|Portugal|CM|CMp|89|25|R|4|4|Tiki Taka+,Press Proven,Incisive Pass
+Khvicha Kvaratskhelia|Paris Saint-Germain|Georgia|LW|Wi|89|24|R|4|5|Trickster+,Finesse Shot,Technical
+Désiré Doué|Paris Saint-Germain|France|RW/CAM|Wi|85|20|R|4|5|Trickster,Technical
+Vitinha|Paris Saint-Germain|Portugal|CM|CMp|90|25|R|4|4|Tiki Taka+,Press Proven,Incisive Pass
 João Neves|Paris Saint-Germain|Portugal|CM|CMb|86|21|R|3|4|Relentless+,Press Proven
 Achraf Hakimi|Paris Saint-Germain|Morocco|RB|FBa|89|27|R|3|4|Rapid+,Whipped Pass
-Nuno Mendes|Paris Saint-Germain|Portugal|LB|FBa|86|23|L|3|4|Rapid+,Jockey
+Nuno Mendes|Paris Saint-Germain|Portugal|LB|FBa|88|23|L|3|4|Rapid+,Jockey
 Marquinhos|Paris Saint-Germain|Brazil|CB|CBb|87|31|R|3|2|Anticipate,Aerial
 Willian Pacho|Paris Saint-Germain|Ecuador|CB|CBs|84|24|L|3|2|Bruiser,Jockey
 Lucas Chevalier|Paris Saint-Germain|France|GK|GK|82|24|R|3|1|Far Reach
@@ -344,7 +344,7 @@ Bernd Leno|Fulham|Germany|GK|GK|80|33|R|3|1|Far Reach
 Mikkel Damsgaard|Brentford|Denmark|CAM|AM|77|25|R|3|4|Incisive Pass
 Kevin Schade|Brentford|Germany|LW|Wp|75|24|R|3|3|Rapid
 Nathan Collins|Brentford|Ireland|CB|CBs|77|24|R|3|2|Aerial
-Jørgen Strand Larsen|Wolves|Norway|ST|STt|76|25|R|3|3|Aerial
+Jørgen Strand Larsen|Crystal Palace|Norway|ST|STt|76|25|R|3|3|Aerial
 Ángel Correa|Tigres|Argentina|CF|STc|76|30|R|4|4|Technical
 Gerard Moreno|Villarreal|Spain|ST|STc|78|33|L|4|3|Finesse Shot
 Yeremy Pino|Crystal Palace|Spain|RW|Wi|77|23|L|3|4|Technical
@@ -429,7 +429,7 @@ Dani Carvajal|Real Madrid|Spain|RB|FBd|82|33|R|3|3|Jockey,Relentless
 Ferland Mendy|Real Madrid|France|LB|FBd|79|30|L|3|3|Jockey
 Andriy Lunin|Real Madrid|Ukraine|GK|GK|79|26|R|3|1|Far Reach
 Marc-André ter Stegen|Barcelona|Germany|GK|GKs|83|33|R|4|1|Footwork,Long Ball Pass
-Eric García|Barcelona|Spain|CB/CDM|CBb|78|24|R|3|2|Long Ball Pass
+Eric García|Barcelona|Spain|CB/CDM|CBb|82|24|R|3|2|Long Ball Pass
 Marc Casadó|Barcelona|Spain|CDM|DMd|77|22|R|3|3|Intercept
 Roony Bardghji|Barcelona|Sweden|RW|Wi|73|20|L|3|4|Trickster
 Dani Vivian|Athletic Club|Spain|CB|CBs|80|26|R|3|2|Anticipate
@@ -447,7 +447,7 @@ Malo Gusto|Chelsea|France|RB|FBa|78|22|R|3|3|Rapid
 Trevoh Chalobah|Chelsea|England|CB|CBs|78|26|R|3|2|Aerial
 Roméo Lavia|Chelsea|Belgium|CDM|DMp|77|22|R|3|3|Press Proven
 Jamie Gittens|Chelsea|England|LW|Wp|77|21|R|3|4|Rapid,Trickster
-Senne Lammens|Manchester United|Belgium|GK|GK|76|23|R|3|1|Far Reach
+Senne Lammens|Manchester United|Belgium|GK|GK|80|23|R|3|1|Far Reach
 Luke Shaw|Manchester United|England|LB|FBd|76|30|L|3|3|Long Ball Pass
 Harry Maguire|Manchester United|England|CB|CBs|77|32|R|3|2|Aerial
 Patrick Dorgu|Manchester United|Denmark|LWB|FBa|76|21|L|3|3|Rapid
@@ -497,7 +497,7 @@ Assan Ouédraogo|RB Leipzig|Germany|CM|CMb|72|19|R|3|3|Power Shot
 Lennart Karl|Bayern Munich|Germany|RW|Wi|70|17|L|3|4|Technical
 Tom Bischof|Bayern Munich|Germany|CM|CMp|72|20|L|3|3|Long Ball Pass
 Kennet Eichhorn|Hertha BSC|Germany|CDM|DMd|64|16|R|3|2|Intercept
-Endrick|Real Madrid|Brazil|ST|STs|74|19|L|3|4|Power Shot
+Endrick|Lyon|Brazil|ST|STs|76|19|L|3|4|Power Shot
 Mikey Moore|Rangers|England|LW|Wp|68|18|R|3|4|Trickster
 Chido Obi|Manchester United|Denmark|ST|STt|63|18|R|3|3|Power Shot
 Rico Lewis|Manchester City|England|RB/CM|FBd|74|21|R|3|3|Press Proven
@@ -512,7 +512,7 @@ Mathys Tel|Tottenham Hotspur|France|ST/LW|STs|72|20|R|3|4|Rapid
 Kevin Danso|Tottenham Hotspur|Austria|CB|CBs|74|27|R|3|2|Bruiser
 Brahim Díaz|Real Madrid|Morocco|CAM/RW|AM|81|27|R|4|4|Technical,Quick Step
 Cristhian Mosquera|Arsenal|Spain|CB|CBs|80|22|R|3|2|Block
-Nico O'Reilly|Manchester City|England|LB/CM|FBa|80|21|L|3|3|Relentless
+Nico O'Reilly|Manchester City|England|LB/CM|FBa|82|21|L|3|3|Relentless
 Aleksandar Pavlović|Bayern Munich|Germany|CDM/CM|DMp|84|22|L|4|3|Tiki Taka+
 Can Uzun|Eintracht Frankfurt|Turkey|CAM|AM|80|20|L|4|4|Technical
 Thomas Müller|LA Galaxy|Germany|CAM/CF|AM|79|37|R|4|3|Incisive Pass
