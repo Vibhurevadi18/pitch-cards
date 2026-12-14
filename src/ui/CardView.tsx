@@ -47,10 +47,10 @@ const HAIR = ["#1b1410", "#2d1d12", "#4a2f1a", "#7b5130", "#c8a05a", "#e3c27a", 
 /** A stylised player bust in club colours. Deterministic per player; no real likenesses. */
 export const Face = memo(function Face({ card, className }: { card: Card; className?: string }) {
   const h = hash(card.name);
-  const skin = SKIN[h % SKIN.length], hair = HAIR[(h >> 3) % HAIR.length];
+  const skin = SKIN[h % SKIN.length], hair = HAIR[(h >>> 3) % HAIR.length];
   const club = CLUBS[card.club]?.colors ?? ["#334", "#aab"];
-  const style = (h >> 7) % 4;
-  const num = card.positions[0] === "GK" ? 1 : 2 + ((h >> 11) % 22);
+  const style = (h >>> 7) % 4;
+  const num = card.positions[0] === "GK" ? 1 : 2 + ((h >>> 11) % 22);
   return (
     <svg className={className} viewBox="0 0 100 80" aria-hidden="true">
       <path d="M14 80 C16 58 30 52 50 52 C70 52 84 58 86 80 Z" fill={club[0]} stroke="rgba(0,0,0,.25)" strokeWidth="1" />
