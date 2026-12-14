@@ -1404,3 +1404,38 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 /* Dark crests (Juventus, Newcastle…) vanish on the dark UI: on dark screens every crest sits on a light round badge plate */
 .pathcrest.crestimg, .tile .qc.crestimg { box-sizing: border-box; aspect-ratio: 1; border-radius: 50%; padding: 6px; object-fit: contain;
   background: radial-gradient(circle at 35% 30%, #ffffff, #dfe4ec 70%, #b9c2cf); box-shadow: 0 0 0 2px rgba(255,255,255,.15), 0 4px 14px rgba(0,0,0,.5); filter: none }
+
+/* ===== Epic cards (every special and 85+ card): eFootball-style broadcast art, no stats on the face =====
+   Themed by club kit (or nation for Icons): vivid centre, ripples and light streaks, a thin gold frame,
+   rating column top-left, big portrait right, small action shot bottom-left, name and stars at the foot. */
+.card.ep { --k1: #1c2c5b; --k2: #f0c24b; --gold: #d8b25c;
+  --bgc: radial-gradient(85% 70% at 62% 34%, color-mix(in oklab, var(--k1) 70%, white 22%), color-mix(in oklab, var(--k1) 85%, black 10%) 55%, color-mix(in oklab, var(--k1) 45%, black) 100%) }
+.card.ep .cf { --ink: #fff; background: linear-gradient(160deg, #f6e3a8, var(--gold) 40%, #8a6a24 75%, #e9cf86) !important }
+.card.ep .cf .bg { inset: calc(var(--w) * .022); border-radius: calc(var(--w) * .02); background: var(--bgc); box-shadow: inset 0 0 calc(var(--w) * .1) rgba(0,0,0,.35); animation: none }
+.card.ep .cf .bg::before { content: none !important; display: none }
+  background: none; mask: none; -webkit-text-stroke: 0; letter-spacing: -.02em; writing-mode: horizontal-tb; rotate: 0deg }
+.card.ep.card .cf .bg::after { content: "" !important; inset: 0; width: auto; display: block; animation: none; -webkit-text-stroke: 0; writing-mode: horizontal-tb; rotate: 0deg;
+  background: linear-gradient(180deg, transparent 52%, color-mix(in oklab, var(--k1) 40%, black 50%) 88%) }
+.card.ep .ep-rip { position: absolute; inset: calc(var(--w) * .022); border-radius: calc(var(--w) * .02); pointer-events: none; z-index: 0; overflow: hidden; mix-blend-mode: screen;
+  background: repeating-radial-gradient(circle at 62% 34%, transparent 0 calc(var(--w) * .05), color-mix(in oklab, var(--k2) 22%, transparent) calc(var(--w) * .052) calc(var(--w) * .056)),
+    linear-gradient(115deg, transparent 22%, rgba(255,255,255,.18) 23% 27%, transparent 28% 60%, rgba(255,255,255,.12) 61% 63%, transparent 64%);
+  mask: radial-gradient(75% 65% at 62% 34%, #000 30%, transparent 75%) }
+.card.ep .ep-art { position: absolute; inset: calc(var(--w) * .022); border-radius: calc(var(--w) * .02); overflow: hidden; z-index: 1 }
+.card.ep .ep-art .face { position: absolute; right: -6%; top: 3%; height: 108%; width: auto; max-width: none; object-fit: contain; object-position: top; filter: drop-shadow(0 calc(var(--w) * .02) calc(var(--w) * .04) rgba(0,0,0,.45)) }
+.card.ep .ep-art .face.photo { inset: 0; height: 100%; width: 100%; object-fit: cover; object-position: 50% 15% }
+.card.ep .ep-act { position: absolute; z-index: 2; left: 4%; bottom: 17%; height: 44%; max-width: 48%; object-fit: contain; object-position: bottom left; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)) saturate(1.05) }
+.card.ep .ep-side { position: absolute; z-index: 3; left: 7%; top: 4.5%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--w) * .012); color: #fff }
+.card.ep .ep-side .ovr { font: 800 calc(var(--w) * .2)/.85 var(--fd); color: #fff; letter-spacing: -.02em; background: none; -webkit-text-fill-color: #fff;
+  text-shadow: 0 0 calc(var(--w) * .02) color-mix(in oklab, var(--k1) 70%, black), 0 2px 0 rgba(0,0,0,.35) }
+.card.ep .ep-side small { font: 700 calc(var(--w) * .08)/1 var(--fd); letter-spacing: .04em; text-shadow: 0 1px 3px rgba(0,0,0,.6) }
+.card.ep .ep-side .flag { width: calc(var(--w) * .15); height: auto; aspect-ratio: 3 / 2; margin-top: calc(var(--w) * .015); box-shadow: 0 1px 4px rgba(0,0,0,.5) }
+.card.ep .ep-side .crest { width: calc(var(--w) * .13); height: calc(var(--w) * .13); object-fit: contain; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); background: none; box-shadow: none; padding: 0 }
+.card.ep .ep-tier { position: absolute; z-index: 3; right: 6%; top: 5%; padding: calc(var(--w) * .012) calc(var(--w) * .03); border-radius: 99px; background: rgba(0,0,0,.45); color: #fff;
+  font: 700 calc(var(--w) * .045)/1 var(--fd); letter-spacing: .06em; text-transform: uppercase; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k2) 70%, transparent) }
+.card.ep .ep-name { position: absolute; z-index: 3; left: 4%; right: 4%; bottom: 11%; text-align: center; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 700 calc(var(--w) * .09)/1.1 var(--fb, "Saira", sans-serif); letter-spacing: .005em; text-shadow: 0 2px 6px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.6) }
+.card.ep .ep-foot { position: absolute; z-index: 3; left: 6%; right: 6%; bottom: 4.5%; display: flex; align-items: center; justify-content: center }
+.card.ep .ep-stars { color: #ffd93b; font-size: calc(var(--w) * .07); letter-spacing: .06em; text-shadow: 0 1px 2px rgba(0,0,0,.7), 0 0 6px rgba(255,200,40,.5) }
+.card.ep .ep-mark { position: absolute; right: 0; font: 800 italic calc(var(--w) * .05)/1 var(--fd); color: #fff; opacity: .85; padding: calc(var(--w) * .01) calc(var(--w) * .018); border: 1.5px solid rgba(255,255,255,.8); border-radius: 50% }
+.card.ep.xs .ep-act, .card.ep.xs .ep-tier, .card.ep.xs .ep-foot { display: none }
+.card.ep.xs .ep-name { bottom: 5% }

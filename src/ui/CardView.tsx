@@ -102,6 +102,21 @@ function kitVars(club: string) {
   return { "--k1": base, "--k2": lum(acc) - lum(base) < 40 ? "#f0c24b" : acc, "--code": `"${info.short}"` } as React.CSSProperties;
 }
 
+/** Epic theme: the club's kit, or the nation's colours for Icons (club "Icons"). */
+const sat = (h: string) => { const n = parseInt(h.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return Math.max(r, g, b) - Math.min(r, g, b); };
+function themeVars(card: Card) {
+  if (CLUBS[card.club] && card.club !== "Icons") return kitVars(card.club);
+  const cols = (NATIONS[card.nation]?.colors ?? ["#1c2c5b", "#f0c24b"]).filter((c) => sat(c) > 40);
+  const [k1, k2] = [cols[0] ?? "#1c2c5b", cols.find((c) => c !== cols[0]) ?? "#f0c24b"];
+  return { "--k1": k1, "--k2": k2, "--code": `"${card.nation.slice(0, 3).toUpperCase()}"` } as React.CSSProperties;
+}
+/** A second, different cutout of the player for the small action shot (prime + current, or celebration + prime). */
+function altCut(card: Card, main?: string) {
+  const s = slug(card.name);
+  return [`c-${s}`, `p-${s}`, s].map((k) => `/cutouts/${k}.webp`).find((u) => u !== main && CUT.has(u.slice(9, -5)));
+}
+const STARS = (o: number) => "★★★★★".slice(0, o >= 91 ? 5 : o >= 88 ? 4 : 3);
+
 /* Collector-card layout: name and rating on top, framed art window, stats below.
    Commons get a plain window, rare golds a holo window, specials are full-art with an aura. */
 const FULL_ART = new Set(["goat", "prime", "icon", "toty", "future", "totw", "flashback", "evo"]);
@@ -124,9 +139,30 @@ export const CardView = memo(function CardView({ card, size = "md", onClick, til
   const leave = () => { if (ref.current) { ref.current.style.transform = ""; ref.current.style.removeProperty("--mx"); ref.current.style.removeProperty("--my"); } };
   const full = FULL_ART.has(card.tier);
   const star = !full && card.overall >= 85 && (card.tier === "gold" || card.tier === "rare_gold");
-  const kit = star ? kitVars(card.club) : undefined;
+  const epic = full || star;
+  const kit = epic ? themeVars(card) : undefined;
   const labels = Object.keys(card.face);
   const Tag = onClick ? "button" : "div";
+  if (epic) {
+    // Epic layout: no stats on the face; rating column top-left, big portrait, small action shot, name at the foot
+    const main = cutUrl(card), alt = altCut(card, main);
+    return (
+      <Tag className={`card ${size} t-${card.tier} full ep ${className}`} onClick={onClick} onPointerMove={move} onPointerLeave={leave} style={kit}
+        aria-label={label ?? `${card.name}, ${card.overall} ${card.positions[0]}, ${TIER_INFO[card.tier].label}`} type={onClick ? "button" : undefined}>
+        {badge && <span className="badge">{badge}</span>}
+        <div className="cf" ref={ref}>
+          <div className="bg" /><i className="ep-rip" aria-hidden="true" />
+          <div className="ep-art"><Portrait card={card} /></div>
+          {alt && <img className="ep-act" src={alt} alt="" loading="lazy" decoding="async" draggable={false} />}
+          <div className="ep-side"><b className="ovr">{card.overall}</b><small>{card.positions[0]}</small><Flag nation={card.nation} className="flag" />{card.club !== "Icons" && <Crest club={card.club} className="crest" />}</div>
+          <span className="ep-tier">{TIER_INFO[card.tier].label}</span>
+          <div className="ep-name">{card.name.length > 17 ? card.short : card.name}</div>
+          <div className="ep-foot"><span className="ep-stars">{STARS(card.overall)}</span><i className="ep-mark">TW</i></div>
+          <i className="shine" />
+        </div>
+      </Tag>
+    );
+  }
   return (
     <Tag className={`card ${size} t-${card.tier} ${full ? "full" : "std"}${star ? " star" : ""} ${EDITION[card.tier] ? "ce" : ""} ${className}`} onClick={onClick} onPointerMove={move} onPointerLeave={leave} style={kit}
       aria-label={label ?? `${card.name}, ${card.overall} ${card.positions[0]}, ${TIER_INFO[card.tier].label}`} type={onClick ? "button" : undefined}>
