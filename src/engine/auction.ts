@@ -109,7 +109,7 @@ export function squadOf(b: Bidder, formation: string) {
 }
 
 const poisson = (l: number, rand: () => number) => { let k = 0, p = Math.exp(-l), c = p; const u = rand(); while (u > c && k < 9) { k++; p *= l / k; c += p; } return k; };
-const ATTACK: Record<string, number> = { ST: 5, LW: 4, RW: 4, CAM: 3, LM: 2, RM: 2, CM: 2, CDM: 1, LB: 0.6, RB: 0.6, CB: 0.4 };
+export const ATTACK: Record<string, number> = { ST: 5, LW: 4, RW: 4, CAM: 3, LM: 2, RM: 2, CM: 2, CDM: 1, LB: 0.6, RB: 0.6, CB: 0.4 };
 /** Auction over: simulate the match. Each 1 point of strength shifts expected goals by about 9%. */
 export function simulate(bs: [Bidder, Bidder], formation: string, rand: () => number): MatchResult {
   const sq = bs.map((b) => squadOf(b, formation)), strength = [sq[0].strength, sq[1].strength] as [number, number];

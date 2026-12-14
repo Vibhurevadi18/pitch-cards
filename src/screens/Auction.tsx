@@ -13,6 +13,7 @@ import { CardView, Crest, Flag } from "../ui/CardView";
 import { Confetti, glowOf } from "../ui/PackOpening";
 import { Coin, openDetail, sfx, toast } from "../ui/kit";
 import { useDriver } from "../ui/useDriver";
+import { FullTime, Highlights } from "../ui/Highlights";
 import { useRoom } from "../net/room";
 import { useGame } from "../store";
 
@@ -529,7 +530,14 @@ function MiniXI({ st, side }: { st: AState; side: 0 | 1 }) {
     </section>
   );
 }
-function Result({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)[]; send: (a: AAction) => void; onLeave: () => void; local: boolean }) {
+function Result(props: { st: AState; me: (0 | 1)[]; send: (a: AAction) => void; onLeave: () => void; local: boolean }) {
+  const { st, me } = props;
+  // highlights first (each device watches or skips on its own); the result is already decided
+  const [watching, setWatching] = useState(true);
+  if (watching) return <Highlights bs={st.bidders} formation={st.setup.formation} result={st.result!} me={me} onDone={() => setWatching(false)} />;
+  return <FinalResult {...props} />;
+}
+function FinalResult({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)[]; send: (a: AAction) => void; onLeave: () => void; local: boolean }) {
   const r = st.result!, w = r.winner, l = (1 - w) as 0 | 1, n = st.bidders;
   const profile = useGame((g) => g.profile);
   const clubOf = (s: 0 | 1) => (profile?.club && n[s].name === profile.name ? profile.club : `${n[s].name}'s XI`);
@@ -563,6 +571,7 @@ function Result({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)[]; s
           <button className="btn big" onClick={onLeave}>Leave</button></div>
         <ShareResult st={st} me={me} headline={headline} />
       </section>
+      <FullTime bs={st.bidders} formation={st.setup.formation} result={r} />
       <div className="grid2">{([0, 1] as const).map((s) => <MiniXI key={s} st={st} side={s} />)}</div>
     </div>
   );
