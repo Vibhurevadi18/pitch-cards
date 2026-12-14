@@ -24,6 +24,8 @@ export default function Quiz() {
   const [p, setP] = useState(() => pick(done));
   const [wrong, setWrong] = useState<string[]>([]), [guess, setGuess] = useState(""), [over, setOver] = useState<"won" | "lost" | null>(null);
   const [active, setActive] = useState(-1), [closed, setClosed] = useState(false);
+  // not on arrival: a focused input swallows the Q/E tab shortcuts, trapping keyboard users on this tab
+  const [round, setRound] = useState(0);
   const paid = useMemo(() => done.includes(p.name), [done, p]);
   const left = QUIZ_PAY.length - wrong.length;
   const list = useMemo(() => suggest(guess, NAMES), [guess]);
@@ -50,7 +52,7 @@ export default function Quiz() {
     else if (e.key === "Enter" && active >= 0) { e.preventDefault(); choose(list[active]); }
     else if (e.key === "Escape") setClosed(true);
   };
-  const next = () => { setP(pick(useGame.getState().quizDone, p.name)); setWrong([]); setOver(null); setGuess(""); setHint({ initials: false, clubs: false, letters: [] }); };
+  const next = () => { setRound((r) => r + 1); setP(pick(useGame.getState().quizDone, p.name)); setWrong([]); setOver(null); setGuess(""); setHint({ initials: false, clubs: false, letters: [] }); };
   const initials = hint.initials, showNames = hint.clubs || !!over;
   const hidden = hiddenLetters(p.name, initials, hint.letters);
   const buy = (k: keyof typeof HINT_COST) => {
@@ -112,7 +114,7 @@ export default function Quiz() {
         <form className="qform" onSubmit={(e) => { e.preventDefault(); check(guess); }}>
           <div className="qcombo">
             <input value={guess} onChange={(e) => { setGuess(e.target.value); setActive(-1); setClosed(false); }} onKeyDown={onKey} onBlur={() => setClosed(true)} onFocus={() => setClosed(false)}
-              placeholder="Type a name or surname" aria-label="Your guess" autoComplete="off" autoFocus
+              placeholder="Type a name or surname" aria-label="Your guess" autoComplete="off" autoFocus={round > 0}
               role="combobox" aria-expanded={open} aria-controls={lid} aria-autocomplete="list" aria-activedescendant={open && active >= 0 ? `${lid}-${active}` : undefined} />
             {open && (
               <ul className="qlist" id={lid} role="listbox">

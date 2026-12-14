@@ -879,8 +879,9 @@ img.crestimg { object-fit: contain; display: block; aspect-ratio: 1 }
 /* ═══ collector cards (Pokémon-style finish): silver border, framed art window, holo, full-art specials ═══ */
 @property --mx { syntax: "<percentage>"; inherits: true; initial-value: 30% }
 @property --my { syntax: "<percentage>"; inherits: true; initial-value: 20% }
-.card { aspect-ratio: .716; filter: drop-shadow(0 8px 16px rgba(0,0,0,.45)) }
-.cf { position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--w) * .055); transform-style: preserve-3d; transition: transform .15s ease-out;
+.card { aspect-ratio: .716 }
+/* box-shadow on the rounded face, not filter: drop-shadow on the card: same look, far cheaper to repaint while scrolling */
+.cf { position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--w) * .055); transform-style: preserve-3d; transition: transform .15s ease-out; box-shadow: 0 8px 16px rgba(0,0,0,.45);
   background: linear-gradient(135deg, #c9cfd8, #ffffff 28%, #a7b0bb 55%, #f1f4f8 78%, #b8c0ca); --ink: #1d1a14; --b: calc(var(--w) * .034) }
 .cf .bg { position: absolute; inset: var(--b); border-radius: calc(var(--w) * .03); background: var(--bgc); overflow: hidden }
 .cf .bg::before { content: ""; position: absolute; inset: 0; background: var(--pat, none); opacity: .55 }
@@ -1404,3 +1405,7 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 /* Dark crests (Juventus, Newcastle…) vanish on the dark UI: on dark screens every crest sits on a light round badge plate */
 .pathcrest.crestimg, .tile .qc.crestimg { box-sizing: border-box; aspect-ratio: 1; border-radius: 50%; padding: 6px; object-fit: contain;
   background: radial-gradient(circle at 35% 30%, #ffffff, #dfe4ec 70%, #b9c2cf); box-shadow: 0 0 0 2px rgba(255,255,255,.15), 0 4px 14px rgba(0,0,0,.5); filter: none }
+
+/* Collection grid: dozens of cards are on screen at once, and their looping drift/foil/aura animations
+   repaint every frame (18 fps idle with 48 cards). They play on the card you hover or focus instead. */
+.vlist .card:not(:hover, :focus-visible) *, .vlist .card:not(:hover, :focus-visible) *::before, .vlist .card:not(:hover, :focus-visible) *::after { animation-play-state: paused !important }

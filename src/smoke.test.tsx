@@ -74,3 +74,14 @@ describe("auction and objectives screens", () => {
     for (const t of ["Auction", "Who&#x27;s this?", "Packs", "Objectives", "Collection"]) expect(html).toContain(t);
   });
 });
+
+describe("drawn player bust", () => {
+  it("every card gets a shirt number 1-23 (hashes above 2^31 used to give negative numbers)", async () => {
+    const { Face } = await import("./ui/CardView");
+    const { CATALOG } = await import("./engine/catalog");
+    for (const c of CATALOG.all) {
+      const n = Number(renderToString(<Face card={c} />).match(/<text[^>]*>(-?\d+)<\/text>/)![1]);
+      expect(n, c.name).toBeGreaterThanOrEqual(1); expect(n, c.name).toBeLessThanOrEqual(23);
+    }
+  });
+});
