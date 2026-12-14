@@ -24,7 +24,7 @@ Nico González|Manchester City|Spain|CDM|DMp|81|24|R|3|3|Intercept,Long Ball Pas
 John Stones|Manchester City|England|CB/CDM|CBb|83|31|R|3|3|Long Ball Pass,Anticipate
 Abdukodir Khusanov|Manchester City|Uzbekistan|CB|CBs|76|21|R|3|2|Quick Step,Bruiser
 Matheus Nunes|Manchester City|Portugal|RB/CM|CMb|81|27|R|3|4|Relentless,Rapid
-Bukayo Saka|Arsenal|England|RW|Wi|90|24|L|4|4|Finesse Shot+,Whipped Pass,Trickster
+Bukayo Saka|Arsenal|England|RW|Wi|89|24|L|4|4|Finesse Shot+,Whipped Pass,Trickster
 Martin Ødegaard|Arsenal|Norway|CAM|AM|87|27|L|4|4|Incisive Pass+,Technical,Press Proven
 Declan Rice|Arsenal|England|CM/CDM|CMb|89|27|R|3|3|Relentless+,Dead Ball,Intercept
 William Saliba|Arsenal|France|CB|CBb|87|24|R|3|2|Anticipate+,Jockey,Block
