@@ -7,7 +7,8 @@ import React from "react";
 vi.mock("motion/react", () => {
   const strip = ({ initial: _i, animate: _a, exit: _e, transition: _t, ...rest }: Record<string, unknown>) => rest;
   const motion = new Proxy({}, { get: (_, tag: string) => (p: Record<string, unknown>) => React.createElement(tag, strip(p)) });
-  return { motion, AnimatePresence: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children) };
+  const Pass = ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children);
+  return { motion, AnimatePresence: Pass, MotionConfig: Pass };
 });
 import { renderToString } from "react-dom/server";
 import Packs from "./screens/Packs";
@@ -16,6 +17,7 @@ import Auction from "./screens/Auction";
 import Quiz from "./screens/Quiz";
 import Home from "./screens/Home";
 import Objectives from "./screens/Objectives";
+import XI from "./screens/XI";
 import { useGame } from "./store";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -71,7 +73,39 @@ describe("auction and objectives screens", () => {
   });
   it("the home menu shows every section", () => {
     const html = renderToString(<Home go={() => {}} />);
-    for (const t of ["Auction", "Who&#x27;s this?", "Packs", "Objectives", "Collection"]) expect(html).toContain(t);
+    for (const t of ["Auction", "Who&#x27;s this?", "Packs", "Objectives", "Collection", "My XI vs Your XI"]) expect(html).toContain(t);
+  });
+});
+
+describe("my XI vs your XI", () => {
+  it("with fewer than 11 players it explains and points to packs", () => {
+    useGame.setState({ club: [] });
+    const html = renderToString(<XI goPacks={() => {}} />);
+    expect(html).toContain("You need 11 players"); expect(html).toContain("Open packs");
+  });
+  it("auto-picks a remembered XI, plays the AI: face-off, then the broadcast, then the result pays once", async () => {
+    const { CATALOG } = await import("./engine/catalog");
+    vi.useFakeTimers();
+    useGame.setState({ club: CATALOG.all.slice(0, 120).map((c) => ({ uid: c.id, cardId: c.id })), xi: {}, coins: 0, xiPending: null, xiLast: "", xiStreak: 0 });
+    const h = document.createElement("div"); document.body.append(h); const rt = createRoot(h);
+    const btn = (t: string) => [...h.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes(t))!;
+    act(() => rt.render(<XI goPacks={() => {}} />));
+    expect(Object.keys(useGame.getState().xi)).toHaveLength(11);   // first visit: best XI auto-picked and remembered
+    expect(h.textContent).toContain("Players 11/11");
+    expect(btn("Play vs AI").disabled).toBe(false);
+    act(() => btn("Play vs AI").click());
+    expect(h.textContent).toContain("Line-up face-off");
+    for (let i = 0; i < 11; i++) act(() => { vi.advanceTimersByTime(900); });   // one duel flips at a time
+    expect(h.querySelectorAll(".xi-duels li.on")).toHaveLength(11);
+    act(() => btn("Kick off").click());
+    expect(useGame.getState().xiPending).not.toBeNull(); expect(useGame.getState().coins).toBe(0);   // known, not paid yet
+    act(() => btn("Skip to result").click());
+    const won = h.textContent!.includes("You win!");
+    expect(won || h.textContent!.includes("Defeat")).toBe(true);
+    expect(useGame.getState().coins).toBe(won ? 10000 : 0); expect(useGame.getState().xiStreak).toBe(won ? 1 : 0);
+    act(() => btn("Rematch").click());
+    expect(h.textContent).toContain("Line-up face-off");
+    act(() => rt.unmount()); h.remove(); vi.useRealTimers();
   });
 });
 

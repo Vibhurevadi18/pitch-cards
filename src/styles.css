@@ -1529,3 +1529,89 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 @keyframes lm-drain { from { width: 100% } to { width: 0 } }
 /* Epic cards with no real match photo: leave the art area clean, no cartoon face */
 .card.ep .ep-art svg.face { display: none }
+
+/* ═══ My XI vs Your XI ═══ */
+.xi-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr); gap: 16px; align-items: start; max-width: 1200px; margin: 0 auto }
+.xi-pitch { max-height: 78vh; margin: 0 auto }
+.xi-pitch .pslot .card { --w: clamp(56px, 7vw, 92px) }
+.xi-pitch .slotbtn { cursor: pointer } .xi-pitch .slotbtn:hover:not(:disabled) { border-color: var(--lime); color: var(--lime) }
+.xi-side { display: grid; gap: 12px; align-content: start; position: sticky; top: 84px }
+.xi-side h2 { font-size: clamp(28px, 3vw, 40px) }
+.xi-side .roomcode { font-size: 64px; justify-self: center }
+.xi-side > .btn.big { width: 100%; justify-content: space-between }
+.xi-win { display: inline-flex; align-items: center; gap: 5px; font: 700 15px/1 var(--fd); letter-spacing: .04em; opacity: .85 } .xi-win svg { width: 15px; height: 15px }
+.xi-join .codein { width: 110px; font-size: 22px; padding: 8px 10px }
+.xi-stats .pill b { font-size: 20px }
+.xi-streak { margin: 0; font: 700 18px/1.2 var(--fd); letter-spacing: .03em; text-transform: uppercase }
+.xi-streak.hot { color: var(--gold); text-shadow: 0 0 18px rgba(255,207,74,.45) }
+.xi-ready { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
+.xi-ready li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid var(--line) }
+.xi-ready li span { color: var(--dim); font-weight: 600 } .xi-ready li.ok { border-color: var(--lime) } .xi-ready li.ok span { color: var(--lime) }
+.xi-empty { max-width: 620px }
+
+/* slot chooser */
+.xi-chooser { max-width: 900px !important; width: 100%; justify-items: stretch; text-align: left }
+.xi-search { width: 100%; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); border-radius: 10px; padding: 11px 14px; font: inherit }
+.xi-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 14px 10px; justify-items: center }
+.xi-opt { display: grid; gap: 5px; justify-items: center }
+.xi-opt.off .card { filter: saturate(.55) brightness(.85) }
+.xi-fit { font: 800 14px/1 var(--fd); padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,.08) }
+.xi-fit.natural { color: var(--lime) } .xi-fit.close { color: var(--gold) } .xi-fit.off { color: var(--coral) }
+
+/* line-up face-off */
+.xi-faceoff { display: grid; gap: 16px; justify-items: center; text-align: center; max-width: 900px; margin: 0 auto; width: 100% }
+.xi-fohead { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; width: 100% }
+.xi-fohead b { font: 800 clamp(22px, 3vw, 34px)/1 var(--fd); text-transform: uppercase; color: var(--pc) } .xi-fohead .p0 { text-align: right } .xi-fohead .p1 { text-align: left }
+.xi-fohead .num { font: 800 clamp(48px, 7vw, 80px)/1 var(--fd) }
+.xi-spot { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 4vw, 40px); min-height: 270px; perspective: 900px }
+.xi-duelcard { display: grid; gap: 8px; justify-items: center; transition: filter .3s, transform .3s }
+.xi-duelcard.p0 { order: 0 } .xi-duelcard.p1 { order: 2 }
+.xi-duelcard > b { font: 800 30px/1 var(--fd); color: var(--pc) }
+.xi-duelcard.won { transform: scale(1.07); filter: drop-shadow(0 0 22px color-mix(in oklab, var(--pc) 70%, transparent)) }
+.xi-duelcard.lost { filter: grayscale(.7) brightness(.6) }
+.xi-dpos { display: grid; gap: 6px; font: 800 44px/1 var(--fd); color: var(--lime) } .xi-dpos small { font: 600 13px/1.2 var(--ff); color: var(--dim); max-width: 120px }
+.xi-back { width: 150px; aspect-ratio: .716; display: grid; place-items: center; border-radius: 10px; font: 800 34px/1 var(--fd); color: rgba(255,255,255,.4); letter-spacing: .1em;
+  background: repeating-linear-gradient(135deg, #16223b 0 10px, #101a2e 10px 20px); border: 2px solid var(--line2) }
+.xi-duels { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px }
+.xi-duels li { display: grid; grid-template-columns: 26px auto 26px; gap: 6px; align-items: center; padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,.04); color: var(--dim); font: 700 15px/1 var(--fd) }
+.xi-duels li em { font-style: normal; font-size: 12px; letter-spacing: .08em }
+.xi-duels li.on { color: var(--text) }
+.xi-duels li.w0 { box-shadow: inset 3px 0 0 var(--sky) } .xi-duels li.w0 .num:first-child { color: var(--sky) }
+.xi-duels li.w1 { box-shadow: inset -3px 0 0 var(--coral) } .xi-duels li.w1 .num:last-child { color: var(--coral) }
+.xi-verdict { margin: 0; font: 700 20px/1.3 var(--fd); text-transform: uppercase; letter-spacing: .03em }
+
+/* full time: the big moment */
+.xi-end { display: grid; gap: 16px; max-width: 1000px; margin: 0 auto }
+.xi-final { position: relative; overflow: hidden; display: grid; gap: 10px; justify-items: center; text-align: center; padding: clamp(28px, 6vw, 56px) 20px; border-radius: var(--r) }
+.xi-final h1 { font: 800 clamp(64px, 13vw, 150px)/.9 var(--fd); text-transform: uppercase; font-style: italic; letter-spacing: -.01em }
+.xi-final.win { background: radial-gradient(70% 90% at 50% 0%, rgba(255,207,74,.35), transparent 70%), linear-gradient(180deg, #2a2208, var(--bg2)); box-shadow: 0 0 0 2px var(--gold), 0 0 80px rgba(255,207,74,.3) }
+.xi-final.win h1 { color: var(--gold); text-shadow: 0 0 40px rgba(255,207,74,.6) }
+.xi-final.lose { background: radial-gradient(70% 90% at 50% 0%, rgba(255,95,109,.22), transparent 70%), linear-gradient(180deg, #24090d, var(--bg2)); box-shadow: 0 0 0 2px rgba(255,95,109,.5); animation: xi-shake .5s .15s }
+.xi-final.lose h1 { color: var(--coral) }
+.xi-prize { display: inline-flex; align-items: center; gap: 10px; font: 800 clamp(30px, 5vw, 52px)/1 var(--fd) } .xi-prize svg { width: 1em; height: 1em }
+.xi-final.lose .xi-prize { font-size: 22px; color: var(--dim) }
+@keyframes xi-shake { 20%, 60% { transform: translateX(-10px) } 40%, 80% { transform: translateX(10px) } }
+.xi-result { display: grid; gap: 10px; justify-items: center; text-align: center }
+.xi-score { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 3vw, 32px); font: 800 clamp(20px, 3vw, 30px) var(--fd); text-transform: uppercase; flex-wrap: wrap }
+.xi-score b { font-size: clamp(56px, 9vw, 96px); line-height: 1 } .xi-score .p0, .xi-score .p1 { color: var(--pc) }
+.xi-pens { margin: 0; font-size: 17px }
+
+/* Home tile: full-width row under the others */
+@media (min-width: 901px) { .menu { grid-auto-rows: minmax(190px, 24vh) } }
+.xi-tile { --tc: #ffcf4a; grid-column: 1 / -1; align-items: center }
+.xi-tile .tcopy { max-width: 60% }
+.xi-tvs { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); z-index: 1; display: flex; align-items: center; gap: 14px }
+.xi-tvs .card { rotate: -6deg } .xi-tvs .xi-back { width: 104px; font-size: 40px; rotate: 6deg; color: var(--gold) }
+.xi-tvs i { font: 800 italic 44px/1 var(--fd); color: var(--gold); text-shadow: 0 0 24px rgba(255,207,74,.6) }
+.xi-tile:hover .xi-tvs .card { rotate: 0deg } .xi-tile:hover .xi-tvs .xi-back { rotate: 0deg }
+.xi-tvs .card, .xi-tvs .xi-back { transition: rotate .3s }
+
+@media (max-width: 900px) {
+  .xi-wrap { grid-template-columns: 1fr } .xi-side { position: static }
+  .xi-tvs { right: 14px; gap: 8px } .xi-tvs .card { --w: 76px } .xi-tvs .xi-back { width: 76px; font-size: 28px } .xi-tvs i { font-size: 28px }
+}
+@media (max-width: 560px) {
+  .xi-spot .card { --w: 118px } .xi-back { width: 118px } .xi-dpos { font-size: 32px }
+  .xi-tile .tcopy { max-width: 55% }
+}
+@media (prefers-reduced-motion: reduce) { .xi-final.lose { animation: none } }

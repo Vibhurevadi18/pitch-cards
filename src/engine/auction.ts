@@ -5,7 +5,7 @@
 import { getCard, type Card } from "./catalog";
 import { POOL, bandOf, type Band } from "./draft";
 import { fit } from "./squad";
-import { FORMATIONS, chemistry, teamRating } from "./squad";
+import { FORMATIONS, chemistry, oopPenalty, teamRating } from "./squad";
 import { hash } from "./rng";
 
 export const MIN_BID = 100;
@@ -103,7 +103,7 @@ export function award(b: Bidder, formation: string, lot: Lot, price: number): Bi
 export function squadOf(b: Bidder, formation: string) {
   const slots = FORMATIONS[formation]; const cards = slots.map((s) => (b.team[s.id] ? card(b.team[s.id]) : undefined));
   const chem = chemistry(slots, cards);
-  const rating = teamRating(cards.filter(Boolean).map((c) => c!.overall));
+  const rating = teamRating(cards.flatMap((c, i) => (c ? [c.overall - oopPenalty(c, slots[i].pos)] : [])));
   // same chemistry weight the old match engine used: full chem is worth 4 rating points
   return { slots, cards, chem, rating, strength: Math.round((rating + (chem.total / 33) * 4) * 10) / 10 };
 }

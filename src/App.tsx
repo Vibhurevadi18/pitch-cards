@@ -10,20 +10,23 @@ const Club = lazy(() => import("./screens/Club"));
 const Packs = lazy(() => import("./screens/Packs"));
 const Objectives = lazy(() => import("./screens/Objectives"));
 const Quiz = lazy(() => import("./screens/Quiz"));
+const XI = lazy(() => import("./screens/XI"));
 import Home from "./screens/Home";
 
 /** 42,000 stays as is; 7,733,286 becomes 7.73M so the header never overflows. */
 const compact = (n: number) => (n < 1e6 ? n.toLocaleString() : `${(n / 1e6).toFixed(n < 1e7 ? 2 : 1)}M`);
 
-export type TabId = "home" | "auction" | "quiz" | "packs" | "goals" | "club";
-const TABS: { id: TabId; label: string }[] = [{ id: "home", label: "Home" }, { id: "auction", label: "Auction" }, { id: "quiz", label: "Quiz" }, { id: "packs", label: "Packs" }, { id: "goals", label: "Objectives" }, { id: "club", label: "Collection" }];
+export type TabId = "home" | "auction" | "xi" | "quiz" | "packs" | "goals" | "club";
+const TABS: { id: TabId; label: string }[] = [{ id: "home", label: "Home" }, { id: "auction", label: "Auction" }, { id: "xi", label: "My XI" }, { id: "quiz", label: "Quiz" }, { id: "packs", label: "Packs" }, { id: "goals", label: "Objectives" }, { id: "club", label: "Collection" }];
 
 export function App() {
-  const [tab, setTab] = useState<TabId>(() => (location.hash.startsWith("#join=") ? "auction" : "home"));
+  const [tab, setTab] = useState<TabId>(() => (location.hash.startsWith("#join=") ? "auction" : location.hash.startsWith("#xi=") ? "xi" : "home"));
   const coins = useGame((s) => s.coins), sound = useGame((s) => s.sound), set = useGame((s) => s.set);
   const newCount = useGame((s) => s.club.filter((o) => o.isNew).length), free = useGame((s) => s.freePacks.length);
   const xp = useGame((s) => s.xp); const lv = levelOf(xp);
   const claimable = useGame((s) => s.objectives.filter((o) => { const d = OBJECTIVES[o.t % OBJECTIVES.length]; return s.counts[d.key] - o.base >= d.n; }).length);
+  // a My XI match left mid-broadcast (another tab picked) pays out now, not whenever you come back
+  useEffect(() => { if (tab !== "xi") useGame.getState().xiSettle(); }, [tab]);
   const go = (t: TabId) => { setTab(t); sfx("tap"); window.scrollTo({ top: 0 }); };
   // Q / E switch tabs like a controller's shoulder buttons (not while typing)
   useEffect(() => {
@@ -63,6 +66,7 @@ export function App() {
           {tab === "goals" && <Objectives goPacks={() => go("packs")} />}
           {tab === "packs" && <Packs />}
           {tab === "quiz" && <Quiz />}
+          {tab === "xi" && <XI goPacks={() => go("packs")} />}
         </Suspense>
       </main>
       <DetailModal />

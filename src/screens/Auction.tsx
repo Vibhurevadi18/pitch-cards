@@ -219,7 +219,7 @@ function GuestGame({ code, name, onLeave }: { code: string; name: string; onLeav
 
 const SITE = "https://transferwindowfc.vercel.app";
 /** Share text, through the phone's share sheet when there is one, else WhatsApp or the clipboard. */
-function shareOut(text: string, url: string, setDone: (s: string) => void) {
+export function shareOut(text: string, url: string, setDone: (s: string) => void) {
   if (navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }
   navigator.clipboard?.writeText(`${text} ${url}`).then(() => setDone("Copied! Paste it anywhere."), () => setDone(url));
 }
@@ -242,8 +242,8 @@ function ShareResult({ st, me, headline }: { st: AState; me: (0 | 1)[]; headline
     {done && <span className="muted small">{done}</span>}</div>;
 }
 
-const NetBadge = ({ via }: { via: string }) => via ? <span className={`netbadge ${via}`} title={via === "direct" ? "Connected straight to your friend" : "Connected through the relay server"}>{via === "direct" ? "⚡ Direct" : "🌐 Relay"}</span> : null;
-const Banner = ({ text }: { text: string }) => <div className="banner">{text}</div>;
+export const NetBadge = ({ via }: { via: string }) => via ? <span className={`netbadge ${via}`} title={via === "direct" ? "Connected straight to your friend" : "Connected through the relay server"}>{via === "direct" ? "⚡ Direct" : "🌐 Relay"}</span> : null;
+export const Banner = ({ text }: { text: string }) => <div className="banner">{text}</div>;
 
 /* ── the game, whoever runs it ── */
 function AuctionView({ st, me, send, onLeave, local = false }: { st: AState; me: (0 | 1)[]; send: (a: AAction) => void; onLeave: () => void; local?: boolean }) {
