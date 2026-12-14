@@ -134,7 +134,7 @@ Vinícius Júnior|Real Madrid|Brazil|LW|Wp|87|25|R|4|5|Rapid+,Trickster+,Finesse
 Jude Bellingham|Real Madrid|England|CAM/CM|CMb|97|22|R|4|4|Relentless+,Technical,Power Shot
 Federico Valverde|Real Madrid|Uruguay|CM/RB|CMb|89|27|R|4|3|Relentless+,Power Shot+,Long Ball Pass
 Aurélien Tchouaméni|Real Madrid|France|CDM|DMd|86|26|R|3|3|Intercept,Long Ball Pass,Aerial
-Eduardo Camavinga|Real Madrid|France|CM/LB|CMb|80|23|L|3|4|Press Proven,Relentless
+Eduardo Camavinga|Real Madrid|France|CM/LB|CMb|84|23|L|3|4|Press Proven,Relentless
 Rodrygo|Real Madrid|Brazil|RW/LW|Wi|82|25|R|4|4|Finesse Shot+,Technical,Quick Step
 Arda Güler|Real Madrid|Turkey|CAM|AM|86|21|L|3|4|Dead Ball+,Incisive Pass+,Finesse Shot
 Yan Diomande|Real Madrid|Ivory Coast|LW/RW|Wi|82|19|R|4|5|Rapid+,Trickster+,Finesse Shot
