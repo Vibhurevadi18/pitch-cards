@@ -1527,3 +1527,5 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .lm-introbar i, .lm-penclock { display: block; height: 100%; background: var(--lime); animation: lm-drain linear forwards }
 .lm-penclock { background: var(--gold) }
 @keyframes lm-drain { from { width: 100% } to { width: 0 } }
+/* Epic cards with no real match photo: leave the art area clean, no cartoon face */
+.card.ep .ep-art svg.face { display: none }
