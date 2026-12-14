@@ -37,7 +37,7 @@ export default function Home({ go }: { go: (t: TabId) => void }) {
 
       <button className="tile t-packs" onClick={() => open("packs")} onMouseEnter={hover} style={{ "--i": 2 } as React.CSSProperties}>
         <span className="pk" aria-hidden="true"><span>Icon</span></span>
-        <img className="art a3" src="/cutouts/erling-haaland.webp" alt="" />
+        <img className="art a3" src="/cutouts/c-jude-bellingham.webp" alt="" />
         <span className="tcopy"><small>Store</small><b>Packs</b><em>{free ? `${free} free pack${free > 1 ? "s" : ""} waiting` : "Walkouts, Icons and GOATs"}</em></span>
         {free > 0 && <span className="tbadge">{free}</span>}
       </button>
