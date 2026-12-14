@@ -1324,7 +1324,8 @@ input, select { border-radius: 4px !important; font-family: var(--ff) }
 .t-quiz .crests i { font: 800 90px/.8 var(--fd); font-style: normal; color: #4fa3ff; margin-left: 6px; text-shadow: 0 0 30px rgba(79,163,255,.7) }
 .t-quiz:hover .qc:nth-child(1) { transform: translateX(-8px) } .t-quiz:hover .qc:nth-child(3) { transform: translateX(8px) }
 .t-packs { --tc: #f2c94c }
-.t-packs .a3 { right: -6%; height: 104% }
+/* whole celebration inside the tile: arms reach the edges, nothing cropped */
+.t-packs .a3 { right: 2%; bottom: 0; height: 90%; max-width: 62%; object-position: bottom right }
 .t-packs .pk { position: absolute; right: 34%; top: 14%; z-index: 0; width: 82px; aspect-ratio: .66; rotate: -10deg; border-radius: 8px; display: grid; place-items: center;
   background: linear-gradient(160deg, #fff2c2, #e8b93c 45%, #a67812); box-shadow: 0 0 40px rgba(242,201,76,.5); font: 800 18px/1 var(--fd); text-transform: uppercase; color: #3a2800 }
 .t-goals { --tc: #ff5fd2 }
