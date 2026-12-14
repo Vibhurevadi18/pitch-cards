@@ -1443,3 +1443,87 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 /* Collection grid: dozens of cards are on screen at once, and their looping drift/foil/aura animations
    repaint every frame (18 fps idle with 48 cards). They play on the card you hover or focus instead. */
 .vlist .card:not(:hover, :focus-visible) *, .vlist .card:not(:hover, :focus-visible) *::before, .vlist .card:not(:hover, :focus-visible) *::after { animation-play-state: paused !important }
+/* ── live match broadcast (lm-) ── */
+.lm { max-width: 1000px; margin: 0 auto; width: 100% }
+.lm-bug { justify-self: center; width: min(560px, 100%) }
+.lm-bug .sb-team { font-size: clamp(18px, 4vw, 26px) }
+.lm-bug .sb-score { font-size: clamp(26px, 6vw, 38px) }
+.lm-bug .sb-bar i { background: linear-gradient(90deg, var(--lime), #2bd99a) }
+.lm-tick { animation: lm-blink 1s steps(2) infinite }
+@keyframes lm-blink { 50% { background: #d9ff8f } }
+.lm-mom { display: grid; grid-template-columns: 1fr minmax(120px, 2fr) 1fr; gap: 8px; align-items: center; font: 700 12px/1.1 var(--fd); letter-spacing: .06em; text-transform: uppercase }
+.lm-mom .p0 { color: var(--sky) } .lm-mom .p1 { color: var(--coral); text-align: right }
+.lm-mombar { height: 8px; border-radius: 4px; background: var(--coral); overflow: hidden; position: relative }
+.lm-mombar::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--bg) }
+.lm-mombar i { display: block; height: 100%; background: var(--sky); transition: width .8s ease }
+.lm-ctl .btn[aria-pressed="true"] { border-color: var(--lime); color: var(--lime) }
+.fe.info { border-left-color: transparent; background: transparent; color: var(--dim) }
+.fe.booking { background: rgba(255,207,74,.08) }
+.lm-yc { display: inline-block; width: 9px; height: 13px; border-radius: 2px; background: var(--gold); vertical-align: -2px }
+
+/* line-ups */
+.lm-intro { display: grid; gap: 14px; justify-items: center; text-align: center; background: radial-gradient(700px 280px at 50% 0%, rgba(182,242,74,.12), transparent 70%), linear-gradient(180deg, var(--panel), var(--bg2)) }
+.lm-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; width: 100% }
+.lm-vs b { font: 800 clamp(22px, 4.5vw, 40px)/1 var(--fd); font-style: italic; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.lm-vs b.p0 { color: var(--sky); text-align: right } .lm-vs b.p1 { color: var(--coral); text-align: left }
+.lm-vs span { font: 800 20px/1 var(--fd) } .lm-vs small { font-size: 11px; color: var(--dim) }
+.lm-pitch { position: relative; width: 100%; aspect-ratio: 1.7; border-radius: 12px; overflow: hidden; background: repeating-linear-gradient(90deg, #13552f 0 6.25%, #156035 6.25% 12.5%); box-shadow: inset 0 0 0 2px rgba(255,255,255,.14), 0 20px 50px rgba(0,0,0,.45) }
+.lm-pitch::before { content: ""; position: absolute; left: 50%; top: 3%; bottom: 3%; border-left: 2px solid rgba(255,255,255,.2) }
+.lm-pitch::after { content: ""; position: absolute; inset: 3% 2%; border: 2px solid rgba(255,255,255,.2); border-radius: 4px; pointer-events: none }
+.lm-circle { position: absolute; left: 50%; top: 50%; height: 26%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.2); border-radius: 50% }
+.lm-tok { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px; z-index: 1 }
+.lm-tok b { width: clamp(26px, 4vw, 38px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font: 800 clamp(12px, 1.8vw, 17px)/1 var(--fd); background: var(--pc); color: #04101c; box-shadow: 0 0 0 2px rgba(0,0,0,.45), 0 0 16px color-mix(in oklab, var(--pc) 60%, transparent) }
+.lm-tok.p1 b { color: #fff }
+.lm-tok span { font: 700 11px/1 var(--fd); text-transform: uppercase; background: rgba(0,0,0,.6); padding: 2px 5px; border-radius: 4px; white-space: nowrap; max-width: 90px; overflow: hidden; text-overflow: ellipsis }
+.lm-face { display: flex; align-items: center; justify-content: center; gap: clamp(10px, 4vw, 40px) }
+.lm-face > div { display: grid; gap: 6px; justify-items: center }
+.lm-face .card { --w: clamp(112px, 30vw, 170px) }
+.lm-face .p0 .eyebrow { color: var(--sky) } .lm-face .p1 .eyebrow { color: var(--coral) }
+.lm-vsx { font: 800 italic clamp(36px, 7vw, 64px)/1 var(--fd); background: linear-gradient(180deg, #fff, #8fa0c8); -webkit-background-clip: text; background-clip: text; color: transparent }
+@media (max-width: 560px) { .lm-tok span { display: none } .lm-pitch { aspect-ratio: 1.35 } }
+
+/* penalty moment */
+.lm-pen { background: radial-gradient(500px 240px at 50% 0%, rgba(255,207,74,.22), transparent 70%), linear-gradient(180deg, var(--panel), var(--bg2)) }
+.lm-pen .eyebrow { color: var(--gold) }
+.lm-dir { font: 800 40px/1 var(--fd); color: var(--gold); width: 48px; text-align: center }
+
+/* goal takeover */
+.lm-flash { overflow: hidden; text-align: center; padding: 20px }
+.lm-flash h1 { font-style: italic; text-transform: uppercase; letter-spacing: -.01em; position: relative }
+.lm-flash.goal h1 { font-size: clamp(90px, 22vw, 230px); background: linear-gradient(180deg, #fff 20%, var(--pc)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 40px var(--pc)) }
+.lm-flash .card { --w: clamp(150px, 38vw, 230px) }
+.lm-flash > b { position: relative; font-size: clamp(24px, 4vw, 34px) }
+.lm-flashscore { position: relative; font: 800 22px/1 var(--fd); background: #fff; color: #050812; padding: 6px 14px; border-radius: 6px }
+.lm-rays { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; translate: -50% -50%; background: repeating-conic-gradient(from 0deg, color-mix(in oklab, var(--pc) 22%, transparent) 0 6deg, transparent 6deg 18deg); animation: lm-spin 14s linear infinite; pointer-events: none }
+.lm-flash.stop .lm-rays { opacity: .4 }
+.lm-flash.goal { animation: lm-shake .45s ease-out }
+@keyframes lm-spin { to { rotate: 360deg } }
+@keyframes lm-shake { 20% { translate: -8px 4px } 40% { translate: 7px -5px } 60% { translate: -5px 3px } 80% { translate: 3px -2px } }
+
+/* full time */
+.lm-ft { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start }
+.lm-motm { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px; border-radius: 14px; border: 2px solid var(--gold); background: radial-gradient(300px 200px at 50% 0%, rgba(255,207,74,.2), transparent 70%) }
+.lm-motm .eyebrow { color: var(--gold) }
+.lm-motm .lm-rt { font-size: 36px; padding: 4px 12px }
+.lm-ftside { display: grid; gap: 14px }
+.lm-stats { width: 100%; border-collapse: collapse; text-align: center }
+.lm-stats caption { text-align: left; margin-bottom: 6px }
+.lm-stats th, .lm-stats td { padding: 6px 8px; border-bottom: 1px solid var(--line) }
+.lm-stats th { font: 700 13px/1 var(--ff); color: var(--dim) } .lm-stats td { font-size: 22px; font-weight: 800 }
+.lm-stats thead th { font: 800 18px/1 var(--fd) } .lm-stats .p0 { color: var(--sky) } .lm-stats .p1 { color: var(--coral) }
+.lm-rates { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+.lm-rates .who { font: 800 20px/1 var(--fd); text-transform: uppercase; color: var(--pc) }
+.lm-rates ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px }
+.lm-rates li { display: grid; grid-template-columns: 38px 1fr auto; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.04); font-size: 14px }
+.lm-rates li.motm { box-shadow: inset 0 0 0 1px var(--gold) }
+.lm-rates .pos { font: 700 12px/1 var(--fd); color: var(--dim) }
+.lm-rates .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.lm-rt { font: 800 17px/1 var(--fd); padding: 3px 7px; border-radius: 6px; background: rgba(255,255,255,.1) }
+.lm-rt.hi { background: var(--lime); color: #0a1a04 } .lm-rt.ok { background: #2bd99a; color: #04170d } .lm-rt.lo { background: var(--coral); color: #fff }
+@media (max-width: 720px) { .lm-ft { grid-template-columns: 1fr } .lm-rates { grid-template-columns: 1fr } }
+@media (prefers-reduced-motion: reduce) { .lm-rays, .lm-tick, .lm-flash.goal { animation: none } }
+.lm-ctl .btn { font-size: 15px; padding: 8px 14px }
+.lm-introbar, .lm-pen .clock { height: 4px; width: min(320px, 80%); border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden }
+.lm-introbar i, .lm-penclock { display: block; height: 100%; background: var(--lime); animation: lm-drain linear forwards }
+.lm-penclock { background: var(--gold) }
+@keyframes lm-drain { from { width: 100% } to { width: 0 } }
