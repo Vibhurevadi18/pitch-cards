@@ -1414,7 +1414,6 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .card.ep .cf { --ink: #fff; background: linear-gradient(160deg, #f6e3a8, var(--gold) 40%, #8a6a24 75%, #e9cf86) !important }
 .card.ep .cf .bg { inset: calc(var(--w) * .022); border-radius: calc(var(--w) * .02); background: var(--bgc); box-shadow: inset 0 0 calc(var(--w) * .1) rgba(0,0,0,.35); animation: none }
 .card.ep .cf .bg::before { content: none !important; display: none }
-  background: none; mask: none; -webkit-text-stroke: 0; letter-spacing: -.02em; writing-mode: horizontal-tb; rotate: 0deg }
 .card.ep.card .cf .bg::after { content: "" !important; inset: 0; width: auto; display: block; animation: none; -webkit-text-stroke: 0; writing-mode: horizontal-tb; rotate: 0deg;
   background: linear-gradient(180deg, transparent 52%, color-mix(in oklab, var(--k1) 40%, black 50%) 88%) }
 .card.ep .ep-rip { position: absolute; inset: calc(var(--w) * .022); border-radius: calc(var(--w) * .02); pointer-events: none; z-index: 0; overflow: hidden; mix-blend-mode: screen;
