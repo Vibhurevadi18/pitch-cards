@@ -104,8 +104,8 @@ function WhoQuiz() {
               <li key={`${p.name}${i}`} className="qrow" style={{ "--d": i } as React.CSSProperties}>
                 <Crest club={s.club} className="pathcrest" />
                 <span className="bclub">{showNames ? <Flap text={s.club.toUpperCase()} label={s.club} /> : <span className="muted">Hidden</span>}</span>
-                <Flap text={now ? `${s.years.slice(0, 4)}  NOW` : s.years.padEnd(9, " ")} label={now ? `${s.years.slice(0, 4)} to now` : s.years} />
-                <span className={now ? "bstat now" : "bstat"}>{now ? "Current" : i === p.spells.length - 1 ? "Final club" : "Departed"}</span>
+                <Flap text={now ? `${s.years}NOW` : s.years.padEnd(9, " ")} label={now ? `${s.years.slice(0, 4)} to now` : s.years} />
+                <span className={now ? "bstat now" : "bstat"}>{now ? "Current" : i === p.spells.length - 1 ? "Last club" : "Departed"}</span>
               </li>);
           })}
         </ol>

@@ -9,7 +9,7 @@
 export const ROSTER = `
 Erling Haaland|Manchester City|Norway|ST|STp|91|25|L|3|3|Power Shot+,Acrobatic,Bruiser
 Phil Foden|Manchester City|England|CAM/RW|AM|84|25|L|4|4|Finesse Shot,Technical,Tiki Taka
-Rodri|Manchester City|Spain|CDM|DMp|90|29|R|4|3|Tiki Taka+,Intercept,Long Ball Pass,Press Proven
+Rodri|Barcelona|Spain|CDM|DMp|90|29|R|4|3|Tiki Taka+,Intercept,Long Ball Pass,Press Proven
 Rúben Dias|Manchester City|Portugal|CB|CBs|87|28|R|3|2|Block+,Aerial,Anticipate
 Joško Gvardiol|Manchester City|Croatia|CB/LB|CBb|85|24|L|3|3|Anticipate,Long Ball Pass
 Jérémy Doku|Manchester City|Belgium|LW/RW|Wp|84|24|R|3|5|Rapid+,Trickster,Quick Step
