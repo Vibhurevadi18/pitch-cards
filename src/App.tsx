@@ -1,7 +1,7 @@
 import { ProfileButton } from "./ui/Profile";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useGame } from "./store";
-import { Coin, DetailModal, Toasts, sfx } from "./ui/kit";
+import { AskModal, Coin, DetailModal, Toasts, sfx } from "./ui/kit";
 import { Radio } from "./ui/Radio";
 import Auction from "./screens/Auction";
 import { OBJECTIVES, levelOf } from "./engine/progress";
@@ -71,6 +71,7 @@ export function App() {
         <p className="madeby">Developed by <b>Vibhu</b> · <a href="/credits.txt" target="_blank" rel="noreferrer">Photo credits</a></p>
       </main>
       <DetailModal />
+      <AskModal />
       <Toasts />
     </div>
   );

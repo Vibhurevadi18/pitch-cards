@@ -1702,3 +1702,14 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .opening:has(.walkout) .st-sparks { display: none }
 .sd-empty.miss { color: var(--red, #ff5f6d); border-color: currentColor; display: grid; place-content: center; justify-items: center; line-height: 1 } .sd-empty.miss small { font-size: 9px; text-align: center }
 .madeby a { color: inherit }
+
+/* in-game "are you sure?" */
+.ask { margin: auto; padding: 0; border: 0; background: none; color: var(--text); width: min(460px, 100vw - 32px); max-height: 94vh; overflow: visible }
+.ask::backdrop { background: rgba(3,5,12,.8) }
+.askbox { display: grid; gap: 14px; justify-items: center; text-align: center; padding: 26px 22px 22px; background: linear-gradient(180deg, #16202e, #0b1018); border: 1px solid var(--line2); border-top: 3px solid var(--lime); clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)) }
+.ask[open] .askbox { animation: askin .22s cubic-bezier(.2,.9,.3,1.2) }
+@keyframes askin { from { transform: scale(.9); opacity: 0 } }
+.askbox h2 { margin: 0; font-size: clamp(26px, 5vw, 36px) } .askbox p { margin: 0 }
+.askcoins { font: 800 30px/1 var(--fd); color: #ffcf4a } .askcoins svg { width: 24px; height: 24px; vertical-align: -3px }
+.askfan { display: flex; justify-content: center; height: 150px; padding-top: 8px } .askfan > span { margin: 0 -22px; rotate: var(--r); transform-origin: 50% 120% } .askfan .card { --w: 92px }
+@media (max-width: 480px) { .askfan { height: 122px } .askfan > span { margin: 0 -20px } .askfan .card { --w: 72px } }

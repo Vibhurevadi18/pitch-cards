@@ -76,8 +76,7 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
     return `Free ${def.name}`;
   },
   sell: (uids) => {
-    const s = get(); const kill = new Set(uids); let coins = 0;
-    for (const o of s.club) if (kill.has(o.uid)) coins += Math.round((getCard(o.cardId)?.price ?? 0) * 0.35);
+    const s = get(), kill = new Set(uids), coins = sellValue(s.club.filter((o) => kill.has(o.uid)).map((o) => getCard(o.cardId)));
     set({ coins: s.coins + coins, club: s.club.filter((o) => !kill.has(o.uid)) });
     return coins;
   },
@@ -139,6 +138,8 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
 
 export const cardOf = (id: string) => getCard(id) ?? CATALOG.base[0];
 
+/** Coins you get for selling these cards. */
+export const sellValue = (cards: (Card | undefined)[]) => cards.reduce((n, c) => n + Math.round((c?.price ?? 0) * 0.35), 0);
 const PEAK = new Set<string>(["goat", "prime", "icon", "flashback"]);
 /** Spare versions of a player: the best prime-era card and the best current card stay, the rest can be sold. */
 export function extraCopies(club: Owned[], card: (id: string) => Card = cardOf) {
