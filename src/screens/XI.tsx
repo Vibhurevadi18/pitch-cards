@@ -2,6 +2,7 @@
    Online: the host's device keeps the room (names, both XIs, round, seed) and sends it whole, like the auction.
    When both XIs are in, the host rolls a seed; each device then plays the same match from the two XIs and
    that seed (engine/xi.ts playXI), so the score and highlights are identical on both. */
+import { ManagerList, MgrFace } from "../ui/Managers";
 import { hasArt } from "../engine/art";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -11,9 +12,8 @@ import { DUEL_ORDER, PRIZE, XI_FORMATION, XI_SLOTS, aiXI, autoXI, cleanXI, isFul
 import type { Slot } from "../engine/squad";
 import { mulberry32 } from "../engine/rng";
 import { norm } from "../data/careers";
-import { MANAGERS, getManager } from "../data/managers";
-import { CardView, Flag } from "../ui/CardView";
-import { usePhoto } from "../ui/photos";
+import { getManager } from "../data/managers";
+import { CardView } from "../ui/CardView";
 import { Confetti } from "../ui/PackOpening";
 import { FullTime, Highlights } from "../ui/Highlights";
 import { Coin, openDetail, sfx } from "../ui/kit";
@@ -106,14 +106,9 @@ function XIStats({ team }: { team: Team }) {
 
 /* ── manager ── */
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-function MgrFace({ name }: { name: string }) {
-  const url = usePhoto(name);
-  return url ? <img className="mgr-face" src={url} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="mgr-face" aria-hidden="true">{name.split(" ").map((w) => w[0]).join("")}</span>;
-}
 function ManagerBox({ team, locked = false }: { team: Team; locked?: boolean }) {
   const [open, setOpen] = useState(false);
-  const coins = useGame((s) => s.coins), hired = useGame((s) => s.managers), m = getManager(team.mgr);
-  const cards = xiSquad(team).cards;
+  const coins = useGame((s) => s.coins), m = getManager(team.mgr);
   useEffect(() => { if (!open) return; const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false); addEventListener("keydown", esc); return () => removeEventListener("keydown", esc); }, [open]);
   return <>
     <button className="mgr-box" disabled={locked} onClick={() => setOpen(true)}>
@@ -125,18 +120,7 @@ function ManagerBox({ team, locked = false }: { team: Team; locked?: boolean }) 
       <section className="stagebox panel xi-chooser" role="dialog" aria-modal="true" aria-label="Choose your manager" onClick={(e) => e.stopPropagation()}>
         <div className="sidehead"><h2>Choose your manager</h2><button className="btn" autoFocus onClick={() => setOpen(false)}>Close</button></div>
         <p className="muted small">Hire once, keep forever. Players from your manager's country make the team stronger. You have {coins.toLocaleString()} coins.</p>
-        <div className="mgr-list">
-          {MANAGERS.map((x) => {
-            const own = hired.includes(x.id), on = team.mgr === x.id, links = cards.filter((c) => c?.nation === x.nation).length;
-            return <button key={x.id} className={`mgr-card ${on ? "on" : ""}`} disabled={!own && coins < x.price} onClick={() => { if (useGame.getState().hire(x.id)) { sfx(own ? "flip" : "coin"); setOpen(false); } }}>
-              <MgrFace name={x.name} />
-              <b>{x.name}</b><small><Flag nation={x.nation} className="mgr-flag" /> {x.style}</small>
-              <span>Attack <b>+{pct(x.atk)}</b> · Defence <b>+{pct(x.def)}</b></span>
-              <small>{links} {x.nation} player{links === 1 ? "" : "s"} in your XI</small>
-              <em>{on ? "In charge" : own ? "Put in charge" : <><Coin /> {x.price.toLocaleString()}</>}</em>
-            </button>;
-          })}
-        </div>
+        <ManagerList onPick={() => setOpen(false)} />
       </section>
     </div>, document.body)}
   </>;

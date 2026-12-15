@@ -20,12 +20,11 @@ describe("progression", () => {
 
 import { extraCopies } from "../store";
 describe("sell duplicates", () => {
-  it("keeps the best version of each player and sells the rest", () => {
+  it("sells exact copies only: prime and current cards of one player both stay", () => {
     const name = CATALOG.all.find((c) => CATALOG.all.filter((x) => x.name === c.name).length >= 2)!.name;
     const versions = CATALOG.all.filter((c) => c.name === name).sort((a, b) => b.overall - a.overall);
     const club = [...versions.map((c, i) => ({ uid: `v${i}`, cardId: c.id })), { uid: "same", cardId: versions[1].id }, { uid: "other", cardId: CATALOG.all.find((c) => c.name !== name)!.id }];
     const sold = extraCopies(club);
-    expect(sold).not.toContain("v0"); expect(sold).not.toContain("other");
-    expect(sold).toHaveLength(club.length - 2);
+    expect(sold).toEqual(["same"]);
   });
 });

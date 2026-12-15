@@ -13,7 +13,7 @@ export const CUT = new Set(CUTS as string[]);
 export const NO_PHOTO_SET = new Set(NO_PHOTO as string[]);
 export function hasArt(c: Card): boolean {
   const s = slug(c.name), peak = PEAK_TIERS.has(c.tier);
-  if (CUT.has(s) || (peak && (CUT.has(`p-${s}`) || CUT.has(`c-${s}`)))) return true;
+  if (CUT.has(s) || s === "neymar" || (peak && (CUT.has(`p-${s}`) || CUT.has(`c-${s}`)))) return true;
   return !NO_PHOTO_SET.has(s) && !!((PHOTOS as Record<string, unknown>)[c.name] || (peak && (PRIME_PHOTOS as Record<string, unknown>)[c.name]));
 }
 /** Every card the game may deal. */
