@@ -34,6 +34,7 @@ type Msg = { t: "hello"; name: string } | { t: "state"; s: AState; n: number } |
 
 export default function Auction() {
   const [mode, setMode] = useState<Mode | null>(null);
+  useEffect(() => { scrollTo({ top: 0 }); }, [mode]);   // a focused button lower down must not scroll phones past the top
   if (!mode) return <Lobby onGo={setMode} />;
   const leave = () => setMode(null);
   if (mode.kind === "solo") return <SoloGame setup={mode.setup} onLeave={leave} />;
@@ -111,7 +112,7 @@ const SHOW = ["cristiano-ronaldo-goat", "jude-bellingham", "lionel-messi-goat", 
 /** 3D stage: the best cards orbit over a stadium floor; the whole scene leans toward the pointer. */
 function Showcase() {
   const ref = useRef<HTMLDivElement>(null);
-  const cards = useMemo(() => (SHOW.map(getCard).filter(Boolean) as Card[]).filter(cutUrl).slice(0, 8), []);   // only cards with real player art
+  const cards = useMemo(() => (SHOW.map(getCard).filter(Boolean) as Card[]).filter(cutUrl).slice(0, matchMedia("(max-width: 900px)").matches ? 6 : 8), []);   // only cards with real player art; fewer on phones
   const move = (e: React.PointerEvent) => {
     const el = ref.current; if (!el) return; const r = el.getBoundingClientRect();
     el.style.setProperty("--px", String((e.clientX - r.left) / r.width - 0.5)); el.style.setProperty("--py", String((e.clientY - r.top) / r.height - 0.5));
@@ -350,7 +351,7 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
                   <CardView card={card(l.cardId)} size="md" onClick={me.includes(st.nominator) ? () => send({ type: "nominate", side: st.nominator, idx: i }) : () => openDetail(card(l.cardId))} label={`Nominate ${card(l.cardId).name}`} />
                   <span className="muted small">{l.pos} · needed by {[0, 1].filter((s) => canUse(st.bidders[s], f, l.pos)).map((s) => st.bidders[s].name).join(" & ")}</span>
                 </motion.div>))}</div>
-              <div className="clock"><i style={{ width: `${(left / win) * 100}%` }} /></div>
+              <div className="clock"><i style={{ transform: `scaleX(${left / win})` }} /></div>
             </div>
           ) : <>
             <AnimatePresence mode="wait">
@@ -368,7 +369,7 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
                 </motion.div>)}
             </AnimatePresence>
             <div className="gavel">
-              <div className="clock" aria-hidden="true"><i style={{ width: st.phase === "bidding" ? `${(left / win) * 100}%` : st.phase === "reveal" ? "100%" : "0%" }} className={left < 1500 && st.phase === "bidding" ? "hot" : ""} /></div>
+              <div className="clock" aria-hidden="true"><i style={{ transform: `scaleX(${st.phase === "bidding" ? left / win : st.phase === "reveal" ? 1 : 0})` }} className={left < 1500 && st.phase === "bidding" ? "hot" : ""} /></div>
               {st.phase === "sealreveal" ? (
                 <div className="sealshow">{([0, 1] as const).map((s) => (
                   <motion.div key={s} className={`p${s} ${st.sold?.side === s ? "won" : ""}`} initial={{ rotateX: 90, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} transition={{ delay: 0.3 + s * 0.6 }}>
@@ -416,7 +417,7 @@ function Feed({ st }: { st: AState }) {
   const last = st.buys[st.buys.length - 1];
   useEffect(() => { if (!last) return; const c = card(last.cardId); add({ k: `j${st.buys.length}`, side: last.side, join: true, t: `${c.short} joined ${st.bidders[last.side].name}'s chat${c.tier === "goat" ? " 🐐" : c.overall >= 87 ? " 🔥" : ""} · "${CHAT[(c.overall + st.buys.length) % CHAT.length]}"` }); }, [st.buys.length]);
   if (!items.length) return null;
-  return <div className="feed" aria-live="polite">{items.map((i) => <motion.div key={i.k} layout className={`p${i.side} ${i.join ? "join" : ""}`} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>{i.t}</motion.div>)}</div>;
+  return <div className="feed" aria-live="polite">{items.map((i) => <motion.div key={i.k} className={`p${i.side} ${i.join ? "join" : ""}`} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>{i.t}</motion.div>)}</div>;
 }
 
 /** Transfer window clock: 23:00 when the auction opens, 23:59 on the last signing. */
