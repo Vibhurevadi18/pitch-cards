@@ -100,7 +100,7 @@ describe("auction", () => {
     expect(Math.max(...seen.values())).toBeLessThan(60);          // nobody dominates (3% max; famous names lead on purpose)
     const recent = new Set([...seen.keys()].slice(0, 150)); let hits = 0;
     for (let i = 0; i < 2000; i++) if (recent.has(getCard(nextLot([empty, empty], "4-3-3", new Set(), rand, recent)!.cardId)!.baseId)) hits++;
-    expect(hits / 2000).toBeLessThan(0.12);
+    expect(hits / 2000).toBeLessThan(0.2);   // 150 recent names are about 30% of the ~500 players with a photo
     const st = play(setup({ recent: ["a"] }), 2); expect(recentAfter(st)[0]).toBe("a"); expect(recentAfter(st).length).toBe(Math.min(150, 1 + st.used.length));
   });
   it("lucky dip: a nearly broke bidder gets the rest at random for the minimum, never overspending", () => {
