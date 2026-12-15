@@ -13,6 +13,15 @@ import { openDetail, sfx, toast } from "../ui/kit";
 /* The club list is virtualised: only the visible rows of cards are ever in the DOM,
    so it stays fast with thousands of cards. */
 export default function Club() {
+  const [view, setView] = useState<"players" | "managers">("players"), hired = useGame((s) => s.managers.length);
+  const tabs = <div className="row wrap quizswitch">
+    <button className={`btn ${view === "players" ? "go" : ""}`} aria-pressed={view === "players"} onClick={() => setView("players")}>Players</button>
+    <button className={`btn ${view === "managers" ? "go" : ""}`} aria-pressed={view === "managers"} onClick={() => setView("managers")}>Managers {hired}/{MANAGERS.length}</button>
+  </div>;
+  if (view === "managers") return <section className="panel">{tabs}<h2>Managers</h2><p className="muted small">Hire once, keep forever. The one in charge leads your XI.</p><ManagerList /></section>;
+  return <Players tabs={tabs} />;   // its own component: it measures its width when it mounts
+}
+function Players({ tabs }: { tabs: React.ReactNode }) {
   const all = useGame((s) => s.club);
   // cards still waiting for a photo stay owned but are not shown (or sold) until it arrives
   const club = useMemo(() => all.filter((o) => hasArt(cardOf(o.cardId))), [all]), waiting = all.length - club.length;
@@ -43,12 +52,6 @@ export default function Club() {
     const c = sell(uids); toast(`Sold ${uids.length} card${uids.length > 1 ? "s" : ""} · +${c.toLocaleString()} coins`); sfx("coin"); setPicked(new Set());
   };
   const exitPick = () => { setPicking(false); setPicked(new Set()); };
-  const [view, setView] = useState<"players" | "managers">("players"), hired = useGame((s) => s.managers.length);
-  const tabs = <div className="row wrap quizswitch">
-    <button className={`btn ${view === "players" ? "go" : ""}`} aria-pressed={view === "players"} onClick={() => setView("players")}>Players</button>
-    <button className={`btn ${view === "managers" ? "go" : ""}`} aria-pressed={view === "managers"} onClick={() => setView("managers")}>Managers {hired}/{MANAGERS.length}</button>
-  </div>;
-  if (view === "managers") return <section className="panel">{tabs}<h2>Managers</h2><p className="muted small">Hire once, keep forever. The one in charge leads your XI.</p><ManagerList /></section>;
   return (
     <section className="panel">
       {tabs}
