@@ -10,6 +10,7 @@ import {
 } from "../engine/auction";
 import { bandOf } from "../engine/draft";
 import { CardView, cutUrl, Crest, Flag } from "../ui/CardView";
+import { Pyro } from "../ui/Pyro";
 import { Confetti, glowOf } from "../ui/PackOpening";
 import { Coin, openDetail, sfx, toast } from "../ui/kit";
 import { useDriver } from "../ui/useDriver";
@@ -384,6 +385,7 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
                   {star && lotCard && <span className="contract"><em>Contract · {lotCard.name} · {st.sold.price.toLocaleString()}</em><svg viewBox="0 0 300 50" aria-hidden="true"><text x="10" y="38">{lotCard.name}</text></svg></span>}</>}
               </motion.div>)}
           </AnimatePresence>
+          {lotCard && tease >= 3 && lotCard.overall >= 88 && <Pyro key={`py${st.lotNo}`} color={glow} big={lotCard.overall >= 92} mode="entrance" />}
           {st.phase === "sold" && st.sold?.side != null && lotCard && lotCard.overall >= 87 && <Confetti color={glow} n={40} />}
           <AnimatePresence>
             {st.dip && st.now - st.dip.at < 3500 && (

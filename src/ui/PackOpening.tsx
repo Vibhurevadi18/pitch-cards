@@ -14,15 +14,16 @@ import type { Card } from "../engine/catalog";
 import { CardView, celebUrl, Crest, cutUrl, Face, Flag } from "./CardView";
 import { usePhoto } from "./photos";
 import { cutout, useCutout } from "./cutout";
+import { Pyro } from "./Pyro";
 import { openDetail, sfx, toast } from "./kit";
 
 export interface Opened { cards: Card[]; dupes: Set<string>; pity: boolean; pack: PackDef; msgs: string[] }
 type Step = "pack" | "rip" | "tunnel" | "walk" | "pos" | "nation" | "league" | "club" | "rating" | "reveal" | "spread";
 
 export function glowOf(c: Card) {
-  if (c.tier === "goat") return "#eef3ff";
-  if (c.tier === "prime") return "#cfefff";
-  if (c.tier === "icon") return "#fff3c4";
+  if (c.tier === "goat") return "#ffc83d";
+  if (c.tier === "prime") return "#6fd0ff";
+  if (c.tier === "icon") return "#ffdf7a";
   if (c.tier === "toty") return "#4f7bff";
   if (c.tier === "future") return "#ff5fd2";
   if (c.tier === "totw") return "#f3d27a";
@@ -42,20 +43,6 @@ export function Confetti({ color, n = 60 }: { color: string; n?: number }) {
       initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }}
       animate={{ x: b.x, y: [0, b.y, b.y + 900], rotate: b.r, opacity: [1, 1, 0] }}
       transition={{ duration: b.d * 1.6, ease: "easeOut", times: [0, 0.35, 1] }} />))}</div>;
-}
-
-/** Firework bursts: rings of sparks at a few points, staggered. */
-function Fireworks({ color }: { color: string }) {
-  const bursts = useMemo(() => Array.from({ length: 6 }, (_, b) => ({
-    x: (b % 3 - 1) * 34 + (Math.random() - 0.5) * 10, y: -18 - Math.random() * 22 + (b > 2 ? 14 : 0), delay: b * 0.32,
-    sparks: Array.from({ length: 22 }, (_, i) => ({ a: (i / 22) * Math.PI * 2, d: 90 + Math.random() * 70 })), c: b % 2 ? "#fff" : color,
-  })), [color]);
-  return <div className="fireworks" aria-hidden="true">{bursts.map((b, k) => (
-    <div key={k} className="burst" style={{ left: `${50 + b.x}%`, top: `${50 + b.y}%` }}>
-      {b.sparks.map((s, i) => <motion.i key={i} style={{ background: b.c, boxShadow: `0 0 8px ${b.c}` }}
-        initial={{ x: 0, y: 0, opacity: 0, scale: 1 }} animate={{ x: Math.cos(s.a) * s.d, y: [0, Math.sin(s.a) * s.d, Math.sin(s.a) * s.d + 60], opacity: [0, 1, 0], scale: [1, 1, 0.3] }}
-        transition={{ delay: b.delay, duration: 1.5, ease: "easeOut", repeat: 2, repeatDelay: 1.4 }} />)}
-    </div>))}</div>;
 }
 
 /** The walkout figure: the player's real photo, first a black backlit silhouette, then lit up
@@ -148,7 +135,7 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
   // walkout timeline
   useEffect(() => {
     const n = TIMES[step]; if (!n) return;
-    const t = setTimeout(() => { setStep(n[0]); sfx(n[0] === "reveal" ? "goal" : n[0] === "rating" ? "walkout" : "flip"); }, n[1]);
+    const t = setTimeout(() => { setStep(n[0]); if (n[0] === "reveal") sfx("crowd"); sfx(n[0] === "reveal" ? "goal" : n[0] === "rating" ? "walkout" : "flip"); }, n[1]);
     return () => clearTimeout(t);
   }, [step, wi]);
 
@@ -185,6 +172,8 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
         </>
       )}
 
+      {top && ((step === "tunnel" && flare) || inWalk || step === "reveal") && <Pyro key={wi} color={g} big={top.overall >= 92} mode={step === "reveal" ? "show" : step === "rating" ? "jets" : "smoke"} />}
+
       <div className="stage">
         <AnimatePresence mode="wait">
           {(step === "pack" || step === "rip") && (
@@ -203,7 +192,6 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
                 {step === "nation" && <motion.div key="bdf" className="backdrop flagbd" initial={{ opacity: 0, scale: 1.3 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}><Flag nation={top.nation} className="bdflag" /></motion.div>}
                 {(step === "club" || step === "league") && <motion.div key="bdc" className="backdrop crestbd" initial={{ opacity: 0, rotateY: -90, scale: 0.6 }} animate={{ opacity: 1, rotateY: 0, scale: 1 }} exit={{ opacity: 0, scale: 1.4 }} transition={{ type: "spring", stiffness: 120, damping: 16 }}>{step === "club" ? <Crest club={top.club} className="bdcrest" /> : <b className="bdleague">{top.league}</b>}</motion.div>}
               </AnimatePresence>
-              {step === "rating" && <div className="jets" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} />)}</div>}
               <motion.div className="sil" initial={{ scale: 0.25, y: -60, opacity: 0 }} animate={{ scale: step === "walk" ? 0.7 : step === "rating" ? 1.08 : 0.95, y: 0, opacity: 1 }} transition={{ duration: step === "walk" ? 1.4 : 2.2, ease: "easeOut" }}>
                 <WalkoutFigure card={top} light={({ walk: 0, pos: 0, nation: 0, league: 0.06, club: 0.2, rating: 1 } as Record<string, number>)[step] ?? 0} />
               </motion.div>
@@ -225,7 +213,6 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
               <div className="rays" />
               {(() => { const art = celebUrl(top) ?? cutUrl(top); return art && (
                 <motion.img className="revfig" src={art} alt="" aria-hidden="true" initial={{ y: 140, scale: 0.7, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 0.5 }} transition={{ delay: 0.35, duration: 1.1, ease: [0.2, 0.9, 0.2, 1] }} />); })()}
-              <Fireworks color={g} />
               <Confetti color={g} />
               <motion.div initial={{ y: 40, scale: 0.2, rotateY: 900, opacity: 0 }} animate={{ y: 0, scale: 1, rotateY: 0, opacity: 1 }} transition={{ duration: 1.25, ease: [0.16, 1, 0.3, 1] }} className="walkcard">
                 <CardView card={top} size="xl" onClick={() => openDetail(top)} />
