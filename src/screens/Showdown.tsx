@@ -82,7 +82,7 @@ function Online({ role, code, cat, onLeave }: { role: "host" | "guest"; code: st
   if (!d) return (
     <section className="panel sd-lobby sd-wait">
       {room.status === "error" ? <><h2>Couldn't connect</h2><p className="muted">{room.error}</p></>
-        : role === "guest" ? <h2>Joining {code}…</h2> : !room.code ? <h2>Opening room…</h2> : <Invite code={room.code} name={name} cat={cat} />}
+        : role === "guest" ? <h2>Joining {code}…</h2> : !room.code ? <h2>Opening room…</h2> : <Invite code={room.code} link="duel" text={`⚽ ${name} challenges you to a Six-a-side Showdown: ${CATS[cat].ask.toLowerCase()}!`} />}
       <button className="btn" onClick={onLeave}>Leave</button>
     </section>);
   // the guest's own pick shows as locked in right away, before the host confirms it
@@ -94,8 +94,8 @@ function Online({ role, code, cat, onLeave }: { role: "host" | "guest"; code: st
       onAgain={() => (role === "host" ? again(d.game) : setWant({ t: "again", game: d.game }))} />
   </>;
 }
-function Invite({ code, name, cat }: { code: string; name: string; cat: CatId }) {
-  const [done, setDone] = useState(""), url = `${location.origin}/#duel=${code}`, text = `⚽ ${name} challenges you to a Six-a-side Showdown: ${CATS[cat].ask.toLowerCase()}!`;
+export function Invite({ code, link, text }: { code: string; link: "duel" | "who"; text: string }) {
+  const [done, setDone] = useState(""), url = `${location.origin}/#${link}=${code}`;
   return <><p className="muted">Send this code to your friend</p>
     <button className="roomcode num" title="Copy" onClick={() => { navigator.clipboard?.writeText(code); setDone("Code copied"); }}>{code}</button>
     <div className="row center wrap"><button className="btn go" onClick={() => shareOut(text, url, setDone)}>📨 Send invite link</button>

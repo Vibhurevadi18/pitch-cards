@@ -113,7 +113,7 @@ export const NATIONS: Record<string, { colors: string[]; v?: boolean }> = {
   Greece: { colors: ["#0d5eaf", "#ffffff", "#0d5eaf", "#ffffff"] }, Kosovo: { colors: ["#244aa5", "#d0a650", "#244aa5"] },
   Czechia: { colors: ["#ffffff", "#d7141a"] }, Bosnia: { colors: ["#002395", "#fecb00", "#002395"] },
   Gambia: { colors: ["#ce1126", "#0c1c8c", "#3a7728"] }, Burkina: { colors: ["#ef2b2d", "#009e49"] },
-  Paraguay: { colors: ["#d52b1e", "#ffffff", "#0038a8"] }, Chile: { colors: ["#ffffff", "#d52b1e"] },
+  Paraguay: { colors: ["#d52b1e", "#ffffff", "#0038a8"] }, Peru: { colors: ["#d91023", "#ffffff", "#d91023"] }, Chile: { colors: ["#ffffff", "#d52b1e"] },
   Venezuela: { colors: ["#ffcc00", "#00247d", "#cf142b"] }, Armenia: { colors: ["#d90012", "#0033a0", "#f2a800"] },
   "New Zealand": { colors: ["#00247d", "#00247d", "#cc142b", "#00247d"] }, Russia: { colors: ["#ffffff", "#0039a6", "#d52b1e"] },
   "South Africa": { colors: ["#e03c31", "#007749", "#001489"] }, "DR Congo": { colors: ["#007fff", "#f7d618", "#ce1021", "#f7d618", "#007fff"] },

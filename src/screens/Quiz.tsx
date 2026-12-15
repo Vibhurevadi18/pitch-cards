@@ -1,17 +1,16 @@
 /* Crest Quiz: a player's career as a board of club crests and years. Guess who.
    The nation is free; more hints cost coins. Wrong guesses lower the fee. Each player pays the fee once. */
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useGame } from "../store";
-import { CAREERS, hiddenLetters, isRight, maskName, suggest, type Career } from "../data/careers";
-import { CATALOG } from "../engine/catalog";
-import { Crest, Flag } from "../ui/CardView";
+import { CAREERS, hiddenLetters, isRight, type Career } from "../data/careers";
+import { CareerBoard, GuessBox } from "../ui/CareerBoard";
 import { Coin, sfx, toast } from "../ui/kit";
-import { Flap } from "../ui/Flap";
+import { DUEL_PRIZE } from "../engine/showdown";
 import Showdown from "./Showdown";
+import WhoDuel, { type Duel } from "./WhoDuel";
 
 export const QUIZ_PAY = [4000, 2500, 1500];   // by guess number; a match win pays 3,000
 export const HINT_COST = { initials: 400, letter: 250, clubs: 800 };
-const NAMES = [...new Set([...CAREERS.map((c) => c.name), ...CATALOG.all.map((c) => c.name)])].sort();
 
 function pick(done: string[], not?: string): Career {
   const fresh = CAREERS.filter((c) => !done.includes(c.name) && c.name !== not);
@@ -19,33 +18,43 @@ function pick(done: string[], not?: string): Career {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-/** The Quiz tab: two games. An invite link (#duel=CODE) opens straight in the friend's Showdown room. */
+/** The Quiz tab: two games. An invite link opens straight in the friend's room: #duel=CODE for Showdown, #who=CODE for Who's this? */
 export default function Quiz() {
-  const [code] = useState(() => location.hash.match(/^#duel=([A-Z0-9]{4})$/i)?.[1].toUpperCase());
-  const [game, setGame] = useState<"who" | "six">(code ? "six" : "who");
-  useEffect(() => { if (location.hash.startsWith("#duel=")) history.replaceState(null, "", location.pathname); }, []);
+  const [invite] = useState(() => location.hash.match(/^#(duel|who)=([A-Z0-9]{4})$/i)), kind = invite?.[1].toLowerCase(), code = invite?.[2].toUpperCase();
+  const [game, setGame] = useState<"who" | "six">(kind === "duel" ? "six" : "who");
+  const [duel, setDuel] = useState<Duel | null>(kind === "who" && code ? { role: "guest", code } : null);
+  useEffect(() => { if (/^#(duel|who)=/i.test(location.hash)) history.replaceState(null, "", location.pathname); }, []);
   return <>
     <div className="quizswitch" role="group" aria-label="Choose a quiz">
       <button className={`btn ${game === "who" ? "go" : ""}`} aria-pressed={game === "who"} onClick={() => setGame("who")}>Who's this?</button>
       <button className={`btn ${game === "six" ? "go" : ""}`} aria-pressed={game === "six"} onClick={() => setGame("six")}>Six-a-side Showdown</button>
     </div>
-    {game === "who" ? <WhoQuiz /> : <Showdown code={code} />}
+    {game === "six" ? <Showdown code={kind === "duel" ? code : undefined} /> : duel ? <WhoDuel {...duel} onLeave={() => setDuel(null)} /> : <><Challenge onGo={setDuel} /><WhoQuiz /></>}
   </>;
+}
+
+function Challenge({ onGo }: { onGo: (d: Duel) => void }) {
+  const [code, setCode] = useState(""), join = () => code.length === 4 && onGo({ role: "guest", code });
+  return (
+    <section className="panel whovs">
+      <div><h3>1v1 a friend</h3><p className="muted small">Same player, same clues. First to name him wins the round. Best of 5.</p></div>
+      <button className="btn go" onClick={() => onGo({ role: "host", code: "" })}>Challenge a friend <small><Coin /> {DUEL_PRIZE.online.toLocaleString()}</small></button>
+      <div className="herojoin"><span>Got a code?</span>
+        <input className="codein" placeholder="CODE" aria-label="Who's this room code" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} onKeyDown={(e) => e.key === "Enter" && join()} />
+        <button className="btn" disabled={code.length !== 4} onClick={join}>Join</button></div>
+    </section>
+  );
 }
 
 function WhoQuiz() {
   const done = useGame((s) => s.quizDone), set = useGame((s) => s.set), grant = useGame((s) => s.grant), coins = useGame((s) => s.coins);
   const [hint, setHint] = useState({ initials: false, clubs: false, letters: [] as number[] });
   const [p, setP] = useState(() => pick(done));
-  const [wrong, setWrong] = useState<string[]>([]), [guess, setGuess] = useState(""), [over, setOver] = useState<"won" | "lost" | null>(null);
-  const [active, setActive] = useState(-1), [closed, setClosed] = useState(false);
+  const [wrong, setWrong] = useState<string[]>([]), [over, setOver] = useState<"won" | "lost" | null>(null);
   // not on arrival: a focused input swallows the Q/E tab shortcuts, trapping keyboard users on this tab
   const [round, setRound] = useState(0);
   const paid = useMemo(() => done.includes(p.name), [done, p]);
   const left = QUIZ_PAY.length - wrong.length;
-  const list = useMemo(() => suggest(guess, NAMES), [guess]);
-  const open = !closed && list.length > 0 && !list.some((n) => n === guess);
-  const lid = useId();
 
   const check = (g: string) => {
     if (!g.trim() || over) return;
@@ -57,19 +66,9 @@ function WhoQuiz() {
       const w = [...wrong, g.trim()]; setWrong(w); sfx("tap");
       if (w.length >= QUIZ_PAY.length) setOver("lost");
     }
-    setGuess(""); setActive(-1);
   };
-  const choose = (n: string) => { setGuess(n); setActive(-1); setClosed(true); };
-  const onKey = (e: React.KeyboardEvent) => {
-    if (!open) return;
-    if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % list.length); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a <= 0 ? list.length - 1 : a - 1)); }
-    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); choose(list[active]); }
-    else if (e.key === "Escape") setClosed(true);
-  };
-  const next = () => { setRound((r) => r + 1); setP(pick(useGame.getState().quizDone, p.name)); setWrong([]); setOver(null); setGuess(""); setHint({ initials: false, clubs: false, letters: [] }); };
-  const initials = hint.initials, showNames = hint.clubs || !!over;
-  const hidden = hiddenLetters(p.name, initials, hint.letters);
+  const next = () => { setRound((r) => r + 1); setP(pick(useGame.getState().quizDone, p.name)); setWrong([]); setOver(null); setHint({ initials: false, clubs: false, letters: [] }); };
+  const hidden = hiddenLetters(p.name, hint.initials, hint.letters);
   const buy = (k: keyof typeof HINT_COST) => {
     const cost = HINT_COST[k], have = useGame.getState().coins;
     if (have < cost) { toast("Not enough coins for that hint"); return; }
@@ -91,25 +90,7 @@ function WhoQuiz() {
         </div>
       </header>
 
-      <div className="qboard">
-        <div className="qname">
-          <Flap text={over ? p.name.toUpperCase() : maskName(p.name, initials, hint.letters)} label={over ? p.name : "Hidden player name"} />
-          <span className="qnation"><Flag nation={p.nation} className="flag" />{p.nation}</span>
-        </div>
-        <div className="qrow qhd" aria-hidden="true"><span /><span>Club</span><span>Years</span><span>Status</span></div>
-        <ol className="qrows" aria-label="Career path">
-          {p.spells.map((s, i) => {
-            const now = s.years.endsWith("-");
-            return (
-              <li key={`${p.name}${i}`} className="qrow" style={{ "--d": i } as React.CSSProperties}>
-                <Crest club={s.club} className="pathcrest" />
-                <span className="bclub">{showNames ? <Flap text={s.club.toUpperCase()} label={s.club} /> : <span className="muted">Hidden</span>}</span>
-                <Flap text={now ? `${s.years.slice(0, 4)}  NOW` : s.years.padEnd(9, " ")} label={now ? `${s.years.slice(0, 4)} to now` : s.years} />
-                <span className={now ? "bstat now" : "bstat"}>{now ? "Current" : i === p.spells.length - 1 ? "Final club" : "Departed"}</span>
-              </li>);
-          })}
-        </ol>
-      </div>
+      <CareerBoard p={p} over={!!over} initials={hint.initials} letters={hint.letters} clubs={hint.clubs} />
 
       {!over && (
         <div className="hintshop" aria-label="Hints">
@@ -126,21 +107,7 @@ function WhoQuiz() {
           <button className="btn go big" onClick={next} autoFocus>Next player</button>
         </div>
       ) : (
-        <form className="qform" onSubmit={(e) => { e.preventDefault(); check(guess); }}>
-          <div className="qcombo">
-            <input value={guess} onChange={(e) => { setGuess(e.target.value); setActive(-1); setClosed(false); }} onKeyDown={onKey} onBlur={() => setClosed(true)} onFocus={() => setClosed(false)}
-              placeholder="Type a name or surname" aria-label="Your guess" autoComplete="off" autoFocus={round > 0}
-              role="combobox" aria-expanded={open} aria-controls={lid} aria-autocomplete="list" aria-activedescendant={open && active >= 0 ? `${lid}-${active}` : undefined} />
-            {open && (
-              <ul className="qlist" id={lid} role="listbox">
-                {list.map((n, i) => (
-                  <li key={n} id={`${lid}-${i}`} role="option" aria-selected={i === active} className={i === active ? "on" : ""}
-                    onMouseDown={(e) => { e.preventDefault(); choose(n); }} onMouseEnter={() => setActive(i)}>{n}</li>))}
-              </ul>)}
-          </div>
-          <button className="btn go big" disabled={!guess.trim()}>Guess <small>{left} left</small></button>
-          <button type="button" className="btn ghost" onClick={() => setOver("lost")}>Give up</button>
-        </form>
+        <GuessBox onGuess={check} left={left} focus={round > 0}><button type="button" className="btn ghost" onClick={() => setOver("lost")}>Give up</button></GuessBox>
       )}
     </section>
   );
