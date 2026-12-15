@@ -525,7 +525,7 @@ export const ICONS = `
 Pelé|Icons|Brazil|CF/CAM|STc|94|29|R|4|5|Finesse Shot+,Power Shot,Acrobatic,First Touch+
 Diego Maradona|Icons|Argentina|CAM|AM|94|26|L|3|5|Technical+,Trickster+,Incisive Pass,Dead Ball
 Johan Cruyff|Icons|Netherlands|CF|STc|93|27|R|4|5|Technical+,Incisive Pass,Trickster
-Zinedine Zidane|Icons|France|CAM|CMp|93|30|R|4|5|Technical+,First Touch+,Incisive Pass
+Zinedine Zidane|Icons|France|CAM|CMp|94|30|R|4|5|Technical+,First Touch+,Incisive Pass
 Ronaldo Nazário|Icons|Brazil|ST|STs|93|22|R|4|5|Rapid+,Finesse Shot+,Trickster
 Ronaldinho|Icons|Brazil|LW/CAM|Wi|92|26|R|4|5|Trickster+,Dead Ball+,Incisive Pass
 Thierry Henry|Icons|France|ST/LW|STs|92|27|R|4|4|Finesse Shot+,Rapid+
@@ -557,7 +557,7 @@ Alfredo Di Stéfano|Icons|Argentina|CF/CAM|STc|92|30|R|4|4|Relentless+,Incisive 
 George Best|Icons|Northern Ireland|RW/CF|Wi|90|22|R|4|5|Trickster+,Rapid,Technical
 Bobby Charlton|Icons|England|CAM/CM|AM|90|28|R|5|3|Power Shot+,Long Ball Pass
 Roberto Baggio|Icons|Italy|CF/CAM|STc|91|27|R|4|5|Dead Ball+,Finesse Shot+,Technical
-Francesco Totti|Icons|Italy|CF/CAM|STc|90|30|R|4|4|Incisive Pass+,Power Shot,Dead Ball
+Francesco Totti|Icons|Italy|CF/CAM|STc|92|30|R|4|4|Incisive Pass+,Power Shot,Dead Ball
 Alessandro Del Piero|Icons|Italy|CF/LW|STc|90|27|R|4|4|Finesse Shot+,Dead Ball+
 Raúl|Icons|Spain|ST/CF|STs|89|27|L|4|3|Finesse Shot+,First Touch
 Luís Figo|Icons|Portugal|RW/RM|Wi|90|28|R|4|5|Incisive Pass+,Trickster,Whipped Pass
@@ -565,7 +565,7 @@ Rivaldo|Icons|Brazil|LW/CAM|Wi|90|27|L|3|5|Acrobatic+,Power Shot+,Trickster
 Romário|Icons|Brazil|ST|STs|90|28|R|4|4|Finesse Shot+,Quick Step+
 Andriy Shevchenko|Icons|Ukraine|ST|STs|90|27|R|4|4|Finesse Shot+,Rapid
 Carles Puyol|Icons|Spain|CB|CBs|89|29|R|3|2|Block+,Bruiser,Aerial
-Iker Casillas|Icons|Spain|GK|GK|90|27|L|3|1|Footwork+,Far Reach
+Iker Casillas|Icons|Spain|GK|GK|91|27|L|3|1|Footwork+,Far Reach
 Alessandro Nesta|Icons|Italy|CB|CBb|90|28|R|3|2|Anticipate+,Jockey+
 Lothar Matthäus|Icons|Germany|CM/CDM|CMb|90|29|R|4|3|Relentless+,Power Shot,Intercept
 Dennis Bergkamp|Icons|Netherlands|CF/CAM|STc|90|29|R|5|4|First Touch+,Technical+,Incisive Pass
@@ -591,7 +591,7 @@ Freddie Ljungberg|Icons|Sweden|RM/CAM|Wp|86|25|R|3|3|Relentless,Rapid
 Petr Čech|Icons|Czechia|GK|GK|90|25|L|3|1|Far Reach+,Footwork,Cross Claimer
 Edwin van der Sar|Icons|Netherlands|GK|GKs|89|36|R|4|1|Long Ball Pass+,Footwork,Far Reach
 Michael Ballack|Icons|Germany|CM/CAM|CMb|89|27|R|5|3|Power Shot+,Aerial+,Long Ball Pass
-Oliver Kahn|Icons|Germany|GK|GK|91|33|R|3|1|Far Reach+,Footwork+,Cross Claimer
+Oliver Kahn|Icons|Germany|GK|GK|93|33|R|3|1|Far Reach+,Footwork+,Cross Claimer
 Miroslav Klose|Icons|Germany|ST|STp|88|28|R|4|3|Power Header+,Acrobatic,Quick Step
 Bastian Schweinsteiger|Icons|Germany|CM|CMb|89|29|R|4|3|Long Ball Pass+,Relentless,Power Shot
 Karl-Heinz Rummenigge|Icons|Germany|ST/RW|STs|89|26|R|4|4|Finesse Shot+,Rapid
@@ -628,7 +628,12 @@ Zico|Icons|Brazil|CAM|AM|91|29|R|4|5|Dead Ball+,Finesse Shot+,Incisive Pass
 Sócrates|Icons|Brazil|CM/CAM|AM|89|28|R|5|4|Incisive Pass+,Technical
 Garrincha|Icons|Brazil|RW|Wi|91|28|R|3|5|Trickster+,Rapid+,Technical
 Bebeto|Icons|Brazil|ST|STs|87|30|R|3|4|Finesse Shot,Quick Step
-Adriano|Icons|Brazil|ST|STt|88|23|L|3|4|Power Shot+,Bruiser
+Adriano|Icons|Brazil|ST|STt|90|23|L|3|4|Power Shot+,Bruiser
+Juninho Pernambucano|Icons|Brazil|CAM/CM|CMp|89|31|R|4|4|Dead Ball+,Long Ball Pass+,Incisive Pass,Power Shot
+Edgar Davids|Icons|Netherlands|CDM/CM|DMd|88|27|L|4|4|Intercept+,Relentless+,Bruiser+,Technical
+Claudio Pizarro|Icons|Peru|ST/CF|STc|86|28|R|4|4|Aerial+,Finesse Shot+,First Touch
+Roque Santa Cruz|Icons|Paraguay|ST|STt|85|26|R|4|4|Aerial+,Acrobatic,First Touch
+Gary Neville|Icons|England|RB|FBd|86|27|R|3|2|Whipped Pass,Anticipate,Relentless
 Lúcio|Icons|Brazil|CB|CBs|87|27|R|3|2|Bruiser+,Block
 Jairzinho|Icons|Brazil|RW|Wi|89|25|R|4|4|Rapid+,Power Shot
 Raí|Icons|Brazil|CAM|AM|86|28|R|4|4|Dead Ball,Incisive Pass
@@ -695,7 +700,7 @@ Sergio Busquets|Barcelona|Spain|CDM|DMd|88|27|R|4|3|Intercept+,Tiki Taka+
 Gerard Piqué|Barcelona|Spain|CB|CBb|88|28|R|3|2|Anticipate+,Aerial
 Gareth Bale|Real Madrid|Wales|RW|Wi|89|27|L|3|4|Rapid+,Power Shot+,Aerial
 Eden Hazard|Chelsea|Belgium|LW|Wi|91|27|R|4|5|Trickster+,Technical+,Rapid
-Arjen Robben|Bayern Munich|Netherlands|RW|Wi|90|30|L|2|4|Finesse Shot+,Rapid+
+Arjen Robben|Bayern Munich|Netherlands|RW|Wi|93|30|L|2|4|Finesse Shot+,Rapid+
 Franck Ribéry|Bayern Munich|France|LW|Wi|90|30|R|4|5|Trickster+,Rapid
 Thomas Müller|Bayern Munich|Germany|CAM/ST|AM|87|30|R|4|3|Incisive Pass+,Relentless
 Sergio Agüero|Manchester City|Argentina|ST|STs|89|27|R|4|4|Finesse Shot+,Quick Step+
