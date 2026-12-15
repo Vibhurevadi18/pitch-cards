@@ -1,8 +1,9 @@
 /* Draft: pick a formation, a captain, then 1 of 5 cards for every slot. Then the cup. */
-import { CATALOG, type Card } from "./catalog";
+import type { Card } from "./catalog";
+import { DEALT } from "./art";
 import { FORMATIONS, fit, type Slot } from "./squad";
 
-export const POOL = CATALOG.all.filter((c) => c.tier !== "evo" && c.tier !== "flashback");
+export const POOL = DEALT.filter((c) => c.tier !== "evo" && c.tier !== "flashback");
 export type Band = "solid" | "good" | "star" | "legend";
 export const bandOf = (c: Card): Band =>
   c.tier === "icon" || c.tier === "goat" || c.tier === "prime" ? "legend" : c.overall >= 88 || c.tier === "toty" || c.tier === "totw" || c.tier === "future" ? "star" : c.overall >= 83 ? "good" : "solid";

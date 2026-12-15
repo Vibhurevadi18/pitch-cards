@@ -3,9 +3,8 @@ import { CLUBS, NATIONS } from "../data/clubs";
 import { flagUrl } from "../data/nationCodes";
 import CRESTS from "../data/crests.json";
 import PRIME_PHOTOS from "../data/primePhotos.json";
-import NO_PHOTO from "../data/noPhoto.json";
 import { CATALOG, TIER_INFO, type Card } from "../engine/catalog";
-import CUTS from "../data/cutouts.json";
+import { CUT, NO_PHOTO_SET, PEAK_TIERS, slug } from "../engine/art";
 import { hash } from "../engine/rng";
 import { usePhoto } from "./photos";
 
@@ -67,11 +66,6 @@ export const Face = memo(function Face({ card, className }: { card: Card; classN
   );
 });
 
-const PEAK_TIERS = new Set(["goat", "prime", "icon"]);
-const CUT = new Set(CUTS as string[]);
-const NO_PHOTO_SET = new Set(NO_PHOTO as string[]);
-/** Same slug as scripts/cutouts (python): accents stripped, other non-ASCII dropped, dashes. */
-const slug = (n: string) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 /** Signature celebrations: special cards use this cutout (public/cutouts/c-<slug>.webp) and the walkout shouts it. */
 export const CELEBRATIONS: Record<string, string> = {
   "Cristiano Ronaldo": "SIUUU!", "Lionel Messi": "LEO!", "Jude Bellingham": "HEY JUDE", "Kylian Mbappé": "KYLIAN!", "Erling Haaland": "ZEN", "Neymar": "NEY!",

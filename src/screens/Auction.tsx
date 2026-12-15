@@ -64,7 +64,7 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
       <section className="herocopy">
         <span className="onair big">Transfer window open</span>
         <h1>Outbid them.<br /><span>Build the best{"\u00a0"}XI.</span></h1>
-        <p className="lead">Players go under the hammer one at a time: prime Messi, CR7, Pelé and 700 more. Every bid resets the clock. Fill 11 slots before the money runs out, then the match plays itself.</p>
+        <p className="lead">Players go under the hammer one at a time: prime Messi, CR7, Maradona and 500 more. Every bid resets the clock. Fill 11 slots before the money runs out, then the match plays itself.</p>
         <div className="heroctas">
           <button className="btn go big pulse" onClick={solo} autoFocus>Play vs AI</button>
           <button className="btn big hot" onClick={() => onGo({ kind: "host", setup: clean() })}>Challenge a friend</button>
@@ -105,22 +105,28 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
   );
 }
 
-const SHOW = ["cristiano-ronaldo-goat", "lionel-messi-goat", "jude-bellingham", "harry-kane-prime", "vinicius-junior-prime", "pele-goat", "zinedine-zidane-goat", "neymar-goat"];
-/** The best cards, fanned: one in front, the rest behind it, always facing you. Moves on every 3s; tap a card to bring it forward. */
+// the first eight with real player art make the ring
+const SHOW = ["cristiano-ronaldo-goat", "jude-bellingham", "lionel-messi-goat", "neymar-goat", "erling-haaland", "diego-maradona-goat", "kylian-mbappe", "harry-kane-prime", "lamine-yamal", "vinicius-junior-prime", "mohamed-salah"];
+/** 3D stage: the best cards orbit over a stadium floor; the whole scene leans toward the pointer. */
 function Showcase() {
-  const cards = useMemo(() => (SHOW.map(getCard).filter(Boolean) as Card[]).filter(cutUrl), []);   // only cards with real player art
-  const [at, setAt] = useState(0), n = cards.length;
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setTimeout(() => setAt((x) => (x + 1) % n), 3000); return () => clearTimeout(t);
-  }, [at, n]);
+  const ref = useRef<HTMLDivElement>(null);
+  const cards = useMemo(() => (SHOW.map(getCard).filter(Boolean) as Card[]).filter(cutUrl).slice(0, 8), []);   // only cards with real player art
+  const move = (e: React.PointerEvent) => {
+    const el = ref.current; if (!el) return; const r = el.getBoundingClientRect();
+    el.style.setProperty("--px", String((e.clientX - r.left) / r.width - 0.5)); el.style.setProperty("--py", String((e.clientY - r.top) / r.height - 0.5));
+  };
   return (
-    <div className="fan" aria-hidden="true">
-      {cards.map((c, i) => {
-        const d = ((i - at + n + Math.floor(n / 2)) % n) - Math.floor(n / 2), a = Math.abs(d);   // steps from the front card, either way round
-        return <div key={c.id} className={`fancard ${d ? "" : "front"}`} style={{ "--d": d, "--a": a, zIndex: 10 - a, opacity: a > 2 ? 0 : 1 } as React.CSSProperties} onClick={() => setAt(i)}>
-          <CardView card={c} size="lg" tilt={false} /></div>;
-      })}
+    <div className="stage3d" ref={ref} onPointerMove={move} onPointerLeave={() => { ref.current?.style.setProperty("--px", "0"); ref.current?.style.setProperty("--py", "0"); }} aria-hidden="true">
+      <div className="tilt3d">
+        <i className="floor3d" />
+        <div className="orbit" style={{ "--n": cards.length } as React.CSSProperties}>
+          {cards.map((c, i) => (
+            <div key={c.id} className="slot" style={{ "--i": i } as React.CSSProperties}>
+              <div className="sface"><CardView card={c} size="md" tilt={false} /></div>
+              <div className="sface sback"><CardView card={c} size="md" tilt={false} /></div>
+            </div>))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 /* Packs: each slot rolls a tier, then a card inside that tier. Inside a tier, higher-rated
    cards are exponentially rarer, so a 90 is a real event. A pity timer guarantees a big pull
    if you go too long without one. */
-import { CATALOG, type Card, type Tier } from "./catalog";
+import type { Card, Tier } from "./catalog";
+import { DEALT } from "./art";
 import { pickWeighted } from "./rng";
 
 export interface PackDef { id: string; name: string; cost: number; count: number; odds: Partial<Record<Tier, number>>; guarantee?: { tier: Tier[]; n: number }; blurb: string; hue: string }
@@ -16,7 +17,7 @@ export const PITY_AFTER = 8;              // packs without an 86+ before the pit
 export const isWalkout = (c: Card) => c.overall >= 86 || ["totw", "future", "toty", "icon", "goat", "prime", "flashback"].includes(c.tier);
 
 const POOLS = new Map<Tier, Card[]>();
-for (const c of CATALOG.all) { if (!POOLS.has(c.tier)) POOLS.set(c.tier, []); POOLS.get(c.tier)!.push(c); }
+for (const c of DEALT) { if (!POOLS.has(c.tier)) POOLS.set(c.tier, []); POOLS.get(c.tier)!.push(c); }
 
 function fromPool(pool: Card[], rand: () => number) {
   const lo = Math.min(...pool.map((c) => c.overall));
@@ -37,7 +38,7 @@ export function openPack(def: PackDef, sincePull: number, rand: () => number = M
   }
   let pity = false;
   if (!out.some(isWalkout) && sincePull + 1 >= PITY_AFTER && def.id !== "silver") {
-    const big = CATALOG.all.filter((c) => c.overall >= 86 && c.tier !== "toty");
+    const big = DEALT.filter((c) => c.overall >= 86 && c.tier !== "toty");
     out[0] = fromPool(big, rand); pity = true;
   }
   return { cards: out.sort((a, b) => b.overall - a.overall), pity };
