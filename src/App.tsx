@@ -20,7 +20,7 @@ export type TabId = "home" | "auction" | "xi" | "quiz" | "packs" | "goals" | "cl
 const TABS: { id: TabId; label: string }[] = [{ id: "home", label: "Home" }, { id: "auction", label: "Auction" }, { id: "xi", label: "My XI" }, { id: "quiz", label: "Quiz" }, { id: "packs", label: "Packs" }, { id: "goals", label: "Objectives" }, { id: "club", label: "Collection" }];
 
 export function App() {
-  const [tab, setTab] = useState<TabId>(() => (location.hash.startsWith("#join=") ? "auction" : location.hash.startsWith("#xi=") ? "xi" : location.hash.startsWith("#duel=") ? "quiz" : "home"));
+  const [tab, setTab] = useState<TabId>(() => (location.hash.startsWith("#join=") ? "auction" : location.hash.startsWith("#xi=") ? "xi" : /^#(duel|who)=/i.test(location.hash) ? "quiz" : "home"));
   const coins = useGame((s) => s.coins), sound = useGame((s) => s.sound), set = useGame((s) => s.set);
   const newCount = useGame((s) => s.club.filter((o) => o.isNew).length), free = useGame((s) => s.freePacks.length);
   const xp = useGame((s) => s.xp); const lv = levelOf(xp);

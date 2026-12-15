@@ -1714,3 +1714,7 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .askcoins { font: 800 30px/1 var(--fd); color: #ffcf4a } .askcoins svg { width: 24px; height: 24px; vertical-align: -3px }
 .askfan { display: flex; justify-content: center; height: 150px; padding-top: 8px } .askfan > span { margin: 0 -22px; rotate: var(--r); transform-origin: 50% 120% } .askfan .card { --w: 92px }
 @media (max-width: 480px) { .askfan { height: 122px } .askfan > span { margin: 0 -20px } .askfan .card { --w: 72px } }
+
+/* Who's this? 1v1 */
+.whovs { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; max-width: 980px; margin: 0 auto 16px } .whovs > div:first-child { flex: 1 1 260px } .whovs p { margin: 4px 0 0 } .whovs h3 { color: var(--text) } .whovs .herojoin { margin: 0 }
+.whoclock { display: flex; align-items: center; justify-content: center; gap: 12px }
