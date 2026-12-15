@@ -5,6 +5,7 @@ import { CATALOG, getCard, type Card } from "./engine/catalog";
 import { PACKS, openPack, isWalkout } from "./engine/packs";
 import { uid } from "./engine/rng";
 import { OBJECTIVES, SBCS, XP_FOR, levelOf, levelReward, type Counter } from "./engine/progress";
+import { prizeFor, type Team } from "./engine/xi";
 
 export interface Owned { uid: string; cardId: string; isNew?: boolean }
 type Reward = { kind: "pack"; pack: string } | { kind: "coins"; n: number };
@@ -16,6 +17,9 @@ interface State {
   stats: { runs: number; cups: number; bestRound: number; matches: number; wins: number; goals: number; packs: number; best: number };
   xp: number; counts: Record<Counter, number>; objectives: ActiveObj[]; objCursor: number; profile: Profile;
   quizDone: string[];   // players already solved in the Crest Quiz: each pays coins once
+  xi: Team; xiStreak: number; xiBest: number;   // My XI: the remembered line-up and the win streak
+  // a match whose result is known but not yet shown: paid when its result screen shows (or you leave), once per id
+  xiPending: { id: string; won: boolean; online: boolean } | null; xiLast: string;
 }
 interface Actions {
   buyPack: (id: string, free?: boolean) => { cards: Card[]; pity: boolean; dupes: Set<string>; msgs: string[] } | string;
@@ -26,6 +30,10 @@ interface Actions {
   progress: (d: Partial<Record<Counter, number>>) => string[];
   claim: (i: number) => string;
   submitSbc: (id: string, uids: string[]) => string[];
+  /** A My XI match kicked off: remember its outcome (settling any earlier one first). Same id twice is ignored. */
+  xiStart: (id: string, won: boolean, online: boolean) => void;
+  /** Pay out the pending My XI match. Returns the coins paid (0 if nothing was pending). */
+  xiSettle: () => number;
 }
 
 const initial = (): State => ({
@@ -33,6 +41,7 @@ const initial = (): State => ({
   stats: { runs: 0, cups: 0, bestRound: -1, matches: 0, wins: 0, goals: 0, packs: 0, best: 0 },
   xp: 0, counts: { packs: 0, walkouts: 0, auctions: 0, auctionWins: 0, sbcs: 0 },
   objectives: [0, 1, 2, 3].map((t) => ({ t, base: 0 })), objCursor: 4, profile: { name: "", club: "", badge: "⚽" }, quizDone: [],
+  xi: {}, xiStreak: 0, xiBest: 0, xiPending: null, xiLast: "",
 });
 
 export const useGame = create<State & Actions>()(persist((set, get) => ({
@@ -98,9 +107,19 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
     const msg = get().grant({ kind: "pack", pack: def.reward });
     return [`SBC complete! ${msg}`, ...get().progress({ sbcs: 1 })];
   },
+  xiStart: (id, won, online) => {
+    const s = get(); if (s.xiLast === id || s.xiPending?.id === id) return;
+    get().xiSettle(); set({ xiPending: { id, won, online } });
+  },
+  xiSettle: () => {
+    const s = get(), p = s.xiPending; if (!p) return 0;
+    const n = prizeFor(p.online, p.won), streak = p.won ? s.xiStreak + 1 : 0;
+    set({ coins: s.coins + n, xiStreak: streak, xiBest: Math.max(s.xiBest, streak), xiPending: null, xiLast: p.id });
+    return n;
+  },
 }), {
   name: "pitch-cards-v2", version: 5,
-  partialize: ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile, quizDone }) => ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile, quizDone }),
+  partialize: ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile, quizDone, xi, xiStreak, xiBest, xiPending, xiLast }) => ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile, quizDone, xi, xiStreak, xiBest, xiPending, xiLast }),
   // keep coins, cards and XP; v5 dropped the Draft Cup, so its objectives are replaced with fresh ones
   migrate: (old, v) => {
     const o = old as Partial<State>, fresh = initial();

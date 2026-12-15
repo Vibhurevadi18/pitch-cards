@@ -8,6 +8,7 @@ import { Crest } from "../ui/CardView";
 import { CardView } from "../ui/CardView";
 import { Coin, sfx } from "../ui/kit";
 import type { TabId } from "../App";
+import { PRIZE } from "../engine/xi";
 
 const QUIZ_CRESTS = ["Real Madrid", "Manchester United", "Juventus"];
 
@@ -15,6 +16,7 @@ export default function Home({ go }: { go: (t: TabId) => void }) {
   const free = useGame((s) => s.freePacks.length), xp = useGame((s) => s.xp), club = useGame((s) => s.club), solved = useGame((s) => s.quizDone.length);
   const claimable = useGame((s) => s.objectives.filter((o) => { const d = OBJECTIVES[o.t % OBJECTIVES.length]; return s.counts[d.key] - o.base >= d.n; }).length);
   const lv = levelOf(xp);
+  const streak = useGame((s) => s.xiStreak);
   // Tile shows Pelé or Neymar first when owned (user's pick), never Messi; then the best card.
   const FEATURE = ["Pelé", "Neymar"];
   const best = useMemo(() => club.map((o) => cardOf(o.cardId)).filter((c) => c.name !== "Lionel Messi")
@@ -51,6 +53,11 @@ export default function Home({ go }: { go: (t: TabId) => void }) {
       <button className="tile t-club" onClick={() => open("club")} onMouseEnter={hover} style={{ "--i": 4 } as React.CSSProperties}>
         {best ? <span className="bestcard"><CardView card={best} size="sm" tilt={false} /></span> : <img className="art a4" src="/cutouts/p-zinedine-zidane.webp" alt="" />}
         <span className="tcopy"><small>Your club</small><b>Collection</b><em>{club.length ? `${club.length} cards · ${best ? `${best.short} ${best.overall}` : ""}` : "Open packs to start your club"}</em></span>
+      </button>
+
+      <button className="tile xi-tile" onClick={() => open("xi")} onMouseEnter={hover} style={{ "--i": 5 } as React.CSSProperties}>
+        <span className="xi-tvs" aria-hidden="true">{best ? <CardView card={best} size="sm" tilt={false} /> : <span className="xi-back">TW</span>}<i>VS</i><span className="xi-back">?</span></span>
+        <span className="tcopy"><small>Play your cards</small><b>My XI vs Your XI</b><em>{club.length >= 11 ? <>Your pack cards take on a friend · <Coin /> win {PRIZE.online.toLocaleString()}</> : "Open packs to build your XI"}{streak > 0 && ` · 🔥 ${streak} in a row`}</em></span>
       </button>
     </div>
   );
