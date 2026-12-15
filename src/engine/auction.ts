@@ -38,7 +38,7 @@ export interface AState {
   result?: MatchResult;
 }
 export type AAction =
-  | { type: "tick" } | { type: "bid"; side: 0 | 1; inc: number } | { type: "pass"; side: 0 | 1 }
+  | { type: "tick" } | { type: "bid"; side: 0 | 1; inc: number; amount?: number } | { type: "pass"; side: 0 | 1 }
   | { type: "seal"; side: 0 | 1; amount: number } | { type: "nominate"; side: 0 | 1; idx: number }
   | { type: "rematch" };
 
@@ -155,8 +155,12 @@ export function opening(st: AState) {
   return Math.min(startPrice(card(st.lot.cardId), st.setup.budget), cap);
 }
 export const amountFor = (st: AState, inc: number) => (st.bid ? st.bid.amount + inc : opening(st) + (inc === INCS[0] ? 0 : inc));
-export const canBid = (st: AState, side: 0 | 1, inc: number) =>
-  st.stage === "auction" && st.phase === "bidding" && st.setup.bidding === "live" && eligible(st, side) && st.bid?.side !== side && amountFor(st, inc) <= maxBid(st.bidders[side], st.setup.formation);
+/** Lowest bid allowed right now (for typed bids). */
+export const minNext = (st: AState) => amountFor(st, INCS[0]);
+export const canBidAmount = (st: AState, side: 0 | 1, amount: number) =>
+  st.stage === "auction" && st.phase === "bidding" && st.setup.bidding === "live" && eligible(st, side) && st.bid?.side !== side
+  && Number.isInteger(amount) && amount >= minNext(st) && amount <= maxBid(st.bidders[side], st.setup.formation);
+export const canBid = (st: AState, side: 0 | 1, inc: number) => canBidAmount(st, side, amountFor(st, inc));
 export const canSeal = (st: AState, side: 0 | 1) => st.stage === "auction" && st.phase === "bidding" && st.setup.bidding === "sealed" && eligible(st, side) && st.sealed[side] == null;
 
 /* Lucky dip: a bidder who is nearly out of money stops getting lots (they could only nick players for
@@ -244,8 +248,8 @@ export function auctionReducer(st: AState, act: AAction, now: number, rand: () =
     return { ...st, lot, nomOpts: undefined, used: [...st.used, card(lot.cardId).baseId], phase: "reveal", until: now + revealFor(lot.cardId) };
   }
   if (act.type === "bid") {
-    if (!canBid(st, act.side, act.inc)) return st;
-    const amount = amountFor(st, act.inc); const other = (1 - act.side) as 0 | 1;
+    const amount = act.amount ?? amountFor(st, act.inc);
+    if (!canBidAmount(st, act.side, amount)) return st; const other = (1 - act.side) as 0 | 1;
     const passed = [...st.passed] as [boolean, boolean]; passed[act.side] = false;
     const otherCant = !eligible(st, other) || maxBid(st.bidders[other], f) < amount + INCS[0] || st.passed[other];
     return { ...st, passed, bid: { side: act.side, amount, pending: otherCant ? now + 800 : undefined }, deadline: Math.max(st.deadline, now + st.setup.reset) };

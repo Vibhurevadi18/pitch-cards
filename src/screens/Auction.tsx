@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { getCard, type Card } from "../engine/catalog";
 import { FORMATIONS } from "../engine/squad";
 import {
-  BUDGETS, FIRST, INCS, NOM_WINDOW, RESETS, SEAL_WINDOW, STAR_REVEAL, aiMove, amountFor, auctionReducer, canBid, canSeal, canUse, eligible, maxBid, newAuction, opening, recentAfter, squadOf,
+  BUDGETS, FIRST, INCS, NOM_WINDOW, RESETS, SEAL_WINDOW, STAR_REVEAL, aiMove, amountFor, auctionReducer, canBid, canBidAmount, canSeal, minNext, canUse, eligible, maxBid, newAuction, opening, recentAfter, squadOf,
   type AAction, type AState, type AuctionSetup, type Bidder, type Buy,
 } from "../engine/auction";
 import { bandOf } from "../engine/draft";
@@ -471,6 +471,7 @@ function BidderPanel({ st, side, mine, send, local, say }: { st: AState; side: 0
               <span>{!st.bid && i === 0 ? "Bid" : `+${k(inc)}`}</span><b>{amountFor(st, inc).toLocaleString()}</b><kbd>{keysFor.bid[i].toUpperCase()}</kbd>
             </button>))}
           <button className="btn passbtn" disabled={st.phase !== "bidding" || !el || leading || passed} onClick={() => send({ type: "pass", side })}>Pass <kbd>{keysFor.pass.toUpperCase()}</kbd></button>
+          <TypedBid st={st} side={side} send={send} />
         </div>)}
       {mine && st.setup.bidding === "sealed" && canSeal(st, side) && <SealBox key={st.lotNo} st={st} side={side} send={send} hidden={local} />}
       {why && <p className="bwhy">{why}: can't bid on this one</p>}
@@ -481,6 +482,20 @@ function BidderPanel({ st, side, mine, send, local, say }: { st: AState; side: 0
           </div>); })}
       </div>
     </section>
+  );
+}
+
+/** Live auction: type any amount and bid it in one go. */
+function TypedBid({ st, side, send }: { st: AState; side: 0 | 1; send: (a: AAction) => void }) {
+  const [v, setV] = useState("");
+  const amount = Number(v), min = minNext(st), max = maxBid(st.bidders[side], st.setup.formation);
+  const ok = canBidAmount(st, side, amount);
+  return (
+    <form className="typedbid" onSubmit={(e) => { e.preventDefault(); if (ok) { send({ type: "bid", side, inc: 0, amount }); setV(""); } }}>
+      <input type="number" inputMode="numeric" aria-label="Your bid" placeholder={`${min.toLocaleString()} – ${max.toLocaleString()}`} value={v}
+        onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
+      <button className="btn bidbtn" disabled={!ok}>Bid</button>
+    </form>
   );
 }
 

@@ -1615,3 +1615,14 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
   .xi-tile .tcopy { max-width: 55% }
 }
 @media (prefers-reduced-motion: reduce) { .xi-final.lose { animation: none } }
+.typedbid { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 6px }
+.typedbid input { min-width: 0; font: 600 16px var(--fd); padding: 10px; border-radius: 10px; border: 2px solid var(--pc); background: var(--bg2); color: inherit }
+.typedbid .bidbtn { padding: 10px 18px; font: 800 16px var(--fd) }
+/* phones: nothing wider than the screen, bigger tap targets, no hover-only keys */
+@media (max-width: 620px) {
+  html, body { overflow-x: clip }
+  img, video, canvas, svg { max-width: 100% }
+  .btn, .chip, button { min-height: 44px }
+  kbd { display: none }
+  h1 { font-size: clamp(26px, 8vw, 40px) }
+}
