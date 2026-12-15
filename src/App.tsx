@@ -68,7 +68,7 @@ export function App() {
           {tab === "quiz" && <Quiz />}
           {tab === "xi" && <XI goPacks={() => go("packs")} />}
         </Suspense>
-        <p className="madeby">Developed by <b>Vibhu</b></p>
+        <p className="madeby">Developed by <b>Vibhu</b> · <a href="/credits.txt" target="_blank" rel="noreferrer">Photo credits</a></p>
       </main>
       <DetailModal />
       <Toasts />

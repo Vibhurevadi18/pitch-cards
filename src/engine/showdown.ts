@@ -27,8 +27,10 @@ export const PLAYERS = [...best.values()];
 export const NAMES = PLAYERS.map((c) => c.name).sort();
 export const byName = (n: string) => best.get(n);
 
+/** A round nobody answered in time: an empty slot worth 0. */
+export const MISS = "";
 export interface Prompt { nation: string; line: Line }
-export interface Duel { game: number; cat: CatId; names: [string, string]; prompts: Prompt[]; picks: [string[], string[]] }   // picks: player names
+export interface Duel { game: number; cat: CatId; names: [string, string]; prompts: Prompt[]; picks: [string[], string[]] }   // picks: player names, MISS = no answer in time
 
 export const fits = (c: Card, p: Prompt) => c.nation === p.nation && c.positions.some((x) => LINES[p.line].includes(x));
 export const candidates = (p: Prompt, used: string[] = []) => PLAYERS.filter((c) => fits(c, p) && !used.includes(c.name));
@@ -53,14 +55,14 @@ export function problem(d: Duel, side: 0 | 1, name: string): string {
 }
 /** Adds a legal pick. A side can't get ahead: round i+1 opens once both have picked in round i. */
 export function pick(d: Duel, side: 0 | 1, round: number, name: string): Duel {
-  if (d.picks[side].length !== round || d.picks[1 - side].length < round || problem(d, side, name)) return d;
+  if (d.picks[side].length !== round || d.picks[1 - side].length < round || (name !== MISS && problem(d, side, name))) return d;
   const picks: Duel["picks"] = [d.picks[0], d.picks[1]]; picks[side] = [...picks[side], name];
   return { ...d, picks };
 }
 export const roundsDone = (d: Duel) => Math.min(d.picks[0].length, d.picks[1].length);
-export const total = (d: Duel, side: 0 | 1, rounds = roundsDone(d)) => Math.round(d.picks[side].slice(0, rounds).reduce((s, n) => s + CATS[d.cat].of(byName(n)!), 0) * 10) / 10;
+export const total = (d: Duel, side: 0 | 1, rounds = roundsDone(d)) => Math.round(d.picks[side].slice(0, rounds).reduce((s, n) => s + (n === MISS ? 0 : CATS[d.cat].of(byName(n)!)), 0) * 10) / 10;
 export const winner = (d: Duel): 0 | 1 | -1 => { const a = total(d, 0), b = total(d, 1); return a > b ? 0 : b > a ? 1 : -1; };
-/** AI (or the clock): a decent player most of the time, now and then the best one. */
+/** AI: a decent player most of the time, now and then the best one. */
 export function autoName(d: Duel, side: 0 | 1, rand: () => number): string {
   const c = candidates(d.prompts[d.picks[side].length], d.picks[side]).sort((a, b) => CATS[d.cat].of(b) - CATS[d.cat].of(a));
   return c[Math.floor(rand() * Math.max(1, Math.ceil(c.length * 0.6)))].name;
@@ -70,7 +72,7 @@ export function validDuel(d: unknown): d is Duel {
   const x = d as Duel;
   if (!x || typeof x.game !== "number" || !Object.hasOwn(CATS, x.cat) || !Array.isArray(x.names) || x.names.length !== 2 || !x.names.every((n) => typeof n === "string")) return false;
   if (!Array.isArray(x.prompts) || x.prompts.length !== SLOTS.length || !x.prompts.every((p, i) => p && p.line === SLOTS[i].line && candidates(p).length >= 4)) return false;
-  return Array.isArray(x.picks) && x.picks.length === 2 && x.picks.every((side) => Array.isArray(side) && side.length <= SLOTS.length && new Set(side).size === side.length && side.every((n, i) => { const c = byName(n); return !!c && fits(c, x.prompts[i]); }));
+  return Array.isArray(x.picks) && x.picks.length === 2 && x.picks.every((side) => Array.isArray(side) && side.length <= SLOTS.length && new Set(side.filter((n) => n !== MISS)).size === side.filter((n) => n !== MISS).length && side.every((n, i) => { if (n === MISS) return true; const c = byName(n); return !!c && fits(c, x.prompts[i]); }));
 }
 export const show = (cat: CatId, n: number) => n.toLocaleString("en-GB", { minimumFractionDigits: CATS[cat].dp, maximumFractionDigits: CATS[cat].dp });
 /** Full-team totals, for the board after a match. */

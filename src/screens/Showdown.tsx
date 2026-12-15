@@ -2,7 +2,7 @@
    Online: the host's device keeps the game and sends it whole, like the auction; the guest only sends picks. */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { CATS, DUEL_PRIZE, LINE_NAME, NAMES, ROUND_SECONDS, SLOTS, autoName, byName, newDuel, pick, problem, roundsDone, show, total, validDuel, winner, type CatId, type Duel } from "../engine/showdown";
+import { CATS, DUEL_PRIZE, LINE_NAME, MISS, NAMES, ROUND_SECONDS, SLOTS, autoName, byName, newDuel, pick, problem, roundsDone, show, total, validDuel, winner, type CatId, type Duel } from "../engine/showdown";
 import { suggest } from "../data/careers";
 import { CardView, Flag, cutUrl } from "../ui/CardView";
 import { Confetti } from "../ui/PackOpening";
@@ -31,7 +31,7 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
   return (
     <section className="panel sd-lobby">
       <h2>Six-a-side Showdown</h2>
-      <p className="muted">A country comes up. Name a player from it before the clock runs out. Numbers stay hidden until you've both picked, and the best six-player total wins.</p>
+      <p className="muted">A country comes up. Name a player from it before the clock runs out. No answer means 0 for that spot. Numbers stay hidden until you've both picked, and the best six-player total wins.</p>
       <div className="sd-cats" role="radiogroup" aria-label="What wins">
         {(Object.keys(CATS) as CatId[]).map((c) => <button key={c} role="radio" aria-checked={cat === c} className={cat === c ? "on" : ""} onClick={() => { setCat(c); sfx("tap"); }}><b>{CATS[c].title}</b><small>{CATS[c].ask}</small></button>)}
       </div>
@@ -131,7 +131,7 @@ function Board({ d, mine, prize, onPick, onAgain, onLeave }: BoardProps) {
               return <div key={i} className={`sd-slot ${i === seen && !over ? "now" : ""}`} style={{ left: `${sl.x}%`, top: `${sl.y}%` }}>
                 {c ? <motion.div className="sd-man" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 220, damping: 16 }}>
                   {cut ? <img src={cut} alt="" /> : <CardView card={c} size="xs" tilt={false} />}<b>{c.short}</b><em className="num">{show(d.cat, cat.of(c))}</em></motion.div>
-                  : <span className="sd-empty">{nm ? "✓" : sl.line}</span>}
+                  : <span className={`sd-empty ${nm === MISS && i < shown ? "miss" : ""}`}>{nm === MISS && i < shown ? <>0<small>No answer</small></> : nm !== undefined ? "✓" : sl.line}</span>}
               </div>;
             })}
           </div>))}
@@ -161,7 +161,7 @@ function Pick({ d, side, who, onPick }: { d: Duel; side: Side; who: string; onPi
   const list = useMemo(() => suggest(q, NAMES, 5), [q]);
   const go = (n: string) => { const p = problem(d, side, n); if (p) { setErr(p); setQ(""); setAt(0); sfx("tap"); } else { sfx("flip"); onPick(n); } };
   useEffect(() => { const end = Date.now() + ROUND_SECONDS * 1000, id = setInterval(() => setLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000))), 250); return () => clearInterval(id); }, []);
-  useEffect(() => { if (!left) onPick(autoName(d, side, Math.random)); else if (left <= 5) sfx("beat"); }, [left]);   // out of time: the game picks for you
+  useEffect(() => { if (!left) { sfx("lose"); onPick(MISS); } else if (left <= 5) sfx("beat"); }, [left]);   // out of time: empty slot, 0 points
   return (
     <form className="sd-pick" onSubmit={(e) => { e.preventDefault(); if (list[at]) go(list[at]); else if (q.trim()) setErr("No player by that name in the game"); }}>
       <b className={`sd-clock num ${left <= 5 ? "hot" : ""}`} aria-label={`${left} seconds left`}>{left}</b>

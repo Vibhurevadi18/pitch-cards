@@ -1700,3 +1700,5 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .stadium .st-beam { mix-blend-mode: normal }
 .opening:has(.walkout) .stadium *, .opening:has(.walkout) .stadium *::before, .opening:has(.walkout) .stadium *::after { animation: none !important; mix-blend-mode: normal; will-change: auto }
 .opening:has(.walkout) .st-sparks { display: none }
+.sd-empty.miss { color: var(--red, #ff5f6d); border-color: currentColor; display: grid; place-content: center; justify-items: center; line-height: 1 } .sd-empty.miss small { font-size: 9px; text-align: center }
+.madeby a { color: inherit }

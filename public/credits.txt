@@ -1,4 +1,4 @@
-Player photos: freely licensed images from Wikimedia Commons, background removed.
+Player photos: freely licensed images from Wikimedia Commons and Flickr, background removed, some cropped.
 
 Achraf Hakimi: https://commons.wikimedia.org/wiki/File%3AAchraf_Hakimi_France_v_Morocco_9_July_2026-140.jpg (author and licence on that page)
 Aleksandar Pavlović: https://commons.wikimedia.org/wiki/File%3AFC_RB_Salzburg_gegen_FC_Bayern_M%C3%BCnchen_%282026-01-06_Testspiel%29_34.jpg (author and licence on that page)
@@ -50,3 +50,8 @@ Vangelis Pavlidis: https://commons.wikimedia.org/wiki/File:Vangelis_Pavlidis.jpg
 Enzo Fernández: https://commons.wikimedia.org/wiki/File:Enzo_Fernandez_Argentina_v_Spain_19_July_2026-161_(cropped).jpg (CC BY-SA 4.0)
 Federico Dimarco: https://commons.wikimedia.org/wiki/File%3AFC_Salzburg_gegen_Inter_Mailand_%28Testspiel_2023-08-09%29_73_-_Federico_Dimarco_%28cropped%29.jpg (author and licence on that page)
 Phil Foden: https://commons.wikimedia.org/wiki/File:2023-10-04_Fußball,_Männer,_UEFA_Champions_League,_RB_Leipzig_-_Manchester_City_FC_1DX_2724_(cropped).jpg (CC BY-SA 4.0)
+Pelé: https://commons.wikimedia.org/wiki/File:Pele_con_brasil_(cropped).jpg (public domain)
+Gianluigi Buffon: photo by Doha Stadium Plus, https://www.flickr.com/photos/66463488@N06/31784615942 (CC BY 2.0)
+Fabio Cannavaro: photo by Muhammad غفّاري, https://www.flickr.com/photos/70225554@N00/3641274708 (CC BY 2.0)
+Ted Lasso (Jason Sudeikis): https://commons.wikimedia.org/wiki/File:Jason_Sudeikis_-_How_to_Start.jpg (author and licence on that page)
+Coach Beard (Brendan Hunt): https://commons.wikimedia.org/wiki/File:BrendanHunt-byPhilipRomano.jpg (photo by Philip Romano, licence on that page)
