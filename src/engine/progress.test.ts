@@ -20,11 +20,10 @@ describe("progression", () => {
 
 import { extraCopies } from "../store";
 describe("sell duplicates", () => {
-  it("sells exact copies only: prime and current cards of one player both stay", () => {
-    const name = CATALOG.all.find((c) => CATALOG.all.filter((x) => x.name === c.name).length >= 2)!.name;
-    const versions = CATALOG.all.filter((c) => c.name === name).sort((a, b) => b.overall - a.overall);
-    const club = [...versions.map((c, i) => ({ uid: `v${i}`, cardId: c.id })), { uid: "same", cardId: versions[1].id }, { uid: "other", cardId: CATALOG.all.find((c) => c.name !== name)!.id }];
-    const sold = extraCopies(club);
-    expect(sold).toEqual(["same"]);
+  it("keeps the best prime and the best current card of each player, sells the rest", () => {
+    const id = (name: string, tier: string) => CATALOG.all.find((c) => c.name === name && c.tier === tier)!.id;
+    const now = CATALOG.base.find((c) => c.name === "Cristiano Ronaldo")!.id, gold = CATALOG.base.find((c) => c.name === "Erling Haaland")!.id;
+    const club = [["prime", id("Cristiano Ronaldo", "goat")], ["now", now], ["icon", id("Pelé", "icon")], ["goat", id("Pelé", "goat")], ["gold", gold], ["toty", id("Erling Haaland", "toty")]].map(([uid, cardId]) => ({ uid, cardId }));
+    expect(extraCopies(club).sort()).toEqual(["gold", "icon"]);
   });
 });

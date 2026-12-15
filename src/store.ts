@@ -139,8 +139,10 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
 
 export const cardOf = (id: string) => getCard(id) ?? CATALOG.base[0];
 
-/** Extra copies of the exact same card. A prime and a current card of one player are different cards: both stay. */
-export function extraCopies(club: Owned[]) {
+const PEAK = new Set<string>(["goat", "prime", "icon", "flashback"]);
+/** Spare versions of a player: the best prime-era card and the best current card stay, the rest can be sold. */
+export function extraCopies(club: Owned[], card: (id: string) => Card = cardOf) {
   const seen = new Set<string>();
-  return club.filter((o) => seen.has(o.cardId) || !seen.add(o.cardId)).map((o) => o.uid);
+  return club.map((o) => ({ o, c: card(o.cardId) })).sort((a, b) => b.c.overall - a.c.overall)
+    .filter(({ c }) => { const k = `${c.name}|${PEAK.has(c.tier)}`; return seen.has(k) || !seen.add(k); }).map((x) => x.o.uid);
 }
