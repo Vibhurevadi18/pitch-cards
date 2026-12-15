@@ -5,6 +5,7 @@
 import { getCard, type Card } from "./catalog";
 import { POOL, bandOf, type Band } from "./draft";
 import { fit } from "./squad";
+import { getManager } from "../data/managers";
 import { FORMATIONS, chemistry, oopPenalty, teamRating } from "./squad";
 import { hash } from "./rng";
 
@@ -105,8 +106,12 @@ export function squadOf(b: Bidder, formation: string) {
   const chem = chemistry(slots, cards);
   const rating = teamRating(cards.flatMap((c, i) => (c ? [c.overall - oopPenalty(c, slots[i].pos)] : [])));
   // same chemistry weight the old match engine used: full chem is worth 4 rating points
-  return { slots, cards, chem, rating, strength: Math.round((rating + (chem.total / 33) * 4) * 10) / 10 };
+  // My XI only: the team's manager lives under the "mgr" key (auction teams never have one)
+  const mgr = getManager(b.team.mgr), link = mgr ? Math.min(MGR_LINK_MAX, cards.filter((c) => c?.nation === mgr.nation).length * MGR_LINK) : 0;
+  return { slots, cards, chem, rating, mgr, strength: Math.round((rating + (chem.total / 33) * 4 + link) * 10) / 10 };
 }
+/** Strength per player from the manager's country, and its cap. */
+export const MGR_LINK = 0.3, MGR_LINK_MAX = 1.5;
 
 const poisson = (l: number, rand: () => number) => { let k = 0, p = Math.exp(-l), c = p; const u = rand(); while (u > c && k < 9) { k++; p *= l / k; c += p; } return k; };
 export const ATTACK: Record<string, number> = { ST: 5, LW: 4, RW: 4, CAM: 3, LM: 2, RM: 2, CM: 2, CDM: 1, LB: 0.6, RB: 0.6, CB: 0.4 };
@@ -115,7 +120,7 @@ export function simulate(bs: [Bidder, Bidder], formation: string, rand: () => nu
   const sq = bs.map((b) => squadOf(b, formation)), strength = [sq[0].strength, sq[1].strength] as [number, number];
   const goals: Goal[] = [];
   for (const side of [0, 1] as const) {
-    const n = poisson(1.4 * Math.exp((strength[side] - strength[1 - side]) * 0.09), rand);
+    const n = poisson(1.4 * Math.exp((strength[side] - strength[1 - side]) * 0.09 + (sq[side].mgr?.atk ?? 0) - (sq[1 - side].mgr?.def ?? 0)), rand);
     const pool = sq[side].slots.flatMap((sl, i) => { const c = sq[side].cards[i]; return c ? [{ c, w: (ATTACK[sl.pos] ?? 0) * c.overall }] : []; }).filter((x) => x.w > 0);
     const tot = pool.reduce((a, x) => a + x.w, 0);
     for (let g = 0; g < n; g++) { let u = rand() * tot; const who = pool.find((x) => (u -= x.w) <= 0) ?? pool[0]; goals.push({ side, min: 1 + Math.floor(rand() * 90), cardId: who.c.id }); }

@@ -6,6 +6,7 @@ import { PACKS, openPack, isWalkout } from "./engine/packs";
 import { uid } from "./engine/rng";
 import { OBJECTIVES, SBCS, XP_FOR, levelOf, levelReward, type Counter } from "./engine/progress";
 import { prizeFor, type Team } from "./engine/xi";
+import { getManager } from "./data/managers";
 
 export interface Owned { uid: string; cardId: string; isNew?: boolean }
 type Reward = { kind: "pack"; pack: string } | { kind: "coins"; n: number };
@@ -17,6 +18,7 @@ interface State {
   stats: { runs: number; cups: number; bestRound: number; matches: number; wins: number; goals: number; packs: number; best: number };
   xp: number; counts: Record<Counter, number>; objectives: ActiveObj[]; objCursor: number; profile: Profile;
   quizDone: string[];   // players already solved in the Crest Quiz: each pays coins once
+  managers: string[];   // hired managers (ids)
   xi: Team; xiStreak: number; xiBest: number;   // My XI: the remembered line-up and the win streak
   // a match whose result is known but not yet shown: paid when its result screen shows (or you leave), once per id
   xiPending: { id: string; won: boolean; online: boolean } | null; xiLast: string;
@@ -25,6 +27,8 @@ interface Actions {
   buyPack: (id: string, free?: boolean) => { cards: Card[]; pity: boolean; dupes: Set<string>; msgs: string[] } | string;
   grant: (r: Reward) => string;
   sell: (uids: string[]) => number;
+  /** Hire a manager and put them in charge of your XI. False if you can't afford it. */
+  hire: (id: string) => boolean;
   set: (p: Partial<State>) => void;
   /** Add to counters, award XP (and level-up packs). Returns messages to toast. */
   progress: (d: Partial<Record<Counter, number>>) => string[];
@@ -41,7 +45,7 @@ const initial = (): State => ({
   stats: { runs: 0, cups: 0, bestRound: -1, matches: 0, wins: 0, goals: 0, packs: 0, best: 0 },
   xp: 0, counts: { packs: 0, walkouts: 0, auctions: 0, auctionWins: 0, sbcs: 0 },
   objectives: [0, 1, 2, 3].map((t) => ({ t, base: 0 })), objCursor: 4, profile: { name: "", club: "", badge: "⚽" }, quizDone: [],
-  xi: {}, xiStreak: 0, xiBest: 0, xiPending: null, xiLast: "",
+  managers: [], xi: {}, xiStreak: 0, xiBest: 0, xiPending: null, xiLast: "",
 });
 
 export const useGame = create<State & Actions>()(persist((set, get) => ({
@@ -76,6 +80,12 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
     for (const o of s.club) if (kill.has(o.uid)) coins += Math.round((getCard(o.cardId)?.price ?? 0) * 0.35);
     set({ coins: s.coins + coins, club: s.club.filter((o) => !kill.has(o.uid)) });
     return coins;
+  },
+  hire: (id) => {
+    const s = get(), m = getManager(id); if (!m) return false;
+    const owned = s.managers.includes(id); if (!owned && s.coins < m.price) return false;
+    set({ xi: { ...s.xi, mgr: id }, ...(owned ? {} : { coins: s.coins - m.price, managers: [...s.managers, id] }) });
+    return true;
   },
   set: (p) => set(p),
   progress: (d) => {
@@ -119,7 +129,7 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
   },
 }), {
   name: "pitch-cards-v2", version: 5,
-  partialize: ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile, quizDone, xi, xiStreak, xiBest, xiPending, xiLast }) => ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile, quizDone, xi, xiStreak, xiBest, xiPending, xiLast }),
+  partialize: ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile, quizDone, managers, xi, xiStreak, xiBest, xiPending, xiLast }) => ({ coins, club, sincePull, freePacks, sound, stats, xp, counts, objectives, objCursor, profile, quizDone, managers, xi, xiStreak, xiBest, xiPending, xiLast }),
   // keep coins, cards and XP; v5 dropped the Draft Cup, so its objectives are replaced with fresh ones
   migrate: (old, v) => {
     const o = old as Partial<State>, fresh = initial();

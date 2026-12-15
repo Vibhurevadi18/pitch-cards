@@ -6,12 +6,13 @@ import { POOL } from "./draft";
 import { FORMATIONS, autoPick, fit, oopPenalty } from "./squad";
 import { simulate, squadOf, type Bidder, type MatchResult } from "./auction";
 import { mulberry32 } from "./rng";
+import { MANAGERS, getManager } from "../data/managers";
 
 export const XI_FORMATION = "4-3-3";
 export const XI_SLOTS = FORMATIONS[XI_FORMATION];
 /** Coins for a win. Online pays more (a real opponent); the AI pays a tenth so it can't be farmed into the economy. */
 export const PRIZE = { online: 100_000, ai: 10_000 } as const;
-export type Team = Record<string, string>;   // slot id → card id (same shape as an auction Bidder's team)
+export type Team = Record<string, string>;   // slot id → card id (same shape as an auction Bidder's team), plus optional "mgr" → manager id
 
 export const asBidder = (name: string, team: Team): Bidder => ({ name, budget: 0, team });
 export const xiSquad = (team: Team) => squadOf(asBidder("", team), XI_FORMATION);
@@ -21,12 +22,13 @@ export const prizeFor = (online: boolean, won: boolean) => (won ? PRIZE[online ?
 export const playsAt = (c: Card, pos: string) => c.overall - oopPenalty(c, pos);
 
 /** The remembered XI, minus cards you no longer own (sold, used in an SBC) and repeat players. */
-export function cleanXI(team: Team, owned: Set<string>): Team {
+export function cleanXI(team: Team, owned: Set<string>, hired: string[] = []): Team {
   const out: Team = {}, seen = new Set<string>();
   for (const s of XI_SLOTS) {
     const c = team[s.id] && owned.has(team[s.id]) ? getCard(team[s.id]) : undefined;
     if (c && !seen.has(c.baseId)) { out[s.id] = c.id; seen.add(c.baseId); }
   }
+  if (team.mgr && hired.includes(team.mgr)) out.mgr = team.mgr;
   return out;
 }
 
@@ -48,11 +50,12 @@ export function optionsFor(cards: Card[], pos: string) {
   return cards.map((c) => ({ c, fit: fit(c, pos), r: playsAt(c, pos) })).sort((a, b) => rank[a.fit] - rank[b.fit] || b.r - a.r);
 }
 
-/** A team sent over the network: all 11 slots, real cards, no player twice. */
+/** A team sent over the network: all 11 slots, real cards, no player twice, a real manager or none. */
 export function validTeam(t: unknown): t is Team {
   if (!t || typeof t !== "object") return false;
   const team = t as Record<string, unknown>, seen = new Set<string>();
-  if (Object.keys(team).length !== XI_SLOTS.length) return false;
+  if ("mgr" in team && !(typeof team.mgr === "string" && getManager(team.mgr))) return false;
+  if (Object.keys(team).length !== XI_SLOTS.length + ("mgr" in team ? 1 : 0)) return false;
   for (const s of XI_SLOTS) {
     const id = team[s.id], c = typeof id === "string" ? getCard(id) : undefined;
     if (!c || seen.has(c.baseId)) return false;
@@ -61,8 +64,8 @@ export function validTeam(t: unknown): t is Team {
   return true;
 }
 
-/** An AI XI rated close to `target`: natural-position players within a couple of points of it. */
-export function aiXI(target: number, rand: () => number): Team {
+/** An AI XI rated close to `target`: natural-position players within a couple of points of it. It only has a manager if you do. */
+export function aiXI(target: number, rand: () => number, managed = false): Team {
   const team: Team = {}, used = new Set<string>();
   for (const s of XI_SLOTS) {
     const cands = POOL.filter((c) => !used.has(c.baseId) && fit(c, s.pos) === "natural");
@@ -71,6 +74,7 @@ export function aiXI(target: number, rand: () => number): Team {
     const c = near.length ? near[Math.floor(rand() * near.length)] : cands.sort((a, b) => Math.abs(a.overall - target) - Math.abs(b.overall - target))[0];
     team[s.id] = c.id; used.add(c.baseId);
   }
+  if (managed) team.mgr = MANAGERS[Math.floor(rand() * MANAGERS.length)].id;
   return team;
 }
 

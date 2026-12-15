@@ -9,7 +9,9 @@ import { DUEL_ORDER, PRIZE, XI_FORMATION, XI_SLOTS, aiXI, autoXI, cleanXI, isFul
 import type { Slot } from "../engine/squad";
 import { mulberry32 } from "../engine/rng";
 import { norm } from "../data/careers";
-import { CardView } from "../ui/CardView";
+import { MANAGERS, getManager } from "../data/managers";
+import { CardView, Flag } from "../ui/CardView";
+import { usePhoto } from "../ui/photos";
 import { Confetti } from "../ui/PackOpening";
 import { FullTime, Highlights } from "../ui/Highlights";
 import { Coin, openDetail, sfx } from "../ui/kit";
@@ -36,12 +38,12 @@ export default function XI({ goPacks }: { goPacks: () => void }) {
 
 /** Your owned cards and remembered XI (minus anything you no longer own). */
 function useMyXI() {
-  const club = useGame((s) => s.club), saved = useGame((s) => s.xi);
+  const club = useGame((s) => s.club), saved = useGame((s) => s.xi), hired = useGame((s) => s.managers);
   const cards = useMemo(() => club.map((o) => getCard(o.cardId)).filter(Boolean) as Card[], [club]);
   const owned = useMemo(() => new Set(cards.map((c) => c.id)), [cards]);
-  const team = useMemo(() => cleanXI(saved, owned), [saved, owned]);
+  const team = useMemo(() => cleanXI(saved, owned, hired), [saved, owned, hired]);
   const players = useMemo(() => new Set(cards.map((c) => c.baseId)).size, [cards]);
-  return { cards, team, players, setTeam: (t: Team) => useGame.getState().set({ xi: t }) };
+  return { cards, team, players, setTeam: (t: Team) => useGame.getState().set({ xi: team.mgr ? { ...t, mgr: team.mgr } : t }) };
 }
 
 /* ── picking the XI ── */
@@ -96,8 +98,45 @@ function Chooser({ slot, cards, team, onPick, onClear, onClose }: { slot: Slot; 
 }
 
 function XIStats({ team }: { team: Team }) {
-  const sq = xiSquad(team), n = Object.keys(team).length;
+  const sq = xiSquad(team), n = sq.cards.filter(Boolean).length;
   return <div className="row wrap xi-stats"><span className="pill">Rating <b>{n ? sq.rating : "–"}</b></span><span className="pill">Chemistry <b>{sq.chem.total}/33</b></span><span className="pill">Players <b>{n}/11</b></span></div>;
+}
+
+/* ── manager ── */
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+function MgrFace({ name }: { name: string }) {
+  const url = usePhoto(name);
+  return url ? <img className="mgr-face" src={url} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="mgr-face" aria-hidden="true">{name.split(" ").map((w) => w[0]).join("")}</span>;
+}
+function ManagerBox({ team, locked = false }: { team: Team; locked?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const coins = useGame((s) => s.coins), hired = useGame((s) => s.managers), m = getManager(team.mgr);
+  const cards = xiSquad(team).cards;
+  useEffect(() => { if (!open) return; const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false); addEventListener("keydown", esc); return () => removeEventListener("keydown", esc); }, [open]);
+  return <>
+    <button className="mgr-box" disabled={locked} onClick={() => setOpen(true)}>
+      {m ? <MgrFace name={m.name} /> : <span className="mgr-face" aria-hidden="true">+</span>}
+      <span><b>{m ? m.name : "Hire a manager"}</b><small>{m ? `+${pct(m.atk)} attack · +${pct(m.def)} defence` : "Boost your attack or defence"}</small></span>
+    </button>
+    {open && <div className="overlay" onClick={() => setOpen(false)}>
+      <section className="stagebox panel xi-chooser" role="dialog" aria-modal="true" aria-label="Choose your manager" onClick={(e) => e.stopPropagation()}>
+        <div className="sidehead"><h2>Choose your manager</h2><button className="btn" autoFocus onClick={() => setOpen(false)}>Close</button></div>
+        <p className="muted small">Hire once, keep forever. Players from your manager's country make the team stronger. You have {coins.toLocaleString()} coins.</p>
+        <div className="mgr-list">
+          {MANAGERS.map((x) => {
+            const own = hired.includes(x.id), on = team.mgr === x.id, links = cards.filter((c) => c?.nation === x.nation).length;
+            return <button key={x.id} className={`mgr-card ${on ? "on" : ""}`} disabled={!own && coins < x.price} onClick={() => { if (useGame.getState().hire(x.id)) { sfx(own ? "flip" : "coin"); setOpen(false); } }}>
+              <MgrFace name={x.name} />
+              <b>{x.name}</b><small><Flag nation={x.nation} className="mgr-flag" /> {x.style}</small>
+              <span>Attack <b>+{pct(x.atk)}</b> · Defence <b>+{pct(x.def)}</b></span>
+              <small>{links} {x.nation} player{links === 1 ? "" : "s"} in your XI</small>
+              <em>{on ? "In charge" : own ? "Put in charge" : <><Coin /> {x.price.toLocaleString()}</>}</em>
+            </button>;
+          })}
+        </div>
+      </section>
+    </div>}
+  </>;
 }
 
 function Streak() {
@@ -111,7 +150,7 @@ function Lobby({ onGo, goPacks }: { onGo: (m: Mode) => void; goPacks: () => void
   const [code, setCode] = useState("");
   useEffect(() => { useGame.getState().xiSettle(); }, []);   // a match left half-watched pays out here
   // first visit: start from the best XI you own
-  useEffect(() => { if (!Object.keys(team).length && players >= 11) setTeam(autoXI(cards)); }, []);
+  useEffect(() => { if (!xiSquad(team).cards.some(Boolean) && players >= 11) setTeam(autoXI(cards)); }, []);
   const join = () => code.length === 4 && onGo({ kind: "guest", code });
   if (players < 11) return (
     <section className="stagebox panel xi-empty">
@@ -131,6 +170,7 @@ function Lobby({ onGo, goPacks }: { onGo: (m: Mode) => void; goPacks: () => void
         <h2>Your starting XI</h2>
         <XIStats team={team} />
         <button className="btn" onClick={() => { setTeam(autoXI(cards)); sfx("flip"); }}>⚡ Auto-pick best XI</button>
+        <ManagerBox team={team} />
         <Streak />
         <button className="btn go big" disabled={!full} onClick={() => onGo({ kind: "ai" })}>Play vs AI <small className="xi-win"><Coin /> win {k(PRIZE.ai)}</small></button>
         <button className="btn big hot" disabled={!full} onClick={() => onGo({ kind: "host" })}>Challenge a friend <small className="xi-win"><Coin /> win {k(PRIZE.online)}</small></button>
@@ -161,6 +201,7 @@ function Match(p: MatchProps) {
       <section className={`panel xi-result ${won ? "win" : "lose"}`}>
         <div className="xi-score num"><span className="p0">{p.names[0]}</span><b>{r.score[0]} – {r.score[1]}</b><span className="p1">{p.names[1]}</span></div>
         {r.pens && <p className="xi-pens">Level at full time. <b>{p.names[r.winner]}</b> win {r.pens[r.winner]}–{r.pens[1 - r.winner]} on penalties.</p>}
+        {p.teams.some((t) => t.mgr) && <p className="muted small">Managers: {p.teams.map((t) => getManager(t.mgr)?.name ?? "none").join(" vs ")}</p>}
         <p className="muted small">Strength {r.strength[p.me]} vs {r.strength[them]} (rating plus chemistry)</p>
         <Streak />
         <div className="row center wrap">
@@ -236,7 +277,7 @@ function AIGame({ onLeave }: { onLeave: () => void }) {
   const name = (useGame((s) => s.profile.name) || "You").slice(0, 14);
   const [m, setM] = useState(() => {
     const seed = newSeed(), rand = mulberry32(seed);
-    return { mine: team, rival: RIVALS[Math.floor(rand() * RIVALS.length)], ai: aiXI(xiSquad(team).rating, rand), seed };
+    return { mine: team, rival: RIVALS[Math.floor(rand() * RIVALS.length)], ai: aiXI(xiSquad(team).rating, rand, !!team.mgr), seed };
   });
   if (!isFull(m.mine)) return null;   // shortcut: the lobby only starts with a full XI; guards a stale tab
   return <Match key={m.seed} names={[name, m.rival]} teams={[m.mine, m.ai]} seed={m.seed} me={0} online={false} id={`ai-${m.seed}`}
@@ -334,6 +375,7 @@ function Online({ role, code, onLeave, goPacks }: { role: "host" | "guest"; code
             : role === "host" ? (room.code ? <InviteBox code={room.code} name={myName} joined={!!st?.names[1]} /> : <h2>Opening room…</h2>)
             : <h2>{st ? `Room ${code}` : connected ? "Connected! Waiting for the host…" : `Joining ${code}…`}</h2>}
           <XIStats team={team} />
+          <ManagerBox team={team} locked={mineReady} />
           {st && <ul className="xi-ready">
             <li className={mineReady ? "ok" : ""}><b>{myName} (you)</b><span>{mineReady ? "Ready ✓" : "Picking XI"}</span></li>
             <li className={theirReady ? "ok" : ""}><b>{them || "Your friend"}</b><span>{!them ? "Not here yet" : finished ? "Finished" : theirReady ? "Ready ✓" : "Picking XI"}</span></li>
