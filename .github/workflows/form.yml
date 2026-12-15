@@ -1,0 +1,26 @@
+name: Player form
+
+# Every morning: read the last 30 days of goals; if anyone's form changed, test and publish the new ratings.
+on:
+  schedule:
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  form:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: node scripts/form.mjs
+      - name: Test and publish
+        run: |
+          git diff --quiet src/data/form.json && { echo "No change"; exit 0; }
+          npm ci && npx tsc -b && npx vitest run
+          git config user.name "$(git log -1 --format=%an)" && git config user.email "$(git log -1 --format=%ae)"
+          git commit -m "Update player form" src/data/form.json && git push
