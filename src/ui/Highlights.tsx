@@ -9,6 +9,8 @@ import { squadOf, type Bidder, type MatchResult } from "../engine/auction";
 import { CATS, battles, show } from "../engine/showdown";
 import type { Dir } from "../engine/clash";
 import { highlights, manOfTheMatch, momentum, penStory, playerRatings, type HEvent } from "../engine/highlights";
+import { Replay } from "../engine/replay";
+import { MatchView } from "./MatchView";
 import { CardView } from "./CardView";
 import { sfx } from "./kit";
 
@@ -20,6 +22,8 @@ const INTRO_MS = 7000;
 // Measured: about 35–55s including the 7s line-ups.
 const TICK = 95, HOLD: Record<HEvent["kind"], number> = { goal: 2600, pen: 2300, save: 1000, miss: 900, stop: 900, card: 700, info: 450 };
 const PEN_MS = 5000;
+/** Real seconds each moment is acted out on the pitch before it is called (fast mode). */
+const ACT: Partial<Record<HEvent["kind"], number>> = { goal: 3200, save: 2600, miss: 2400, stop: 2400 };
 const DIRS: Dir[] = ["L", "C", "R"];
 const DIR_TEXT: Record<Dir, string> = { L: "left", C: "down the middle", R: "right" };
 const DIR_ICON: Record<Dir, string> = { L: "←", C: "●", R: "→" };
@@ -28,6 +32,9 @@ type Flash = { side: 0 | 1; who: string; text: string; goal: boolean };
 export function Highlights({ bs, formation, result, me, onDone }: { bs: [Bidder, Bidder]; formation: string; result: MatchResult; me: (0 | 1)[]; onDone: () => void }) {
   const tl = useMemo(() => highlights(bs, formation, result), [bs, formation, result]);
   const names = bs.map((b) => b.name);
+  // made once: online, every heartbeat sends a new `bs` object and must not restart the match
+  const [replay] = useState(() => new Replay(bs.map((b) => FORMATIONS[formation].filter((s) => b.team[s.id]).map((slot) => ({ slot, card: card(b.team[slot.id]) })))));
+  const [acting, setActing] = useState(false);   // the next moment is being played out on the pitch
   const [phase, setPhase] = useState<"intro" | "play" | "pen">("intro");
   const [minute, setMinute] = useState(0);
   const [shown, setShown] = useState(0);          // events revealed so far
@@ -46,7 +53,8 @@ export function Highlights({ bs, formation, result, me, onDone }: { bs: [Bidder,
   const reveal = (i: number, story?: string) => {
     const e = tl[i];
     if (story) setPenText((p) => ({ ...p, [i]: story }));
-    setShown(i + 1);
+    setShown(i + 1); setActing(false);
+    if (e.kind === "goal") replay.restart((1 - e.side) as 0 | 1, 2.2 * k);
     if (e.kind === "goal") { setFlash({ side: e.side, who: e.who, text: "GOAL!", goal: true }); sfx("goal"); sfx("crowd"); }
     else if (e.kind === "pen" && e.pen === "saved") { setFlash({ side: (1 - e.side) as 0 | 1, who: e.by!, text: "PENALTY SAVED!", goal: false }); sfx("crowd"); }
     else if (e.kind === "save" || e.kind === "stop") sfx("flip");
@@ -58,7 +66,10 @@ export function Highlights({ bs, formation, result, me, onDone }: { bs: [Bidder,
     if (hold) { const t = setTimeout(() => { setHold(0); setFlash(null); }, hold); return () => clearTimeout(t); }
     const e = tl[shown];
     if (e && e.min <= minute) {
-      if (e.kind === "pen") { setPhase("pen"); sfx("walkout"); return; }
+      if (acting) { const t = setTimeout(() => reveal(shown), ACT[e.kind]! * k); return () => clearTimeout(t); }
+      if (e.kind === "pen") { replay.penalty(e); setPhase("pen"); sfx("walkout"); return; }
+      // a penalty goal was already acted out as the penalty
+      if (ACT[e.kind] && !(tl[shown - 1]?.kind === "pen" && e.kind === "goal")) { replay.attack(e, (ACT[e.kind]! / 1000) * 0.97); setActing(true); return; }
       reveal(shown); return;
     }
     if (minute >= 90) { sfx("whistle"); const t = setTimeout(onDone, 1400 * k); return () => clearTimeout(t); }
@@ -66,7 +77,7 @@ export function Highlights({ bs, formation, result, me, onDone }: { bs: [Bidder,
     const t = setTimeout(() => setMinute((m) => m + 1), TICK * k); return () => clearTimeout(t);
     // deps matter: the auction screen re-renders every 50ms and must not restart these timers
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, hold, shown, minute, ht, k]);
+  }, [phase, hold, shown, minute, ht, k, acting]);
 
   const pen = phase === "pen" ? tl[shown] : undefined;
   // who calls the penalty: the taker's side if it is on this device, otherwise the keeper's
@@ -75,7 +86,7 @@ export function Highlights({ bs, formation, result, me, onDone }: { bs: [Bidder,
     if (!pen) return;
     const { shot, dive } = penStory(pen.pen!, d, takerPicks, shown);
     const t = card(pen.who).short, g = card(pen.by!).short;
-    setPhase("play");
+    setPhase("play"); replay.penaltyShot(pen.side, pen.pen === "goal"); if (pen.pen === "saved") replay.restart((1 - pen.side) as 0 | 1, 2);
     reveal(shown, pen.pen === "saved" ? `${g} guesses ${DIR_TEXT[dive]} and SAVES ${t}'s penalty!` : `${t} goes ${DIR_TEXT[shot]}, ${g} dives ${DIR_TEXT[dive]}…`);
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,6 +138,8 @@ export function Highlights({ bs, formation, result, me, onDone }: { bs: [Bidder,
           </motion.section>
         )}
       </AnimatePresence>
+
+      {phase !== "intro" && <MatchView replay={replay} minute={minute} clock={clock} slow={k} />}
 
       {phase !== "intro" && (
         <div className="feed" role="log" aria-label="Commentary">

@@ -1435,6 +1435,7 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .lm-bug .sb-bar i { background: linear-gradient(90deg, var(--lime), #2bd99a) }
 .lm-tick { animation: lm-blink 1s steps(2) infinite }
 @keyframes lm-blink { 50% { background: #d9ff8f } }
+.mv { display: block; width: min(560px, 100%); aspect-ratio: 1000 / 1304; justify-self: center; margin: 0 auto; border-radius: 14px; border: 1px solid var(--line) }
 .lm-mom { display: grid; grid-template-columns: 1fr minmax(120px, 2fr) 1fr; gap: 8px; align-items: center; font: 700 12px/1.1 var(--fd); letter-spacing: .06em; text-transform: uppercase }
 .lm-mom .p0 { color: var(--sky) } .lm-mom .p1 { color: var(--coral); text-align: right }
 .lm-mombar { height: 8px; border-radius: 4px; background: var(--coral); overflow: hidden; position: relative }
