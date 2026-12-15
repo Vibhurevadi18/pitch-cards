@@ -3,6 +3,7 @@
    When both XIs are in, the host rolls a seed; each device then plays the same match from the two XIs and
    that seed (engine/xi.ts playXI), so the score and highlights are identical on both. */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { getCard, type Card } from "../engine/catalog";
 import { DUEL_ORDER, PRIZE, XI_FORMATION, XI_SLOTS, aiXI, autoXI, cleanXI, isFull, optionsFor, place, playXI, playsAt, prizeFor, validTeam, xiSquad, type Team } from "../engine/xi";
@@ -118,7 +119,8 @@ function ManagerBox({ team, locked = false }: { team: Team; locked?: boolean }) 
       {m ? <MgrFace name={m.name} /> : <span className="mgr-face" aria-hidden="true">+</span>}
       <span><b>{m ? m.name : "Hire a manager"}</b><small>{m ? `+${pct(m.atk)} attack · +${pct(m.def)} defence` : "Boost your attack or defence"}</small></span>
     </button>
-    {open && <div className="overlay" onClick={() => setOpen(false)}>
+    {/* on <body>: the side panel would otherwise trap the overlay */}
+    {open && createPortal(<div className="overlay" onClick={() => setOpen(false)}>
       <section className="stagebox panel xi-chooser" role="dialog" aria-modal="true" aria-label="Choose your manager" onClick={(e) => e.stopPropagation()}>
         <div className="sidehead"><h2>Choose your manager</h2><button className="btn" autoFocus onClick={() => setOpen(false)}>Close</button></div>
         <p className="muted small">Hire once, keep forever. Players from your manager's country make the team stronger. You have {coins.toLocaleString()} coins.</p>
@@ -135,7 +137,7 @@ function ManagerBox({ team, locked = false }: { team: Team; locked?: boolean }) 
           })}
         </div>
       </section>
-    </div>}
+    </div>, document.body)}
   </>;
 }
 

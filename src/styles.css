@@ -1631,7 +1631,7 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .mgr-box { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; text-align: left; color: var(--text); font: inherit; background: var(--panel2); border: 1px solid var(--line2); border-radius: 12px; cursor: pointer }
 .mgr-box:hover:not(:disabled) { border-color: var(--lime) } .mgr-box b, .mgr-box small { display: block } .mgr-box small { color: var(--dim) }
 .mgr-face { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: 50% 12%; display: grid; place-items: center; background: var(--line2); font: 800 18px/1 var(--fd) }
-.mgr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px }
+.mgr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px }
 .mgr-card { display: grid; gap: 6px; justify-items: center; align-content: start; text-align: center; padding: 14px 10px; color: var(--text); font: inherit; font-size: 14px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 12px; cursor: pointer }
 .mgr-card:hover:not(:disabled), .mgr-card.on { border-color: var(--lime) } .mgr-card:disabled { opacity: .5; cursor: not-allowed }
 .mgr-card .mgr-face { width: 84px; height: 84px; font-size: 28px } .mgr-card small { color: var(--dim) } .mgr-card em { font: 700 17px/1 var(--fd); color: var(--lime) } .mgr-card em svg { width: 15px; height: 15px }
