@@ -1,9 +1,10 @@
-/* The owner's browser always has every dealt player and every manager, including ones added in later updates.
+/* The owner's browser always has every dealt player, every manager and a full wallet, including ones added in later updates.
    Opened once through a private link (#owner=<key>); only the key's SHA-256 is in the code, so the link can't be read from it. */
 import { useGame } from "./store";
 import { DEALT } from "./engine/art";
 import { MANAGERS } from "./data/managers";
 
+const COINS = 999_000_000;
 const KEY = "tw-owner", GIVEN = "tw-given", HASH = "2ffbf5f6e1486c4cfbe381cdf63d8c47a3370767c6bebea43570873c4792cb89";
 const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -12,6 +13,7 @@ const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("
 export function grantAll(all = true) {
   let given = new Set<string>(); try { if (!all) given = new Set(JSON.parse(localStorage.getItem(GIVEN) ?? "[]")); } catch { /* unreadable: give everything */ }
   const s = useGame.getState(), have = new Set(s.club.map((o) => o.cardId)), cards = DEALT.filter((c) => !have.has(c.id) && !given.has(c.id)), mgrs = MANAGERS.map((m) => m.id).filter((id) => !s.managers.includes(id));
+  if (s.coins < COINS) useGame.setState({ coins: COINS });   // topped up on every load
   if (cards.length || mgrs.length) useGame.setState({ club: [...s.club, ...cards.map((c) => ({ uid: `own-${c.id}`, cardId: c.id }))], managers: [...s.managers, ...mgrs] });
   if (typeof localStorage !== "undefined") localStorage.setItem(GIVEN, JSON.stringify(DEALT.map((c) => c.id)));
 }
