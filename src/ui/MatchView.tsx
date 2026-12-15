@@ -69,7 +69,7 @@ function drawMap(c: Ctx, r: Replay, done: number, clock: string) {
 export function MatchView({ replay, minute, clock, slow }: { replay: Replay; minute: number; clock: string; slow: number }) {
   const ref = useRef<HTMLCanvasElement>(null), live = useRef({ minute, clock, slow }); live.current = { minute, clock, slow };
   useEffect(() => {
-    const cv = ref.current!, c = cv.getContext("2d")!, k = Math.min(2, devicePixelRatio || 1) * Math.min(1, cv.clientWidth / W || 1); cv.width = W * k; cv.height = H * k;
+    const cv = ref.current!, c = cv.getContext("2d")!, k = Math.min(matchMedia("(pointer: coarse)").matches ? 1.5 : 2, devicePixelRatio || 1) * Math.min(1, cv.clientWidth / W || 1); cv.width = W * k; cv.height = H * k;
     let raf = 0, last = performance.now(), cam = replay.ball.x;
     const draw = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000) / live.current.slow; last = now;
