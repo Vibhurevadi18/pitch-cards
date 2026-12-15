@@ -43,7 +43,7 @@ function Players({ tabs }: { tabs: React.ReactNode }) {
   const v = useVirtualizer({ count: rows, getScrollElement: () => parent.current, estimateSize: () => 252, overscan: 3 });
   const spares = items.filter(({ c }) => (c.tier === "bronze" || c.tier === "silver" || c.tier === "gold") && c.overall < 78);
   const value = items.reduce((s, x) => s + x.c.price, 0);
-  // duplicates: every version of a player except your best one (3 Haalands -> sell the 2 lower ones)
+  // duplicates: lower versions of a player you own a better one of
   const dupes = useMemo(() => extraCopies(club), [club]);
   const [picking, setPicking] = useState(false), [picked, setPicked] = useState<Set<string>>(new Set());
   const toggle = (uid: string) => setPicked((p) => { const n = new Set(p); if (n.has(uid)) n.delete(uid); else n.add(uid); return n; });
@@ -58,7 +58,7 @@ function Players({ tabs }: { tabs: React.ReactNode }) {
       <div className="sidehead"><h2>Collection <span className="muted">· {items.length === club.length ? club.length : `${items.length} of ${club.length}`} cards · value {value.toLocaleString()}{waiting > 0 && ` · ${waiting} waiting for a photo`}</span></h2>
         <div className="row wrap">
           <button className="btn" aria-pressed={picking} onClick={() => (picking ? exitPick() : setPicking(true))}>{picking ? "Done" : "Select"}</button>
-          <button className="btn danger" disabled={!dupes.length} onClick={() => sellNow(dupes, `${dupes.length} duplicate${dupes.length > 1 ? "s" : ""} (one of every card is kept)`)}>Sell {dupes.length} duplicates</button>
+          <button className="btn danger" disabled={!dupes.length} onClick={() => sellNow(dupes, `${dupes.length} duplicate${dupes.length > 1 ? "s" : ""} (the best prime and best current card of each player stay)`)}>Sell {dupes.length} duplicates</button>
           <button className="btn danger" disabled={!spares.length} onClick={() => sellNow(spares.map((x) => x.o.uid), `${spares.length} spare cards under 78`)}>Sell {spares.length} spares</button>
         </div></div>
       {picking && (
