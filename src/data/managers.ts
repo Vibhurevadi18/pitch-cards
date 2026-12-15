@@ -33,5 +33,7 @@ export const MANAGERS: Manager[] = [
   { id: "bielsa", name: "Marcelo Bielsa", nation: "Argentina", style: "Non-stop running", atk: .13, def: 0, price: 50_000 },
   { id: "pochettino", name: "Mauricio Pochettino", nation: "Argentina", style: "Young and intense", atk: .08, def: .04, price: 40_000 },
   { id: "amorim", name: "Ruben Amorim", nation: "Portugal", style: "Back three", atk: .05, def: .05, price: 20_000 },
+  { id: "ted-lasso", name: "Ted Lasso", nation: "USA", style: "Believe", atk: .12, def: .06, price: 80_000 },
+  { id: "coach-beard", name: "Coach Beard", nation: "USA", style: "Reads everything", atk: .06, def: .11, price: 70_000 },
 ];
 export const getManager = (id: string | undefined) => MANAGERS.find((m) => m.id === id);
