@@ -1632,7 +1632,9 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .mgr-card .mgr-face { width: 84px; height: 84px; font-size: 28px } .mgr-card small { color: var(--dim) } .mgr-card em { font: 700 17px/1 var(--fd); color: var(--lime) } .mgr-card em svg { width: 15px; height: 15px }
 .mgr-flag { width: 18px; height: 12px; display: inline-block; vertical-align: -1px }
 
-.madeby { margin: 26px 0 8px; text-align: center; color: var(--dim); font-size: 14px } .madeby b { color: var(--text) }
+.foot { margin-top: 40px; overflow: hidden; text-align: center; color: var(--dim); font-size: 15px }
+.foot p { margin: 0 0 18px } .foot b { color: var(--lime) }
+.foot div { font: 800 13.2vw/.74 var(--fd); white-space: nowrap; user-select: none; color: transparent; background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.02)); -webkit-background-clip: text; background-clip: text }
 
 /* Quiz tab switch + Six-a-side Showdown */
 .quizswitch .btn.go { color: #04140d }
@@ -1701,7 +1703,6 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .opening:has(.walkout) .stadium *, .opening:has(.walkout) .stadium *::before, .opening:has(.walkout) .stadium *::after { animation: none !important; mix-blend-mode: normal; will-change: auto }
 .opening:has(.walkout) .st-sparks { display: none }
 .sd-empty.miss { color: var(--red, #ff5f6d); border-color: currentColor; display: grid; place-content: center; justify-items: center; line-height: 1 } .sd-empty.miss small { font-size: 9px; text-align: center }
-.madeby a { color: inherit }
 
 /* in-game "are you sure?" */
 .ask { margin: auto; padding: 0; border: 0; background: none; color: var(--text); width: min(460px, 100vw - 32px); max-height: 94vh; overflow: visible }
