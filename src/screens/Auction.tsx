@@ -12,7 +12,7 @@ import { bandOf } from "../engine/draft";
 import { CardView, cutUrl, Crest, Flag } from "../ui/CardView";
 import { Pyro } from "../ui/Pyro";
 import { Confetti, glowOf } from "../ui/PackOpening";
-import { Coin, openDetail, sfx, toast } from "../ui/kit";
+import { ask, Coin, openDetail, sfx, toast } from "../ui/kit";
 import { useDriver } from "../ui/useDriver";
 import { FullTime, Highlights } from "../ui/Highlights";
 import { useRoom } from "../net/room";
@@ -332,7 +332,7 @@ function AuctionRoom({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
         <b className="tvtitle">Transfer Window</b>
         <span className={`wclock num ${total - filled <= 3 ? "late" : ""}`}>{windowClock(filled, total)}</span>
         <span className="eyebrow">Lot {st.lotNo} · {filled}/{total} signed · {st.setup.bidding === "sealed" ? "Sealed bids" : "Live"}{st.setup.ai ? " · vs AI" : local ? "" : " · Online"}</span>
-        <button className="btn danger" onClick={() => { if (confirm("Leave this auction?")) onLeave(); }}>Leave</button>
+        <button className="btn danger" onClick={() => { ask({ title: "Leave this auction?", text: "You lose your squad and this match.", yes: "Leave", no: "Stay", onYes: onLeave }); }}>Leave</button>
       </div>
       <div className="aucroom">
         {([0, 1] as const).map((side) => <BidderPanel key={side} st={st} side={side} mine={me.includes(side)} send={send} local={local} say={side === 1 ? say : null} />)}

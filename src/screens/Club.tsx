@@ -1,14 +1,14 @@
 import { norm } from "../data/careers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useGame, cardOf, extraCopies } from "../store";
+import { useGame, cardOf, extraCopies, sellValue } from "../store";
 import { ManagerList } from "../ui/Managers";
 import { MANAGERS } from "../data/managers";
 import { hasArt } from "../engine/art";
 import { TIER_INFO, type Tier } from "../engine/catalog";
 import { POS_GROUP } from "../engine/ratings";
 import { CardView } from "../ui/CardView";
-import { openDetail, sfx, toast } from "../ui/kit";
+import { ask, openDetail, sfx, toast } from "../ui/kit";
 
 /* The club list is virtualised: only the visible rows of cards are ever in the DOM,
    so it stays fast with thousands of cards. */
@@ -47,8 +47,12 @@ function Players({ tabs }: { tabs: React.ReactNode }) {
   const dupes = useMemo(() => extraCopies(club), [club]);
   const [picking, setPicking] = useState(false), [picked, setPicked] = useState<Set<string>>(new Set());
   const toggle = (uid: string) => setPicked((p) => { const n = new Set(p); if (n.has(uid)) n.delete(uid); else n.add(uid); return n; });
-  const sellNow = (uids: string[], what: string) => {
-    if (!uids.length || !confirm(`Sell ${what}?`)) return;
+  const sellNow = (uids: string[], title: string, text: string) => {
+    if (!uids.length) return;
+    const ids = new Set(uids), cards = club.filter((o) => ids.has(o.uid)).map((o) => cardOf(o.cardId)).sort((a, b) => b.overall - a.overall);
+    ask({ title, text, yes: "Sell", no: "Keep them", cards, coins: sellValue(cards), onYes: () => sold(uids) });
+  };
+  const sold = (uids: string[]) => {
     const c = sell(uids); toast(`Sold ${uids.length} card${uids.length > 1 ? "s" : ""} · +${c.toLocaleString()} coins`); sfx("coin"); setPicked(new Set());
   };
   const exitPick = () => { setPicking(false); setPicked(new Set()); };
@@ -58,15 +62,15 @@ function Players({ tabs }: { tabs: React.ReactNode }) {
       <div className="sidehead"><h2>Collection <span className="muted">· {items.length === club.length ? club.length : `${items.length} of ${club.length}`} cards · value {value.toLocaleString()}{waiting > 0 && ` · ${waiting} waiting for a photo`}</span></h2>
         <div className="row wrap">
           <button className="btn" aria-pressed={picking} onClick={() => (picking ? exitPick() : setPicking(true))}>{picking ? "Done" : "Select"}</button>
-          <button className="btn danger" disabled={!dupes.length} onClick={() => sellNow(dupes, `${dupes.length} duplicate${dupes.length > 1 ? "s" : ""} (the best prime and best current card of each player stay)`)}>Sell {dupes.length} duplicates</button>
-          <button className="btn danger" disabled={!spares.length} onClick={() => sellNow(spares.map((x) => x.o.uid), `${spares.length} spare cards under 78`)}>Sell {spares.length} spares</button>
+          <button className="btn danger" disabled={!dupes.length} onClick={() => sellNow(dupes, `Sell ${dupes.length} duplicate${dupes.length > 1 ? "s" : ""}?`, "The best prime and best current card of each player stay.")}>Sell {dupes.length} duplicates</button>
+          <button className="btn danger" disabled={!spares.length} onClick={() => sellNow(spares.map((x) => x.o.uid), `Sell ${spares.length} spare${spares.length > 1 ? "s" : ""}?`, "Every bronze, silver and gold card rated under 78 in this list.")}>Sell {spares.length} spares</button>
         </div></div>
       {picking && (
         <div className="pickbar">
           <b>{picked.size} selected</b>
           <button className="btn" onClick={() => setPicked(new Set(items.map((x) => x.o.uid)))}>Select all shown ({items.length})</button>
           <button className="btn" disabled={!picked.size} onClick={() => setPicked(new Set())}>Clear</button>
-          <button className="btn go" disabled={!picked.size} onClick={() => sellNow([...picked], `${picked.size} selected card${picked.size > 1 ? "s" : ""}`)}>Sell selected</button>
+          <button className="btn go" disabled={!picked.size} onClick={() => sellNow([...picked], `Sell ${picked.size} card${picked.size > 1 ? "s" : ""}?`, "The cards you selected.")}>Sell selected</button>
         </div>)}
       <div className="filters">
         <input type="search" placeholder="Search name, club, nation" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />

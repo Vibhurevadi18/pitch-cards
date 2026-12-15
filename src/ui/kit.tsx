@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { AnimatePresence, motion } from "motion/react";
 import { ATTR_LABEL, OUTFIELD, GK_KEYS, type AttrKey } from "../engine/ratings";
@@ -50,6 +51,27 @@ export function sfx(kind: "tap" | "flip" | "win" | "lose" | "goal" | "walkout" |
     src.connect(f).connect(g).connect(ac.destination); src.start(t); src.stop(t + 2.4);
   }
   if (kind === "walkout") { tone(110, 1.4, "sawtooth", 0.06, 0, 330); [659, 880, 1175].forEach((f, i) => tone(f, 0.6, "sine", 0.05, 0.9 + i * 0.12)); }
+}
+
+/* "are you sure?" in the game's own style. A native <dialog>: it traps focus and closes on Escape by itself. */
+interface Ask { title: string; text: string; yes: string; no: string; coins?: number; cards?: Card[]; onYes: () => void }
+const useAsk = create<{ q: Ask | null }>(() => ({ q: null }));
+export const ask = (q: Ask) => { sfx("tap"); useAsk.setState({ q }); };
+export function AskModal() {
+  const q = useAsk((s) => s.q), ref = useRef<HTMLDialogElement>(null), close = () => useAsk.setState({ q: null });
+  useEffect(() => { if (q) ref.current?.showModal(); }, [q]);
+  if (!q) return null;
+  return (
+    <dialog ref={ref} className="ask" aria-labelledby="ask-t" onClose={close} onClick={(e) => e.target === e.currentTarget && close()} onKeyDown={(e) => e.stopPropagation()}>
+      <div className="askbox">
+        {!!q.cards?.length && <div className="askfan" aria-hidden="true">{q.cards.slice(0, 5).map((c, i, a) => <span key={c.id + i} style={{ "--r": `${(i - (a.length - 1) / 2) * 9}deg` } as React.CSSProperties}><CardView card={c} size="sm" tilt={false} /></span>)}</div>}
+        <h2 id="ask-t">{q.title}</h2>
+        <p className="muted">{q.text}</p>
+        {q.coins !== undefined && <p className="askcoins num">+<Coin /> {q.coins.toLocaleString()}</p>}
+        <div className="row center wrap"><button className="btn big" autoFocus onClick={close}>{q.no}</button><button className="btn go big" onClick={() => { close(); q.onYes(); }}>{q.yes}</button></div>
+      </div>
+    </dialog>
+  );
 }
 
 /* player detail */
