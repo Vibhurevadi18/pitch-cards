@@ -22,7 +22,7 @@ export interface Card {
   height: number; price: number;
 }
 
-const SHORT: Record<string, string> = { "Vinícius Júnior": "Vini Jr.", "Lamine Yamal": "Lamine Yamal", "Cristiano Ronaldo": "Ronaldo", "Son Heung-min": "Son", "Kim Min-jae": "Kim", "Lee Kang-in": "Lee", "Ronaldo Nazário": "R9", "Luis Suárez Charris": "Luis Suárez", "André-Frank Zambo Anguissa": "Anguissa", "Trent Alexander-Arnold": "Alexander-Arnold" };
+const SHORT: Record<string, string> = { "Jobe Bellingham": "Jobe", "Vinícius Júnior": "Vini Jr.", "Lamine Yamal": "Lamine Yamal", "Cristiano Ronaldo": "Ronaldo", "Son Heung-min": "Son", "Kim Min-jae": "Kim", "Lee Kang-in": "Lee", "Ronaldo Nazário": "R9", "Luis Suárez Charris": "Luis Suárez", "André-Frank Zambo Anguissa": "Anguissa", "Trent Alexander-Arnold": "Alexander-Arnold" };
 const shortName = (n: string) => {
   if (SHORT[n]) return SHORT[n];
   const parts = n.split(" ");
