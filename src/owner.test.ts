@@ -11,3 +11,12 @@ it("tops the owner up to every dealt card and manager once, keeping what is ther
   expect(s.coins).toBe(999_000_000);
   expect(s.club).toHaveLength(DEALT.length); expect(s.club[0].uid).toBe("mine"); expect(s.managers).toHaveLength(MANAGERS.length);
 });
+
+it("gives a sold card back on the next load", () => {
+  grantAll();
+  const jobe = useGame.getState().club.find((o) => o.cardId === "jobe-bellingham")!;
+  useGame.getState().sell([jobe.uid]);
+  expect(useGame.getState().club.some((o) => o.cardId === "jobe-bellingham")).toBe(false);
+  grantAll();
+  expect(useGame.getState().club.filter((o) => o.cardId === "jobe-bellingham")).toHaveLength(1);
+});
