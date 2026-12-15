@@ -21,3 +21,6 @@ describe("catalog ratings", () => {
 it("every prime or GOAT card beats the same player's current card", () => {
   for (const c of CATALOG.all.filter((c) => c.tier === "prime" || c.tier === "goat")) { const now = CATALOG.base.find((b) => b.baseId === c.baseId); if (now) expect(c.overall, c.name).toBeGreaterThan(now.overall); }
 });
+it("live form lifts current cards by at most 3 and never past 92", () => {
+  for (const c of CATALOG.base) if (c.form) { expect(c.form).toBeLessThanOrEqual(3); expect(c.overall).toBeLessThanOrEqual(92); expect(c.id).not.toContain("form"); }
+});

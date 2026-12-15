@@ -1663,3 +1663,5 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .sd-clock { width: 54px; font: 900 38px/1 var(--fd) } .sd-clock.hot { color: var(--coral) } .sd-err { flex-basis: 100%; color: var(--coral) }
 .sd-ask, .sd-end { order: -1 } .sd-ask { z-index: 2 }
 @media (max-width: 600px) { .sd-pitch { height: 400px } }
+
+.card .ep-tier.hot { background: #ff7a1a; color: #160800; box-shadow: none } .card .tierlbl.hot { color: #a33c00; font-weight: 800 }

@@ -150,7 +150,7 @@ export const CardView = memo(function CardView({ card, size = "md", onClick, til
     ref.current.style.setProperty("--mx", x * 100 + "%"); ref.current.style.setProperty("--my", y * 100 + "%");
   };
   const leave = () => { if (ref.current) { ref.current.style.transform = ""; ref.current.style.removeProperty("--mx"); ref.current.style.removeProperty("--my"); } };
-  const full = FULL_ART.has(card.tier);
+  const full = FULL_ART.has(card.tier), hot = !!card.form && (card.tier === "gold" || card.tier === "rare_gold" || card.tier === "silver" || card.tier === "bronze");
   const star = !full && card.overall >= 85 && (card.tier === "gold" || card.tier === "rare_gold");
   const epic = full || star;
   const kit = epic ? themeVars(card) : undefined;
@@ -168,7 +168,7 @@ export const CardView = memo(function CardView({ card, size = "md", onClick, til
           <div className="ep-art"><Portrait card={card} ep /></div>
           {alt && <img className="ep-act" src={alt} alt="" loading="lazy" decoding="async" draggable={false} />}
           <div className="ep-side"><b className="ovr">{card.overall}</b><small>{card.positions[0]}</small><Flag nation={card.nation} className="flag" />{card.club !== "Icons" && <Crest club={card.club} className="crest" />}</div>
-          <span className="ep-tier">{TIER_INFO[card.tier].label}</span>
+          <span className={`ep-tier ${hot ? "hot" : ""}`}>{hot ? `In form +${card.form}` : TIER_INFO[card.tier].label}</span>
           <div className="ep-name">{card.name.length > 17 ? card.short : card.name}</div>
           <div className="ep-foot"><span className="ep-stars">{STARS(card.overall)}</span><i className="ep-mark">TW</i></div>
           <i className="shine" />
@@ -194,7 +194,7 @@ export const CardView = memo(function CardView({ card, size = "md", onClick, til
         </>}
         <div className="strip"><Flag nation={card.nation} className="flag" /><Crest club={card.club} className="crest" /><em>{card.club} · {card.age} yrs</em></div>
         <div className="stats">{labels.map((l) => <span key={l}><em>{l}</em><b>{card.face[l]}</b></span>)}</div>
-        <div className="foot"><span className="rar">{RARITY[card.tier] ?? "●"}</span><span>{String(SET_NO.get(card.id) ?? 0).padStart(3, "0")}/{SET_SIZE}</span><span className="tierlbl">{TIER_INFO[card.tier].label}</span></div>
+        <div className="foot"><span className="rar">{RARITY[card.tier] ?? "●"}</span><span>{String(SET_NO.get(card.id) ?? 0).padStart(3, "0")}/{SET_SIZE}</span><span className={`tierlbl ${hot ? "hot" : ""}`}>{hot ? `In form +${card.form}` : TIER_INFO[card.tier].label}</span></div>
         <i className="shine" />
       </div>
     </Tag>

@@ -1,5 +1,6 @@
 /* Builds the card catalogue once at startup: base cards from the roster, then promo cards
    chosen by algorithm (Team of the Year, Team of the Week, Future Stars). */
+import FORM from "../data/form.json";
 import { ROSTER, ICONS, GOATS, PRIMES } from "../data/roster";
 import { CLUBS } from "../data/clubs";
 import { generateAttrs, faceOf, overallOf, priceOf, POS_GROUP, clamp, type Attrs, type Face, type AttrKey } from "./ratings";
@@ -14,6 +15,7 @@ export const TIER_INFO: Record<Tier, { label: string; mult: number }> = {
 };
 
 export interface Card {
+  form?: number;   // rating points from live form (current cards only)
   id: string; baseId: string; name: string; short: string; club: string; league: string; nation: string;
   positions: string[]; arch: string; tier: Tier; overall: number; face: Face; attrs: Attrs;
   age: number; foot: "R" | "L"; wf: number; sm: number; styles: string[]; stylesPlus: string[];
@@ -89,6 +91,9 @@ export function weekNumber(d = new Date()) {
   return Math.floor((d.getTime() - new Date(2026, 0, 5).getTime()) / (7 * 864e5));
 }
 
+/** Live form: goals in the last 30 days (src/data/form.json, refreshed daily) lift a current card by 1 to 3. */
+export const formBoost = (name: string) => { const g = (FORM as Record<string, number>)[name] ?? 0; return g >= 7 ? 3 : g >= 5 ? 2 : g >= 3 ? 1 : 0; };
+const FORM_CAP = 92;   // form never lifts a current player into legend territory
 const ICON_BONUS = 2;
 // Evolution: standout 2025/26 seasons, upgraded by how good the form was (+2..+4)
 const EVOS: [string, number][] = [
@@ -120,6 +125,13 @@ function buildCatalog() {
   const base = (ROSTER.trim().split("\n").map((l) => build(l, false)).filter(Boolean) as Card[]).map((c) => {
     if (!seen.has(c.id)) { seen.add(c.id); return c; }
     const id = `${c.id}-${slug(c.club)}`; seen.add(id); return { ...c, id, baseId: id };
+  });
+  // in-form players: same card, higher rating, always below their own prime
+  const peakOf = new Map([...GOATS.trim().split("\n"), ...PRIMES.trim().split("\n")].map((l) => l.split("|")).map((f) => [f[0].trim(), +f[5]]).concat(PEAKS.map((p) => [p[0], p[2]])) as [string, number][]);
+  base.forEach((c, i) => {
+    const by = formBoost(c.name); if (!by) return;
+    for (let want = Math.min(c.overall + by, FORM_CAP, (peakOf.get(c.name) ?? 99) - 1); want > c.overall; want--)
+      for (let k = 1; k <= 8; k++) { const x = boostBy(c, c.tier, k, "form"); if (x.overall === want) { base[i] = { ...x, id: c.id, form: want - c.overall }; return; } }
   });
   // legends get +2 on their roster level so a promo of a current youngster never outrates them
   const icons = ICONS.trim().split("\n").map((l) => build(l.replace(/^((?:[^|]*\|){5})(\d+)/, (_, pre, lv) => pre + Math.min(99, +lv + ICON_BONUS)), true)).filter(Boolean) as Card[];
