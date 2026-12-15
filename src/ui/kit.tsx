@@ -21,7 +21,7 @@ export function Toasts() {
 
 /* sound: tiny Web Audio synth, no files */
 let ac: AudioContext | null = null;
-export function sfx(kind: "tap" | "flip" | "win" | "lose" | "goal" | "walkout" | "coin") {
+export function sfx(kind: "tap" | "flip" | "win" | "lose" | "goal" | "walkout" | "coin" | "bid" | "beat" | "boom" | "whistle" | "crowd") {
   if (!useGame.getState().sound || typeof AudioContext === "undefined") return;
   try { ac ??= new AudioContext(); if (ac.state === "suspended") ac.resume(); } catch { return; }
   const t = ac.currentTime;
@@ -37,6 +37,18 @@ export function sfx(kind: "tap" | "flip" | "win" | "lose" | "goal" | "walkout" |
   if (kind === "win") [523, 659, 784].forEach((f, i) => tone(f, 0.22, "square", 0.05, i * 0.08));
   if (kind === "lose") tone(220, 0.35, "sawtooth", 0.05, 0, -90);
   if (kind === "goal") { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, "square", 0.05, i * 0.07)); tone(80, 0.6, "sine", 0.2); }
+  if (kind === "bid") { tone(140, 0.12, "square", 0.07, 0, -60); tone(880, 0.06, "triangle", 0.05, 0.01, 440); }
+  if (kind === "beat") { tone(62, 0.14, "sine", 0.35); tone(55, 0.16, "sine", 0.28, 0.18); }
+  if (kind === "boom") { tone(70, 0.9, "sine", 0.4, 0, -40); tone(1400, 0.5, "triangle", 0.03, 0.05, -900); }
+  if (kind === "whistle") [0, 0.28].forEach((at) => { tone(2900, 0.22, "sine", 0.05, at, 120); tone(3050, 0.22, "sine", 0.03, at) });
+  if (kind === "crowd") {
+    // stadium roar: band-passed noise that swells and fades
+    const n = ac.sampleRate * 2.4, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = buf; f.type = "bandpass"; f.frequency.value = 900; f.Q.value = 0.6;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + 2.3);
+    src.connect(f).connect(g).connect(ac.destination); src.start(t); src.stop(t + 2.4);
+  }
   if (kind === "walkout") { tone(110, 1.4, "sawtooth", 0.06, 0, 330); [659, 880, 1175].forEach((f, i) => tone(f, 0.6, "sine", 0.05, 0.9 + i * 0.12)); }
 }
 

@@ -1,15 +1,15 @@
 /* Builds the card catalogue once at startup: base cards from the roster, then promo cards
    chosen by algorithm (Team of the Year, Team of the Week, Future Stars). */
-import { ROSTER, ICONS } from "../data/roster";
+import { ROSTER, ICONS, GOATS, PRIMES } from "../data/roster";
 import { CLUBS } from "../data/clubs";
 import { generateAttrs, faceOf, overallOf, priceOf, POS_GROUP, clamp, type Attrs, type Face, type AttrKey } from "./ratings";
 import { hash, mulberry32, slug } from "./rng";
 
-export type Tier = "bronze" | "silver" | "gold" | "rare_gold" | "totw" | "future" | "toty" | "icon" | "flashback" | "evo";
+export type Tier = "bronze" | "silver" | "gold" | "rare_gold" | "totw" | "future" | "toty" | "icon" | "goat" | "prime" | "flashback" | "evo";
 export const TIER_INFO: Record<Tier, { label: string; mult: number }> = {
   bronze: { label: "Bronze", mult: 0.5 }, silver: { label: "Silver", mult: 0.75 }, gold: { label: "Gold", mult: 1 },
   rare_gold: { label: "Rare Gold", mult: 1.25 }, totw: { label: "Team of the Week", mult: 1.7 }, future: { label: "Future Stars", mult: 2 },
-  toty: { label: "Team of the Year", mult: 3.2 }, icon: { label: "Icon", mult: 2.6 }, flashback: { label: "Flashback", mult: 2.2 },
+  toty: { label: "Team of the Year", mult: 3.2 }, icon: { label: "Icon", mult: 2.6 }, goat: { label: "GOAT · Prime", mult: 4 }, prime: { label: "Prime", mult: 3 }, flashback: { label: "Flashback", mult: 2.2 },
   evo: { label: "Evolution", mult: 1.4 },
 };
 
@@ -54,8 +54,13 @@ function build(line: string, isIcon: boolean): Card | null {
   };
 }
 
-/** Boost a card into a promo version: raises the attributes that matter for its position. */
-export function boost(c: Card, tier: Tier, by: number, suffix: string): Card {
+/** Boost a card into a promo version: raises the attributes that matter for its position.
+    `cap` keeps promos of current players below the legends: the boost shrinks until the overall fits. */
+export function boost(c: Card, tier: Tier, by: number, suffix: string, cap = 99): Card {
+  for (let b = by; b > 0; b--) { const x = boostBy(c, tier, b, suffix); if (x.overall <= Math.max(cap, c.overall)) return x; }
+  return boostBy(c, tier, 0, suffix);
+}
+function boostBy(c: Card, tier: Tier, by: number, suffix: string): Card {
   const a = { ...c.attrs };
   const g = POS_GROUP[c.positions[0]];
   const focus: AttrKey[] = g === "GK" ? ["gkDiving", "gkHandling", "gkReflexes", "gkPositioning", "gkKicking"]
@@ -84,6 +89,20 @@ export function weekNumber(d = new Date()) {
   return Math.floor((d.getTime() - new Date(2026, 0, 5).getTime()) / (7 * 864e5));
 }
 
+const ICON_BONUS = 2;
+// Evolution: standout 2025/26 seasons, upgraded by how good the form was (+2..+4)
+const EVOS: [string, number][] = [
+  ["Nico O'Reilly", 4], ["Elliot Anderson", 3], ["Matheus Nunes", 3], ["Senne Lammens", 4], ["Eric García", 3],
+  ["Marcos Llorente", 3], ["Yan Diomande", 4], ["Endrick", 4], ["Hugo Ekitiké", 3], ["Morgan Rogers", 3],
+  ["Rayan Cherki", 2], ["Lennart Karl", 4], ["Kenan Yıldız", 3], ["Nico Paz", 3], ["João Pedro", 2],
+];
+// Flashback: current veterans at a famous past peak: [name, club that season, peak level, age then]
+const FLASHBACKS: [string, string, number, number][] = [
+  ["Mohamed Salah", "Liverpool", 93, 25], ["Jan Oblak", "Atlético Madrid", 92, 27], ["Alisson", "Liverpool", 91, 26],
+  ["Joshua Kimmich", "Bayern Munich", 91, 25], ["Victor Osimhen", "Napoli", 91, 24], ["Bruno Fernandes", "Manchester United", 90, 26],
+  ["Bernardo Silva", "Manchester City", 89, 24], ["Marquinhos", "Paris Saint-Germain", 89, 26], ["Granit Xhaka", "Bayer Leverkusen", 88, 31],
+  ["Yassine Bounou", "Sevilla", 88, 31], ["Theo Hernández", "AC Milan", 88, 24],
+];
 const CATALOG_BASE = (base: Card[], id: string) => base.find((c) => c.baseId === id)!;
 
 function buildCatalog() {
@@ -92,18 +111,32 @@ function buildCatalog() {
     if (!seen.has(c.id)) { seen.add(c.id); return c; }
     const id = `${c.id}-${slug(c.club)}`; seen.add(id); return { ...c, id, baseId: id };
   });
-  const icons = ICONS.trim().split("\n").map((l) => build(l, true)).filter(Boolean) as Card[];
+  // legends get +2 on their roster level so a promo of a current youngster never outrates them
+  const icons = ICONS.trim().split("\n").map((l) => build(l.replace(/^((?:[^|]*\|){5})(\d+)/, (_, pre, lv) => pre + Math.min(99, +lv + ICON_BONUS)), true)).filter(Boolean) as Card[];
+  // GOAT prime cards: same baseId as the player's other card, so one version per auction
+  const special = (list: string, tier: Tier) => (list.trim().split("\n").map((l) => build(l, true)).filter(Boolean) as Card[]).map((c) => ({ ...c, id: `${c.baseId}-${tier}`, tier, price: priceOf(c.overall, TIER_INFO[tier].mult) }));
+  const goats = special(GOATS, "goat"), primes = special(PRIMES, "prime");
+  // no promo of a current player may outrate the weakest legend
+  const iconFloor = Math.min(...icons.map((c) => c.overall));
+  const promoCap = (cap: number) => Math.min(cap, iconFloor);
+  const byName = (n: string) => base.find((c) => c.name === n)!;
   // Team of the Year: the algorithm's best XI
-  const toty = bestXI(base).map((c) => boost(c, "toty", 5, "toty"));
+  const toty = bestXI(base).map((c) => boost(c, "toty", 4, "toty", 94));
   // Future Stars: best 8 players aged 21 or under
-  const future = base.filter((c) => c.age <= 21 && c.overall >= 74).sort((a, b) => b.overall - a.overall).slice(0, 8).map((c) => boost(c, "future", 6, "fs"));
+  const future = base.filter((c) => c.age <= 21 && c.overall >= 74).sort((a, b) => b.overall - a.overall).filter((c) => c.overall < promoCap(88)).slice(0, 8).map((c) => boost(c, "future", 3, "fs", promoCap(88)));
   // Team of the Week: a seeded weekly pick of in-form golds
   const rand = mulberry32(weekNumber() * 7919 + 13);
   const form = base.filter((c) => c.overall >= 76 && c.overall <= 85).map((c) => ({ c, k: c.overall + rand() * 18 }));
-  const totw = bestXI(form.sort((a, b) => b.k - a.k).map((x) => x.c).map((c, i) => ({ ...c, overall: 1000 - i }))).map((c) => boost(CATALOG_BASE(base, c.baseId), "totw", 3, "totw"));
-  const all = [...base, ...icons, ...toty, ...future, ...totw];
-  const byId = new Map(all.map((c) => [c.id, c]));
-  return { all, base, icons, toty, future, totw, byId };
+  const totw = bestXI(form.sort((a, b) => b.k - a.k).map((x) => x.c).map((c, i) => ({ ...c, overall: 1000 - i }))).map((c) => boost(CATALOG_BASE(base, c.baseId), "totw", 2, "totw", promoCap(88)));
+  const evo = EVOS.map(([n, by]) => boost(byName(n), "evo", by, "evo", promoCap(93)));
+  const flashback = FLASHBACKS.map(([n, club, lvl, age]) => {
+    const c = boost(byName(n), "flashback", lvl - byName(n).overall + 2, "flashback", Math.min(94, lvl));
+    return { ...c, club, league: CLUBS[club]?.league ?? c.league, age };
+  });
+  // a player can have both a current card and a peak (Prime/GOAT) one; they share a baseId, so an auction deals only one of them
+  const all = [...base, ...icons, ...goats, ...primes, ...toty, ...future, ...totw, ...evo, ...flashback];
+  const byId = new Map([...base, ...all].map((c) => [c.id, c]));
+  return { all, base, icons, toty, future, totw, evo, flashback, byId };
 }
 
 export const CATALOG = buildCatalog();

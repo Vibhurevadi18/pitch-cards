@@ -3,12 +3,19 @@
    A Wikipedia page is only accepted when its short description says it is about an
    (association) footballer, so namesakes never supply the photo. Lookup order:
    PHOTO_TITLES override -> exact page title -> search "<name>" footballer <club>. */
+import STATIC from "../data/photos.json";
 import { useEffect, useState } from "react";
 
 /** Exact Wikipedia titles for names that are ambiguous or don't resolve on their own. */
 export const PHOTO_TITLES: Record<string, string> = {
   "Rodri": "Rodri (footballer, born 1996)",
   "Raphinha": "Raphinha",
+  "Neymar": "Neymar",
+  "Marcelo": "Marcelo (footballer, born 1988)",
+  "Thiago Silva": "Thiago Silva",
+  "Raúl": "Raúl (footballer)",
+  "Romário": "Romário",
+  "Rivaldo": "Rivaldo",
   "Pedri": "Pedri",
   "Gavi": "Gavi (footballer)",
   "Ronaldo Nazário": "Ronaldo (Brazilian footballer)",
@@ -93,10 +100,11 @@ export const PHOTO_TITLES: Record<string, string> = {
   "Senny Mayulu": "Senny Mayulu",
 };
 
-const KEY = "pitch-cards-photos-v2";
-const API = "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=360";
+const KEY = "pitch-cards-photos-v3";   // v3: sharper 640px images (re-fetched once)
+const API = "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=640";
 const store = typeof localStorage === "undefined" ? undefined : localStorage;
-const cache: Record<string, string | null> = (() => { try { store?.removeItem("pitch-cards-photos-v1"); return JSON.parse(store?.getItem(KEY) ?? "{}"); } catch { return {}; } })();
+// Checked photos shipped with the game (scripts/photos.mjs) win; live lookups only fill gaps.
+const cache: Record<string, string | null> = (() => { try { store?.removeItem("pitch-cards-photos-v1"); store?.removeItem("pitch-cards-photos-v2"); return { ...JSON.parse(store?.getItem(KEY) ?? "{}"), ...STATIC }; } catch { return { ...STATIC }; } })();
 const waiting = new Map<string, Set<(u: string | null) => void>>();
 const queue: { name: string; club?: string }[] = [];
 let active = 0, saveT: ReturnType<typeof setTimeout> | undefined;

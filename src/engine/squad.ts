@@ -40,6 +40,10 @@ export function fit(c: Card, pos: string): Fit {
   return "off";
 }
 
+/** Rating lost playing out of position (not even a related role): 10, or 25 when a keeper and an outfielder swap.
+    Natural and related roles play at full rating, so the auction (which never places "off" cards) is unaffected. */
+export const oopPenalty = (c: Card, pos: string) => (fit(c, pos) !== "off" ? 0 : pos === "GK" || c.positions.includes("GK") ? 25 : 10);
+
 /** Chemistry: each player earns 0–3 from teammates sharing their club, league and nation. Icons always max. */
 export function chemistry(slots: Slot[], cards: (Card | undefined)[]) {
   const on = cards.map((c, i) => (c && fit(c, slots[i].pos) !== "off" ? c : undefined));

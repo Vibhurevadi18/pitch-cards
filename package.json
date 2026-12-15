@@ -1,5 +1,5 @@
 {
-  "name": "deadline-day",
+  "name": "transfer-window",
   "private": true,
   "version": "0.1.0",
   "description": "Browser football card game: drafts, a live two-player auction, and real-time matches.",
@@ -13,12 +13,16 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "radio:update": "node scripts/radio-tracks.mjs"
+    "radio:update": "node scripts/radio-tracks.mjs",
+    "crests:update": "node scripts/crests.mjs",
+    "photos:prime": "node scripts/prime-photos.mjs",
+    "photos:update": "node scripts/photos.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.3.0",
     "@tanstack/react-virtual": "^3.14.33",
     "motion": "^15.0.2",
+    "mqtt": "^5.17.0",
     "peerjs": "^1.5.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

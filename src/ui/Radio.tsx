@@ -3,6 +3,7 @@
    no "next track" command. The track list comes from src/data/radio.json (npm run radio:update).
    The player stays mounted once started, so music keeps going while you switch tabs. */
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import TRACKS from "../data/radio.json";
 
 export const PLAYLIST_ID = "6Q9GR3X8sX0m2TE46SJLga";   // open.spotify.com/playlist/<id>
@@ -25,6 +26,7 @@ export function Radio() {
   const [open, setOpen] = useState(false);
   const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [preview, setPreview] = useState(false);   // Spotify serves 30s clips when the embed cannot see your login
   const [idx, setIdx] = useState(() => Math.floor(Math.random() * TRACKS.length));
   const mount = useRef<HTMLDivElement>(null);
   const ctrl = useRef<Controller | null>(null);
@@ -40,11 +42,12 @@ export function Radio() {
     let dead = false;
     loadApi().then((a) => {
       if (dead || !mount.current) return;
-      a.createController(mount.current, { uri: TRACKS[idxRef.current].uri, width: "100%", height: 152 }, (c) => {
+      a.createController(mount.current, { uri: TRACKS[idxRef.current].uri, width: "100%", height: 80 }, (c) => {
         ctrl.current = c;
         c.addListener("ready", () => c.play());
         c.addListener("playback_update", ({ data }) => {
           setPlaying(!data.isPaused);
+          if (data.duration > 0) setPreview(data.duration <= 31000);
           // song finished (full track, or the 30s preview): move on to the next one
           if (data.duration > 0 && data.position >= data.duration - 800 && ended.current !== idxRef.current) { ended.current = idxRef.current; nextRef.current(); }
         });
@@ -58,27 +61,32 @@ export function Radio() {
   const toggle = () => (ctrl.current ? ctrl.current.togglePlay() : setStarted(true));
   return (
     <>
-      <div className="radiobar">
-        <button className={`btn radiobtn ${open ? "on" : ""} ${playing ? "playing" : ""}`} onClick={() => { setOpen(!open); setStarted(true); }} aria-expanded={open}>
-          <span aria-hidden>📻</span> Radio{playing && <i className="eq" aria-label="playing"><b /><b /><b /></i>}
-        </button>
-        {started && <>
-          <button className="iconbtn" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>{playing ? "⏸" : "▶"}</button>
-          <button className="iconbtn" onClick={next} aria-label="Next song">⏭</button>
-        </>}
-      </div>
-      {started && (
+      {/* header holds one button; the song and its controls live in the panel so the header never gets crowded */}
+      <button className={`btn radiobtn ${open ? "on" : ""} ${playing ? "playing" : ""}`} onClick={() => { setOpen(!open); setStarted(true); }} aria-expanded={open} title={started ? `${t.title} · ${t.artist}` : "Radio"}>
+        <span aria-hidden>📻</span> Radio{playing && <i className="eq" aria-label="playing"><b /><b /><b /></i>}
+      </button>
+      {/* portal: the header's backdrop-filter would otherwise trap this fixed box inside the header */}
+      {started && createPortal(
         <aside className="radio" hidden={!open} aria-label="Radio">
-          <div className="radiohead"><span className="eyebrow">📻 Deadline Day Radio</span><button className="radioclose" onClick={() => setOpen(false)} aria-label="Hide radio">✕</button></div>
-          <div className="nowplaying"><b>{t.title}</b><span className="muted">{t.artist}</span></div>
+          <div className="radiohead">
+            <div className="radionow"><span className="muted small">Song {idx + 1} of {TRACKS.length}</span><b>{t.title}</b><span className="muted">{t.artist}</span></div>
+            <button className="radioclose" onClick={() => setOpen(false)} aria-label="Hide radio">✕</button>
+          </div>
           <div className="radioctl">
             <button className="btn" onClick={() => go(stepTrack(idx, -1))} aria-label="Previous song">⏮</button>
-            <button className="btn go" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>{playing ? "⏸ Pause" : "▶ Play"}</button>
+            <button className="btn go" onClick={toggle}>{playing ? "⏸ Pause" : "▶ Play"}</button>
             <button className="btn" onClick={next} aria-label="Next song">⏭</button>
           </div>
           <div className="radioplayer"><div ref={mount} /></div>
-          <p className="muted small">Song {idx + 1} of {TRACKS.length}. Full songs need you logged in to Spotify in this browser; otherwise Spotify plays 30-second previews.</p>
-        </aside>
+          {preview && <details className="radiohint">
+            <summary><b>Only 30-second previews</b> · how to get full songs</summary>
+            <ol>
+              <li><a href="https://accounts.spotify.com/login" target="_blank" rel="noreferrer">Log in to Spotify</a> in this browser.</li>
+              <li>Brave: click the 🦁 lion in the address bar → set <b>Cross-site cookies</b> to <b>Allowed</b>. (Chrome/Edge: allow third-party cookies for this site.)</li>
+              <li>Reload the game.</li>
+            </ol>
+          </details>}
+        </aside>, document.body
       )}
     </>
   );
