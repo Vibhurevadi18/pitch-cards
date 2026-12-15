@@ -139,15 +139,8 @@ export const useGame = create<State & Actions>()(persist((set, get) => ({
 
 export const cardOf = (id: string) => getCard(id) ?? CATALOG.base[0];
 
-/** Extra copies of the same player (any version): keeps the highest-rated one of each, returns the rest's uids. */
-export function extraCopies(club: Owned[], card: (id: string) => Card = cardOf) {
-  const best = new Map<string, { uid: string; c: Card }>(); const extra: string[] = [];
-  for (const o of club) {
-    const c = card(o.cardId), b = best.get(c.name);
-    if (!b) { best.set(c.name, { uid: o.uid, c }); continue; }
-    const better = c.overall > b.c.overall || (c.overall === b.c.overall && c.price > b.c.price);
-    extra.push(better ? b.uid : o.uid);
-    if (better) best.set(c.name, { uid: o.uid, c });
-  }
-  return extra;
+/** Extra copies of the exact same card. A prime and a current card of one player are different cards: both stay. */
+export function extraCopies(club: Owned[]) {
+  const seen = new Set<string>();
+  return club.filter((o) => seen.has(o.cardId) || !seen.add(o.cardId)).map((o) => o.uid);
 }

@@ -2,6 +2,8 @@ import { norm } from "../data/careers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useGame, cardOf, extraCopies } from "../store";
+import { ManagerList } from "../ui/Managers";
+import { MANAGERS } from "../data/managers";
 import { hasArt } from "../engine/art";
 import { TIER_INFO, type Tier } from "../engine/catalog";
 import { POS_GROUP } from "../engine/ratings";
@@ -41,12 +43,19 @@ export default function Club() {
     const c = sell(uids); toast(`Sold ${uids.length} card${uids.length > 1 ? "s" : ""} · +${c.toLocaleString()} coins`); sfx("coin"); setPicked(new Set());
   };
   const exitPick = () => { setPicking(false); setPicked(new Set()); };
+  const [view, setView] = useState<"players" | "managers">("players"), hired = useGame((s) => s.managers.length);
+  const tabs = <div className="row wrap quizswitch">
+    <button className={`btn ${view === "players" ? "go" : ""}`} aria-pressed={view === "players"} onClick={() => setView("players")}>Players</button>
+    <button className={`btn ${view === "managers" ? "go" : ""}`} aria-pressed={view === "managers"} onClick={() => setView("managers")}>Managers {hired}/{MANAGERS.length}</button>
+  </div>;
+  if (view === "managers") return <section className="panel">{tabs}<h2>Managers</h2><p className="muted small">Hire once, keep forever. The one in charge leads your XI.</p><ManagerList /></section>;
   return (
     <section className="panel">
+      {tabs}
       <div className="sidehead"><h2>Collection <span className="muted">· {items.length === club.length ? club.length : `${items.length} of ${club.length}`} cards · value {value.toLocaleString()}{waiting > 0 && ` · ${waiting} waiting for a photo`}</span></h2>
         <div className="row wrap">
           <button className="btn" aria-pressed={picking} onClick={() => (picking ? exitPick() : setPicking(true))}>{picking ? "Done" : "Select"}</button>
-          <button className="btn danger" disabled={!dupes.length} onClick={() => sellNow(dupes, `${dupes.length} duplicate${dupes.length > 1 ? "s" : ""}(your best version of each player is kept)`)}>Sell {dupes.length} duplicates</button>
+          <button className="btn danger" disabled={!dupes.length} onClick={() => sellNow(dupes, `${dupes.length} duplicate${dupes.length > 1 ? "s" : ""} (one of every card is kept)`)}>Sell {dupes.length} duplicates</button>
           <button className="btn danger" disabled={!spares.length} onClick={() => sellNow(spares.map((x) => x.o.uid), `${spares.length} spare cards under 78`)}>Sell {spares.length} spares</button>
         </div></div>
       {picking && (

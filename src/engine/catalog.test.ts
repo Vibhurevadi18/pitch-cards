@@ -18,3 +18,6 @@ describe("catalog ratings", () => {
     for (const c of of("flashback")) { expect(c.overall).toBeLessThanOrEqual(94); expect(c.id.endsWith("-flashback")).toBe(true); }
   });
 });
+it("every prime or GOAT card beats the same player's current card", () => {
+  for (const c of CATALOG.all.filter((c) => c.tier === "prime" || c.tier === "goat")) { const now = CATALOG.base.find((b) => b.baseId === c.baseId); if (now) expect(c.overall, c.name).toBeGreaterThan(now.overall); }
+});

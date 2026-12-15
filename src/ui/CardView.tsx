@@ -75,6 +75,7 @@ export const CELEBRATIONS: Record<string, string> = {
 export function cutUrl(card: Card): string | undefined {
   const s = slug(card.name), peak = PEAK_TIERS.has(card.tier);
   if (peak && s === "neymar") return "/cutouts/p-neymar.webp";   // his celebration shot is Al-Hilal, the card is Barcelona
+  if (s === "neymar") return "/cutouts/c-neymar.webp";
   for (const k of peak ? [`c-${s}`, `p-${s}`, s] : [s]) if (CUT.has(k)) return `/cutouts/${k}.webp`;
 }
 /** The celebration cutout, any tier (used by the walkout). */

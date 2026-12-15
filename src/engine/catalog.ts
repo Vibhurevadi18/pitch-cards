@@ -103,6 +103,16 @@ const FLASHBACKS: [string, string, number, number][] = [
   ["Bernardo Silva", "Manchester City", 89, 24], ["Marquinhos", "Paris Saint-Germain", 89, 26], ["Granit Xhaka", "Bayer Leverkusen", 88, 31],
   ["Yassine Bounou", "Sevilla", 88, 31], ["Theo Hernández", "AC Milan", 88, 24],
 ];
+// Prime cards of current players, at their best season: [name, club then, peak level, age then]
+const PEAKS: [string, string, number, number][] = [
+  ["Hakan Çalhanoğlu", "Inter", 88, 30], ["Antonio Rüdiger", "Real Madrid", 88, 31], ["Emiliano Martínez", "Aston Villa", 89, 30], ["Mike Maignan", "AC Milan", 89, 26],
+  ["Yann Sommer", "Inter", 88, 34], ["Andy Robertson", "Liverpool", 88, 25], ["João Cancelo", "Manchester City", 88, 28], ["John Stones", "Manchester City", 87, 29],
+  ["Jack Grealish", "Manchester City", 87, 27], ["Serge Gnabry", "Bayern Munich", 88, 25], ["Leon Goretzka", "Bayern Munich", 87, 25], ["Milan Škriniar", "Inter", 87, 26],
+  ["Mateo Kovačić", "Manchester City", 86, 29], ["Giovanni Di Lorenzo", "Napoli", 86, 29], ["Stanislav Lobotka", "Napoli", 86, 28], ["Rodrigo De Paul", "Atlético Madrid", 86, 28],
+  ["José María Giménez", "Atlético Madrid", 86, 26], ["Gerard Moreno", "Villarreal", 86, 29], ["Dani Parejo", "Villarreal", 86, 32], ["Harry Maguire", "Manchester United", 85, 26],
+  ["Édouard Mendy", "Al Ahli", 86, 30], ["Olivier Giroud", "AC Milan", 85, 35], ["Leandro Trossard", "Arsenal", 85, 29], ["Ollie Watkins", "Aston Villa", 86, 28],
+  ["Francesco Acerbi", "Inter", 85, 35], ["João Palhinha", "Bayern Munich", 85, 28], ["Nathan Aké", "Manchester City", 85, 28], ["Kevin Trapp", "Eintracht Frankfurt", 85, 31],
+];
 const CATALOG_BASE = (base: Card[], id: string) => base.find((c) => c.baseId === id)!;
 
 function buildCatalog() {
@@ -129,12 +139,16 @@ function buildCatalog() {
   const form = base.filter((c) => c.overall >= 76 && c.overall <= 85).map((c) => ({ c, k: c.overall + rand() * 18 }));
   const totw = bestXI(form.sort((a, b) => b.k - a.k).map((x) => x.c).map((c, i) => ({ ...c, overall: 1000 - i }))).map((c) => boost(CATALOG_BASE(base, c.baseId), "totw", 2, "totw", promoCap(88)));
   const evo = EVOS.map(([n, by]) => boost(byName(n), "evo", by, "evo", promoCap(93)));
+  const peaks = PEAKS.map(([n, club, lvl, age]) => {
+    const c = boost(byName(n), "prime", lvl - byName(n).overall + 3, "prime", lvl);
+    return { ...c, club, league: CLUBS[club]?.league ?? c.league, age };
+  });
   const flashback = FLASHBACKS.map(([n, club, lvl, age]) => {
     const c = boost(byName(n), "flashback", lvl - byName(n).overall + 2, "flashback", Math.min(94, lvl));
     return { ...c, club, league: CLUBS[club]?.league ?? c.league, age };
   });
   // a player can have both a current card and a peak (Prime/GOAT) one; they share a baseId, so an auction deals only one of them
-  const all = [...base, ...icons, ...goats, ...primes, ...toty, ...future, ...totw, ...evo, ...flashback];
+  const all = [...base, ...icons, ...goats, ...primes, ...peaks, ...toty, ...future, ...totw, ...evo, ...flashback];
   const byId = new Map([...base, ...all].map((c) => [c.id, c]));
   return { all, base, icons, toty, future, totw, evo, flashback, byId };
 }

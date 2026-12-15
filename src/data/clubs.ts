@@ -64,6 +64,7 @@ export const CLUBS: Record<string, ClubInfo> = {
   "Leeds United": c("Premier League", "#ffffff", "#1d428a", "LEE"),
   "Sunderland": c("Premier League", "#eb172b", "#ffffff", "SUN"),
   "Burnley": c("Premier League", "#6c1d45", "#99d6ea", "BUR"),
+  "Santos": c("Brasileirão", "#111111", "#ffffff", "SAN"),
   "Valencia": c(L.LL, "#ffffff", "#ee3524", "VAL"),
   "Sevilla": c(L.LL, "#ffffff", "#d80027", "SEV"),
   "Como": c(L.SA, "#1b3f8b", "#ffffff", "COM"),

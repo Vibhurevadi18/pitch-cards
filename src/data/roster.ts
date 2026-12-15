@@ -1,5 +1,5 @@
 /* Real players, squads as of the 2025/26 season.
-   Overalls follow EA's published FC 27 ratings (checked 2026-12-15), except Bellingham, who stays 97 on purpose.
+   Overalls follow EA's published FC 27 ratings (checked 2026-12-15), except Bellingham, who stays 97 on purpose, and Neymar, who is not in EA's list.
    The other attributes are this game's own: each line gives an archetype and a level, and the
    rating engine (src/engine/ratings.ts) generates every attribute from those.
    Format:  name | club | nation | positions | archetype | level | age | foot | weak foot | skill moves | playstyles (+ = PlayStyle+)
@@ -517,6 +517,7 @@ Nico O'Reilly|Manchester City|England|LB/CM|FBa|83|21|L|3|3|Relentless
 Aleksandar Pavlović|Bayern Munich|Germany|CDM/CM|DMp|83|22|L|4|3|Tiki Taka+
 Can Uzun|Eintracht Frankfurt|Turkey|CAM|AM|78|20|L|4|4|Technical
 Thomas Müller|LA Galaxy|Germany|CAM/CF|AM|80|37|R|4|3|Incisive Pass
+Neymar|Santos|Brazil|LW/CAM|AM|82|34|R|5|5|Trickster+,Finesse Shot,Technical
 `;
 
 /* Icons: retired legends at their peak. Club is "Icons" so they link to everyone. */
