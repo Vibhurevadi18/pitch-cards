@@ -2,6 +2,7 @@ import { norm } from "../data/careers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useGame, cardOf, extraCopies } from "../store";
+import { hasArt } from "../engine/art";
 import { TIER_INFO, type Tier } from "../engine/catalog";
 import { POS_GROUP } from "../engine/ratings";
 import { CardView } from "../ui/CardView";
@@ -10,7 +11,10 @@ import { openDetail, sfx, toast } from "../ui/kit";
 /* The club list is virtualised: only the visible rows of cards are ever in the DOM,
    so it stays fast with thousands of cards. */
 export default function Club() {
-  const club = useGame((s) => s.club), sell = useGame((s) => s.sell), set = useGame((s) => s.set);
+  const all = useGame((s) => s.club);
+  // cards still waiting for a photo stay owned but are not shown (or sold) until it arrives
+  const club = useMemo(() => all.filter((o) => hasArt(cardOf(o.cardId))), [all]), waiting = all.length - club.length;
+  const sell = useGame((s) => s.sell), set = useGame((s) => s.set);
   const [q, setQ] = useState(""), [group, setGroup] = useState(""), [tier, setTier] = useState(""), [sort, setSort] = useState("ovr");
   useEffect(() => () => { set({ club: useGame.getState().club.map((o) => (o.isNew ? { ...o, isNew: false } : o)) }); }, [set]);
   const items = useMemo(() => {
@@ -39,7 +43,7 @@ export default function Club() {
   const exitPick = () => { setPicking(false); setPicked(new Set()); };
   return (
     <section className="panel">
-      <div className="sidehead"><h2>Collection <span className="muted">· {items.length === club.length ? club.length : `${items.length} of ${club.length}`} cards · value {value.toLocaleString()}</span></h2>
+      <div className="sidehead"><h2>Collection <span className="muted">· {items.length === club.length ? club.length : `${items.length} of ${club.length}`} cards · value {value.toLocaleString()}{waiting > 0 && ` · ${waiting} waiting for a photo`}</span></h2>
         <div className="row wrap">
           <button className="btn" aria-pressed={picking} onClick={() => (picking ? exitPick() : setPicking(true))}>{picking ? "Done" : "Select"}</button>
           <button className="btn danger" disabled={!dupes.length} onClick={() => sellNow(dupes, `${dupes.length} duplicate${dupes.length > 1 ? "s" : ""}(your best version of each player is kept)`)}>Sell {dupes.length} duplicates</button>
