@@ -133,13 +133,10 @@ function buildCatalog() {
     const c = boost(byName(n), "flashback", lvl - byName(n).overall + 2, "flashback", Math.min(94, lvl));
     return { ...c, club, league: CLUBS[club]?.league ?? c.league, age };
   });
-  // one card per player: anyone with a peak (Prime/GOAT) card loses their weaker current-day card.
-  // The old cards stay in byId so collections that already own them still load.
-  const peak = new Set([...goats, ...primes].map((c) => c.baseId));
-  const live = base.filter((c) => !peak.has(c.baseId));
-  const all = [...live, ...icons, ...goats, ...primes, ...toty, ...future, ...totw, ...evo, ...flashback];
+  // a player can have both a current card and a peak (Prime/GOAT) one; they share a baseId, so an auction deals only one of them
+  const all = [...base, ...icons, ...goats, ...primes, ...toty, ...future, ...totw, ...evo, ...flashback];
   const byId = new Map([...base, ...all].map((c) => [c.id, c]));
-  return { all, base: live, icons, toty, future, totw, evo, flashback, byId };
+  return { all, base, icons, toty, future, totw, evo, flashback, byId };
 }
 
 export const CATALOG = buildCatalog();

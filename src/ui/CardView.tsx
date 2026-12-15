@@ -4,6 +4,7 @@ import { flagUrl } from "../data/nationCodes";
 import CRESTS from "../data/crests.json";
 import PRIME_PHOTOS from "../data/primePhotos.json";
 import { CATALOG, TIER_INFO, type Card } from "../engine/catalog";
+import FACES from "../data/faces.json";
 import { CUT, NO_PHOTO_SET, PEAK_TIERS, slug } from "../engine/art";
 import { hash } from "../engine/rng";
 import { usePhoto } from "./photos";
@@ -73,19 +74,33 @@ export const CELEBRATIONS: Record<string, string> = {
 /** Best background-free art for a card, or undefined: celebration (specials) → peak photo (specials) → current photo. */
 export function cutUrl(card: Card): string | undefined {
   const s = slug(card.name), peak = PEAK_TIERS.has(card.tier);
+  if (peak && s === "neymar") return "/cutouts/p-neymar.webp";   // his celebration shot is Al-Hilal, the card is Barcelona
   for (const k of peak ? [`c-${s}`, `p-${s}`, s] : [s]) if (CUT.has(k)) return `/cutouts/${k}.webp`;
 }
 /** The celebration cutout, any tier (used by the walkout). */
 export const celebUrl = (card: Card) => CUT.has(`c-${slug(card.name)}`) ? `/cutouts/c-${slug(card.name)}.webp` : undefined;
 /** Player art: a background-free cutout when we made one (public/cutouts), else the photo, else a drawn bust.
     Prime, GOAT and Icon cards use the peak-era photo (src/data/primePhotos.json). */
-const Portrait = memo(function Portrait({ card }: { card: Card }) {
+/** Lines every head up: face centre, then size, at the same spot on each card, whatever the photo's crop.
+    Data: scripts/faces.py. */
+function faceFit(url: string, ep: boolean): React.CSSProperties | undefined {
+  const f = (FACES as unknown as Record<string, number[]>)[url.slice(9, -5)]; if (!f) return;
+  const [cx, cy, fh, ar] = f, [x, y, size, box] = ep ? [0.6, 0.31, 0.27, 1.4] : [0.5, 0.36, 0.4, 0.75];   // target centre, face height, box height / width
+  const full = (1.01 - y) / (1 - cy), h = Math.max(size / fh, Math.min(full, (size * 1.4) / fh)), w = h * ar * box;
+  // a tight head shot stays head-sized and fades out instead of being blown up to reach the foot of the card
+  const fade = h < full ? "linear-gradient(180deg, #000 72%, transparent)" : undefined;
+  // a photo cut off on its right side must bleed over the card's edge
+  const at = ep ? Math.min(0.68, Math.max(x, 1.01 - (1 - cx) * w)) : x;
+  return { height: `${h * 100}%`, width: "auto", maxWidth: "none", left: `${at * 100}%`, top: `${y * 100}%`, right: "auto", bottom: "auto", translate: `${-cx * 100}% ${-cy * 100}%`, maskImage: fade, WebkitMaskImage: fade };
+}
+const Portrait = memo(function Portrait({ card, ep = false }: { card: Card; ep?: boolean }) {
   const peakUrl = PEAK_TIERS.has(card.tier) ? (PRIME_PHOTOS as Record<string, string>)[card.name] : undefined;
   const cut = cutUrl(card);
   // off-pitch photos only (press, suits, close-ups): drawn art until we get a real match photo
   const live = usePhoto(card.name), url = NO_PHOTO_SET.has(slug(card.name)) ? undefined : peakUrl ?? live;
   const [bad, setBad] = useState(0);
-  if (cut && bad < 1) return <img className="face cut" src={cut} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBad(1)} />;
+  // decoding="sync": with async decoding Chromium sometimes never paints the finished image (blank card)
+  if (cut && bad < 1) return <img className="face cut" style={faceFit(cut, ep)} src={cut} alt="" loading="lazy" decoding="sync" draggable={false} onError={() => setBad(1)} />;
   if (!url || bad > 1) return <Face card={card} className="face" />;
   return <img className="face photo" src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} onError={() => setBad(2)} />;
 });
@@ -149,7 +164,7 @@ export const CardView = memo(function CardView({ card, size = "md", onClick, til
         {badge && <span className="badge">{badge}</span>}
         <div className="cf" ref={ref}>
           <div className="bg" /><i className="ep-rip" aria-hidden="true" />
-          <div className="ep-art"><Portrait card={card} /></div>
+          <div className="ep-art"><Portrait card={card} ep /></div>
           {alt && <img className="ep-act" src={alt} alt="" loading="lazy" decoding="async" draggable={false} />}
           <div className="ep-side"><b className="ovr">{card.overall}</b><small>{card.positions[0]}</small><Flag nation={card.nation} className="flag" />{card.club !== "Icons" && <Crest club={card.club} className="crest" />}</div>
           <span className="ep-tier">{TIER_INFO[card.tier].label}</span>

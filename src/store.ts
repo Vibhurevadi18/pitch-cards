@@ -151,13 +151,3 @@ export function extraCopies(club: Owned[], card: (id: string) => Card = cardOf) 
   }
   return extra;
 }
-
-// Local preview only: localhost/#giveall adds one of every card in the game to the collection, to check every card's art.
-if (typeof location !== "undefined" && location.hash === "#giveall" && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-  queueMicrotask(() => {
-    const s = useGame.getState(), owned = new Set(s.club.map((o) => o.cardId));
-    useGame.setState({ club: [...s.club, ...CATALOG.all.filter((c) => !owned.has(c.id)).map((c) => ({ uid: uid(), cardId: c.id }))] });
-    history.replaceState(null, "", "/");
-  });
-}
-
