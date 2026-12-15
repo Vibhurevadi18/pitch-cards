@@ -51,7 +51,7 @@ export default function Home({ go }: { go: (t: TabId) => void }) {
       </button>
 
       <button className="tile t-club" onClick={() => open("club")} onMouseEnter={hover} style={{ "--i": 4 } as React.CSSProperties}>
-        {best ? <span className="bestcard"><CardView card={best} size="sm" tilt={false} /></span> : <img className="art a4" src="/cutouts/p-zinedine-zidane.webp" alt="" />}
+        {best ? <span className="bestcard"><CardView card={best} size="sm" tilt={false} /></span> : <img className="art a4" src="/cutouts/p-neymar.webp" alt="" />}
         <span className="tcopy"><small>Your club</small><b>Collection</b><em>{club.length ? `${club.length} cards · ${best ? `${best.short} ${best.overall}` : ""}` : "Open packs to start your club"}</em></span>
       </button>
 

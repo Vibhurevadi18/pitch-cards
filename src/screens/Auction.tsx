@@ -1,6 +1,6 @@
 /* Auction Draft: two players, same device or online. Players come up one at a time, you
    bid against each other (live, or sealed bids). When both XIs are full the stronger one wins. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { getCard, type Card } from "../engine/catalog";
 import { FORMATIONS } from "../engine/squad";
@@ -9,7 +9,7 @@ import {
   type AAction, type AState, type AuctionSetup, type Bidder, type Buy,
 } from "../engine/auction";
 import { bandOf } from "../engine/draft";
-import { CardView, Crest, Flag } from "../ui/CardView";
+import { CardView, cutUrl, Crest, Flag } from "../ui/CardView";
 import { Confetti, glowOf } from "../ui/PackOpening";
 import { Coin, openDetail, sfx, toast } from "../ui/kit";
 import { useDriver } from "../ui/useDriver";
@@ -106,26 +106,21 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
 }
 
 const SHOW = ["cristiano-ronaldo-goat", "lionel-messi-goat", "jude-bellingham", "harry-kane-prime", "vinicius-junior-prime", "pele-goat", "zinedine-zidane-goat", "neymar-goat"];
-/** 3D stage: the best cards orbit over a stadium floor; the whole scene leans toward the pointer. */
+/** The best cards, fanned: one in front, the rest behind it, always facing you. Moves on every 3s; tap a card to bring it forward. */
 function Showcase() {
-  const ref = useRef<HTMLDivElement>(null);
-  const cards = SHOW.map(getCard).filter(Boolean) as Card[];
-  const move = (e: React.PointerEvent) => {
-    const el = ref.current; if (!el) return; const r = el.getBoundingClientRect();
-    el.style.setProperty("--px", String((e.clientX - r.left) / r.width - 0.5)); el.style.setProperty("--py", String((e.clientY - r.top) / r.height - 0.5));
-  };
+  const cards = useMemo(() => (SHOW.map(getCard).filter(Boolean) as Card[]).filter(cutUrl), []);   // only cards with real player art
+  const [at, setAt] = useState(0), n = cards.length;
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => setAt((x) => (x + 1) % n), 3000); return () => clearTimeout(t);
+  }, [at, n]);
   return (
-    <div className="stage3d" ref={ref} onPointerMove={move} onPointerLeave={() => { ref.current?.style.setProperty("--px", "0"); ref.current?.style.setProperty("--py", "0"); }} aria-hidden="true">
-      <div className="tilt3d">
-        <i className="floor3d" />
-        <div className="orbit" style={{ "--n": cards.length } as React.CSSProperties}>
-          {cards.map((c, i) => (
-            <div key={c.id} className="slot" style={{ "--i": i } as React.CSSProperties}>
-              <div className="sface"><CardView card={c} size="md" tilt={false} /></div>
-              <div className="sback"><b>TW</b></div>
-            </div>))}
-        </div>
-      </div>
+    <div className="fan" aria-hidden="true">
+      {cards.map((c, i) => {
+        const d = ((i - at + n + Math.floor(n / 2)) % n) - Math.floor(n / 2), a = Math.abs(d);   // steps from the front card, either way round
+        return <div key={c.id} className={`fancard ${d ? "" : "front"}`} style={{ "--d": d, "--a": a, zIndex: 10 - a, opacity: a > 2 ? 0 : 1 } as React.CSSProperties} onClick={() => setAt(i)}>
+          <CardView card={c} size="lg" tilt={false} /></div>;
+      })}
     </div>
   );
 }

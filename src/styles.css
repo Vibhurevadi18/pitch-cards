@@ -1006,27 +1006,13 @@ img.crestimg { object-fit: contain; display: block; aspect-ratio: 1 }
 @media (prefers-reduced-motion: reduce) { .walkout .shout, .walkout .revfig { transition: none } }
 .walkout .walkcard { position: relative; z-index: 2 }
 
-/* ═══ 3D hero stage: cards orbit over a stadium floor, the scene leans toward the pointer ═══ */
-.stage3d { --px: 0; --py: 0; position: relative; height: min(580px, 64vh); perspective: 1400px; overflow: visible; padding-top: 30px; perspective-origin: 50% 35%; display: grid; place-items: center }
-.tilt3d { position: relative; width: 150px; height: 210px; transform-style: preserve-3d; transition: transform .4s ease-out;
-  transform: rotateX(calc(-10deg + var(--py) * -10deg)) rotateY(calc(var(--px) * 26deg)) }
-.orbit { position: absolute; inset: 0; transform-style: preserve-3d; animation: orbit 40s linear infinite }
-.stage3d:hover .orbit { animation-duration: 90s }
-.slot { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(255px) }
-.slot .sface, .slot .sback { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden }
-.slot .sface .card { filter: none }
-.slot .sback { transform: rotateY(180deg); border-radius: 8px; display: grid; place-items: center;
-  background: repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 2px, transparent 2px 9px), radial-gradient(circle at 50% 40%, #3a4250, #11141a 70%);
-  box-shadow: inset 0 0 0 5px #c6ccd5, inset 0 0 0 7px #6d7580 }
-.slot .sback b { font: 900 italic 64px/1 var(--fd); color: transparent; -webkit-text-stroke: 2px #c6ccd5 }
-.floor3d { position: absolute; left: 50%; top: 100%; width: 1100px; height: 1100px; translate: -50% -50%; transform: translateY(40px) rotateX(90deg); border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(200,215,255,.22), transparent 70%),
-    repeating-radial-gradient(circle, rgba(255,255,255,.09) 0 1px, transparent 1px 60px),
-    repeating-conic-gradient(rgba(255,255,255,.05) 0 1deg, transparent 1deg 15deg);
-  -webkit-mask: radial-gradient(closest-side, #000 40%, transparent); mask: radial-gradient(closest-side, #000 40%, transparent) }
-@keyframes orbit { to { transform: rotateY(-360deg) } }
-@media (max-width: 900px) { .stage3d { order: -1; height: 340px; margin: -20px 0 -10px } .tilt3d { scale: .62 } }
-@media (prefers-reduced-motion: reduce) { .orbit { animation: none } }
+/* ═══ hero card fan: one card in front, two a side behind it ═══ */
+.fan { position: relative; height: min(580px, 64vh); display: grid; place-items: center; overflow: hidden; isolation: isolate }
+.fan::before { content: ""; position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,207,74,.2), transparent); pointer-events: none }
+.fancard { grid-area: 1 / 1; cursor: pointer; filter: brightness(calc(1 - var(--a) * .28)); transition: transform .7s cubic-bezier(.22,.9,.3,1), opacity .4s, filter .5s;
+  transform: translateX(calc(var(--d) * 36%)) translateY(calc(var(--a) * 3%)) rotate(calc(var(--d) * 5deg)) scale(calc(1 - var(--a) * .15)) }
+.fancard .card { pointer-events: none }
+@media (max-width: 900px) { .fan { order: -1; height: 340px } .fan .card { --w: 190px } }
 
 /* ═══ walkout, final cut ═══ */
 /* pack rip: it shakes harder and harder while light pours out of a seam across the middle */
@@ -1103,7 +1089,6 @@ input, select { border-radius: 4px !important; font-family: var(--ff) }
 .herohow { gap: 20px }
 .herohow li { background: none; border: 0; padding: 0 0 0 12px; border-left: 2px solid var(--line2); border-radius: 0; color: var(--dim); font-size: 14px }
 .herohow li b { display: none }
-.floor3d { opacity: .6 }
 .heroctas .btn, .herojoin .btn, .hero .btn { border-radius: 4px }
 .heroctas .btn.go, .herojoin .btn.go { border-radius: 0 }
 .hero::before, .hero::after, .herocopy::before, .herocopy::after { display: none !important }
@@ -1147,7 +1132,6 @@ input, select { border-radius: 4px !important; font-family: var(--ff) }
 
 /* ── additions on top of the game-menu theme ── */
 :root { --ease: cubic-bezier(.23, 1, .32, 1); --win: #2ee6b0; --ink: #04140e }
-.sback b { font-style: normal }
 /* split-flap board: each character is a tile that flips in when it changes */
 .flap { display: inline-flex; gap: 2px; perspective: 400px; vertical-align: middle }
 .fl { position: relative; display: grid; place-items: center; min-width: .78em; height: 1.3em; padding: 0 .06em; border-radius: .14em; color: var(--lime); font-family: var(--fd); font-weight: 700; line-height: 1;
@@ -1636,3 +1620,5 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .mgr-card:hover:not(:disabled), .mgr-card.on { border-color: var(--lime) } .mgr-card:disabled { opacity: .5; cursor: not-allowed }
 .mgr-card .mgr-face { width: 84px; height: 84px; font-size: 28px } .mgr-card small { color: var(--dim) } .mgr-card em { font: 700 17px/1 var(--fd); color: var(--lime) } .mgr-card em svg { width: 15px; height: 15px }
 .mgr-flag { width: 18px; height: 12px; display: inline-block; vertical-align: -1px }
+
+.madeby { margin: 26px 0 8px; text-align: center; color: var(--dim); font-size: 14px } .madeby b { color: var(--text) }
