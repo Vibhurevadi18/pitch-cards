@@ -1,12 +1,13 @@
 /* Crest Quiz: a player's career as a board of club crests and years. Guess who.
    The nation is free; more hints cost coins. Wrong guesses lower the fee. Each player pays the fee once. */
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useGame } from "../store";
 import { CAREERS, hiddenLetters, isRight, maskName, suggest, type Career } from "../data/careers";
 import { CATALOG } from "../engine/catalog";
 import { Crest, Flag } from "../ui/CardView";
 import { Coin, sfx, toast } from "../ui/kit";
 import { Flap } from "../ui/Flap";
+import Showdown from "./Showdown";
 
 export const QUIZ_PAY = [4000, 2500, 1500];   // by guess number; a match win pays 3,000
 export const HINT_COST = { initials: 400, letter: 250, clubs: 800 };
@@ -18,7 +19,21 @@ function pick(done: string[], not?: string): Career {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+/** The Quiz tab: two games. An invite link (#duel=CODE) opens straight in the friend's Showdown room. */
 export default function Quiz() {
+  const [code] = useState(() => location.hash.match(/^#duel=([A-Z0-9]{4})$/i)?.[1].toUpperCase());
+  const [game, setGame] = useState<"who" | "six">(code ? "six" : "who");
+  useEffect(() => { if (location.hash.startsWith("#duel=")) history.replaceState(null, "", location.pathname); }, []);
+  return <>
+    <div className="quizswitch" role="group" aria-label="Choose a quiz">
+      <button className={`btn ${game === "who" ? "go" : ""}`} aria-pressed={game === "who"} onClick={() => setGame("who")}>Who's this?</button>
+      <button className={`btn ${game === "six" ? "go" : ""}`} aria-pressed={game === "six"} onClick={() => setGame("six")}>Six-a-side Showdown</button>
+    </div>
+    {game === "who" ? <WhoQuiz /> : <Showdown code={code} />}
+  </>;
+}
+
+function WhoQuiz() {
   const done = useGame((s) => s.quizDone), set = useGame((s) => s.set), grant = useGame((s) => s.grant), coins = useGame((s) => s.coins);
   const [hint, setHint] = useState({ initials: false, clubs: false, letters: [] as number[] });
   const [p, setP] = useState(() => pick(done));

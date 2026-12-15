@@ -3,9 +3,10 @@
    simulated result, so watching or skipping always ends on the same score. Runs per device, no network. */
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { getCard } from "../engine/catalog";
+import { getCard, type Card } from "../engine/catalog";
 import { FORMATIONS } from "../engine/squad";
-import type { Bidder, MatchResult } from "../engine/auction";
+import { squadOf, type Bidder, type MatchResult } from "../engine/auction";
+import { CATS, battles, show } from "../engine/showdown";
 import type { Dir } from "../engine/clash";
 import { highlights, manOfTheMatch, momentum, penStory, playerRatings, type HEvent } from "../engine/highlights";
 import { CardView } from "./CardView";
@@ -213,6 +214,10 @@ export function FullTime({ bs, formation, result }: { bs: [Bidder, Bidder]; form
         <table className="lm-stats"><caption className="eyebrow">Match stats</caption>
           <thead><tr><th className="p0" scope="col">{abbr(names[0])}</th><th scope="col"><span className="muted">Stat</span></th><th className="p1" scope="col">{abbr(names[1])}</th></tr></thead>
           <tbody>{rows.map(([l, a, b]) => <tr key={l}><td className="num">{a}</td><th scope="row">{l}</th><td className="num">{b}</td></tr>)}</tbody>
+        </table>
+        <table className="lm-stats"><caption className="eyebrow">Team battles</caption>
+          <tbody>{battles(...(bs.map((b) => squadOf(b, formation).cards.filter((c) => !!c)) as [Card[], Card[]])).map((x) => (
+            <tr key={x.id}><td className={`num ${x.a > x.b ? "won" : ""}`}>{show(x.id, x.a)}</td><th scope="row">{CATS[x.id].title}</th><td className={`num ${x.b > x.a ? "won" : ""}`}>{show(x.id, x.b)}</td></tr>))}</tbody>
         </table>
         <div className="lm-rates">
           {([0, 1] as const).map((side) => (

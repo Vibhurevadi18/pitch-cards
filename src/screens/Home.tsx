@@ -34,7 +34,7 @@ export default function Home({ go }: { go: (t: TabId) => void }) {
 
       <button className="tile t-quiz" onClick={() => open("quiz")} onMouseEnter={hover} style={{ "--i": 1 } as React.CSSProperties}>
         <span className="crests">{QUIZ_CRESTS.map((c) => <Crest key={c} club={c} className="qc" />)}<i>?</i></span>
-        <span className="tcopy"><small>Crest Quiz</small><b>Who's this?</b><em><Coin /> up to 4,000 · {solved}/{CAREERS.length} solved</em></span>
+        <span className="tcopy"><small>Quiz</small><b>Who's this?</b><em>New: Six-a-side Showdown · <Coin /> up to 4,000 · {solved}/{CAREERS.length} solved</em></span>
       </button>
 
       <button className="tile t-packs" onClick={() => open("packs")} onMouseEnter={hover} style={{ "--i": 2 } as React.CSSProperties}>
