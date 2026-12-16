@@ -49,10 +49,13 @@ describe("auction", () => {
     const re = auctionReducer(st, { type: "rematch" }, 1e6, rand); expect(re.stage).toBe("auction"); expect(re.wins).toEqual(st.wins); expect(re.result).toBeUndefined();
   });
   it("the stronger XI wins most simulated matches", () => {
-    const st = play(setup(), 7); const rand = mulberry32(1);
-    const [a, b] = st.bidders.map((x) => squadOf(x, "4-3-3").strength); const strong = a >= b ? 0 : 1;
-    let w = 0; for (let i = 0; i < 400; i++) if (simulate(st.bidders, "4-3-3", rand).winner === strong) w++;
-    expect(w / 400).toBeGreaterThanOrEqual(a === b ? 0.35 : 0.5);
+    // many auctions: one alone can draft two near-equal teams, and that is a coin flip
+    let w = 0, n = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const st = play(setup(), seed), rand = mulberry32(seed), [a, b] = st.bidders.map((x) => squadOf(x, "4-3-3").strength);
+      for (let i = 0; i < 100; i++, n++) if (simulate(st.bidders, "4-3-3", rand).winner === (a >= b ? 0 : 1)) w++;
+    }
+    expect(w / n).toBeGreaterThan(0.58);
   });
   it("rejects bids from the side already leading and over-budget bids", () => {
     const rand = mulberry32(9); let now = 0; let st = newAuction(setup(), now, [0, 0], rand);
