@@ -13,9 +13,16 @@ import { isWalkout, type PackDef } from "../engine/packs";
 import type { Card } from "../engine/catalog";
 import { CardView, celebUrl, Crest, cutUrl, Face, Flag } from "./CardView";
 import { usePhoto } from "./photos";
+import { NO_PHOTO_SET, slug } from "../engine/art";
 import { cutout, useCutout } from "./cutout";
 import { Pyro } from "./Pyro";
 import { openDetail, sfx, toast } from "./kit";
+
+/** The player on each pack's front (public/stars). */
+export const STAR: Record<string, string> = { silver: "florian-wirtz", gold: "bukayo-saka", rare: "vinicius-junior", promo: "kylian-mbappe", icon: "cristiano-ronaldo" };
+/** The 3D scene, fetched only when packs are near. Tests, reduced motion and browsers without WebGL 2 keep the simple pack. */
+export const loadFoil = () => import("./FoilPack");
+const can3d = () => import.meta.env.MODE !== "test" && !matchMedia("(prefers-reduced-motion: reduce)").matches && !!window.WebGL2RenderingContext;
 
 export interface Opened { cards: Card[]; dupes: Set<string>; pity: boolean; pack: PackDef; msgs: string[] }
 type Step = "pack" | "rip" | "tunnel" | "walk" | "pos" | "nation" | "league" | "club" | "rating" | "reveal" | "spread";
@@ -48,7 +55,7 @@ export function Confetti({ color, n = 60 }: { color: string; n?: number }) {
 /** The walkout figure: the player's real photo, first a black backlit silhouette, then lit up
    step by step (FC keeps you guessing until the club/rating), with 3D sway, rim light and fog. */
 function WalkoutFigure({ card, light }: { card: Card; light: number }) {
-  const photo = usePhoto(card.name, card.club);
+  const found = usePhoto(card.name, card.club), photo = NO_PHOTO_SET.has(slug(card.name)) ? null : found;
   const big = photo?.replace(/\/(\d+)px-/, "/960px-");
   const made = celebUrl(card) ?? cutUrl(card);
   const live = useCutout(made ? undefined : big);
@@ -67,7 +74,7 @@ function WalkoutFigure({ card, light }: { card: Card; light: number }) {
 
 /** Starts the photo lookup + cutout while the tunnel plays, so the walkout is ready on time. */
 function Prefetch({ card }: { card: Card }) {
-  const photo = usePhoto(card.name, card.club);
+  const found = usePhoto(card.name, card.club), photo = NO_PHOTO_SET.has(slug(card.name)) ? null : found;
   const made = celebUrl(card) ?? cutUrl(card);
   useEffect(() => {
     if (made) { new Image().src = made; return; }
@@ -122,6 +129,8 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
   const glow = glowOf(walks[0] ?? data.cards[0]);
   const [step, setStep] = useState<Step>("pack");
   const [flipped, setFlipped] = useState(0);
+  const [Foil, setFoil] = useState<typeof import("./FoilPack").default | null>(null), [flat, setFlat] = useState(() => !can3d());
+  useEffect(() => { if (!flat) loadFoil().then((m) => setFoil(() => m.default), () => setFlat(true)); }, [flat]);
   const [flare, setFlare] = useState(false);   // beams flash to the card colour: a walkout is coming
 
   // tunnel: lights run, then either the tell (walkout) or a cut to the cards
@@ -147,8 +156,8 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
   }, [step, flipped, rest.length]);
 
   useEffect(() => { if (data.pity) toast("Pity timer: guaranteed big pull!"); }, [data.pity]);
-  const tap = () => { if (step === "pack") { setStep("rip"); sfx("tap"); } };
-  useEffect(() => { if (step !== "rip") return; const t = setTimeout(() => { setStep("tunnel"); sfx("flip"); }, 1100); return () => clearTimeout(t); }, [step]);
+  const tap = () => { if (step === "pack" && (flat || Foil)) { setStep("rip"); sfx("tap"); } };
+  useEffect(() => { if (step !== "rip") return; const t = setTimeout(() => { setStep("tunnel"); sfx("flip"); }, flat ? 1100 : 2200); return () => clearTimeout(t); }, [step, flat]);
   // the rating lands: the whole screen flashes and shakes
   const [boom, setBoom] = useState(false);
   useEffect(() => { setBoom(false); if (step !== "rating") return; const t = setTimeout(() => setBoom(true), 1150); return () => clearTimeout(t); }, [step]);
@@ -163,11 +172,13 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
     <motion.div className={`opening fc ${inWalk || step === "tunnel" || step === "reveal" ? "dark" : ""} ${boom ? "boom" : ""}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label="Pack opening"
       style={{ "--glow": g, "--hue": data.pack.hue } as React.CSSProperties}>
 
+      {!flat && Foil && <Foil pack={data.pack} star={STAR[data.pack.id]} glow={g} flare={flare} onFail={() => setFlat(true)} phase={step === "pack" || step === "rip" || step === "tunnel" ? step : inWalk ? "walk" : "hold"} />}
+
       {/* the tunnel: stays as the backdrop through the walkout */}
       {walks.map((c) => <Prefetch key={c.id} card={c} />)}
       {(step === "tunnel" || inWalk || step === "reveal") && (
         <>
-          <Stadium run={step === "tunnel"} walk={walks.length > 0} flare={flare || inWalk || step === "reveal"} />
+          {flat && <Stadium run={step === "tunnel"} walk={walks.length > 0} flare={flare || inWalk || step === "reveal"} />}
           {walks.length > 1 && step === "tunnel" && <motion.div className="double" initial={{ opacity: 0, scale: 2 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.6 }}>Double walkout</motion.div>}
         </>
       )}
@@ -176,7 +187,8 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
 
       <div className="stage">
         <AnimatePresence mode="wait">
-          {(step === "pack" || step === "rip") && (
+          {!flat && Foil && step === "pack" && <motion.button key="foil" className="foiltap" onClick={tap} autoFocus aria-label={`Open ${data.pack.name}`} exit={{ opacity: 0 }}><motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.5 }}>Tap to open</motion.span></motion.button>}
+          {flat && (step === "pack" || step === "rip") && (
             <motion.button key="pack" className={`bigpack pack ${step === "rip" ? "ripping" : ""}`} onClick={tap} aria-label={`Open ${data.pack.name}`}
               initial={{ y: 200, scale: 0.6, opacity: 0, rotate: -8 }} animate={{ y: 0, scale: 1, opacity: 1, rotate: 0 }}
               exit={{ scale: 0.15, y: -120, opacity: 0, transition: { duration: 0.5, ease: "easeIn" } }} transition={{ type: "spring", stiffness: 140, damping: 15 }}>
@@ -249,7 +261,7 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
         </AnimatePresence>
       </div>
       {boom && <i className="boomflash" aria-hidden="true" />}
-      {step !== "spread" && step !== "reveal" && step !== "pack" && step !== "rip" && <button className="btn skip" onClick={skip}>Skip</button>}
+      {step !== "spread" && step !== "reveal" && step !== "pack" && (step !== "rip" || !flat) && <button className="btn skip" onClick={skip}>Skip</button>}
     </motion.div>
   );
 }

@@ -18,6 +18,7 @@ import Quiz from "./screens/Quiz";
 import Home from "./screens/Home";
 import Objectives from "./screens/Objectives";
 import XI from "./screens/XI";
+import Combined from "./screens/Combined";
 import { useGame } from "./store";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -73,7 +74,20 @@ describe("auction and objectives screens", () => {
   });
   it("the home menu shows every section", () => {
     const html = renderToString(<Home go={() => {}} />);
-    for (const t of ["Auction", "Who&#x27;s this?", "Packs", "Objectives", "Collection", "My XI vs Your XI"]) expect(html).toContain(t);
+    for (const t of ["Auction", "Who&#x27;s this?", "Packs", "Objectives", "Collection", "My XI", "Combined XI"]) expect(html).toContain(t);
+  });
+});
+
+describe("combined XI", () => {
+  it("plays a whole debate against the AI and adds up to 22", () => {
+    vi.useFakeTimers();
+    const h = document.createElement("div"); document.body.append(h); const rt = createRoot(h);
+    act(() => rt.render(<Combined />));
+    act(() => [...h.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Play the AI")!.click());
+    for (let i = 0; i < 11; i++) { expect(h.textContent).toContain(`${i + 1} of 11`); act(() => h.querySelector<HTMLElement>(".cx-pair .card")!.click()); act(() => { vi.advanceTimersByTime(2300); }); }
+    const [a, b] = h.querySelector(".cx-score b")!.textContent!.split(" – ").map(Number);
+    expect(a + b).toBe(22); expect(a).toBeGreaterThanOrEqual(11); expect(h.textContent).toContain("Play again");
+    act(() => rt.unmount()); h.remove(); vi.useRealTimers();
   });
 });
 
@@ -109,13 +123,12 @@ describe("my XI vs your XI", () => {
   });
 });
 
-describe("drawn player bust", () => {
-  it("every card gets a shirt number 1-23 (hashes above 2^31 used to give negative numbers)", async () => {
+describe("card without a photo", () => {
+  it("shows the player's own shirt, and only a real, known number", async () => {
     const { Face } = await import("./ui/CardView");
     const { CATALOG } = await import("./engine/catalog");
-    for (const c of CATALOG.all) {
-      const n = Number(renderToString(<Face card={c} />).match(/<text[^>]*>(-?\d+)<\/text>/)![1]);
-      expect(n, c.name).toBeGreaterThanOrEqual(1); expect(n, c.name).toBeLessThanOrEqual(23);
-    }
+    const svg = (n: string) => renderToString(<Face card={CATALOG.all.find((c) => c.name === n)!} />);
+    expect(svg("Eric Cantona")).toMatch(/CANTONA<\/text>.*>7<\/text>/);
+    expect(svg("Federico Valverde").match(/<text/g)).toHaveLength(1);
   });
 });

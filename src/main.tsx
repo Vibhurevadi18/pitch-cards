@@ -7,4 +7,6 @@ import { owner } from "./owner";
 
 void owner();
 
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+const root = createRoot(document.getElementById("root")!);
+if (import.meta.env.DEV && location.hash === "#cards") void import("./dev/AllCards").then(({ default: AllCards }) => root.render(<AllCards />));
+else root.render(<StrictMode><App /></StrictMode>);

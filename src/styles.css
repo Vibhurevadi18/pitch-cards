@@ -1522,8 +1522,8 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 .lm-introbar i, .lm-penclock { display: block; height: 100%; background: var(--lime); animation: lm-drain linear forwards }
 .lm-penclock { background: var(--gold) }
 @keyframes lm-drain { from { width: 100% } to { width: 0 } }
-/* Epic cards with no real match photo: leave the art area clean, no cartoon face */
-.card.ep .ep-art svg.face { display: none }
+/* no good photo yet: the back of the shirt */
+.card.ep .ep-art svg.face { right: auto; left: 61%; translate: -50% 0; top: 15%; height: 68%; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 96%); mask-image: linear-gradient(180deg, #000 72%, transparent 96%) }
 
 /* ═══ My XI vs Your XI ═══ */
 .xi-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr); gap: 16px; align-items: start; max-width: 1200px; margin: 0 auto }
@@ -1733,3 +1733,16 @@ button.brand { background: none; border: 0; padding: 0; color: inherit; cursor: 
 }
 /* the drifting shine redraws the whole card every frame: too costly on phones */
 @media (max-width: 900px), (pointer: coarse) { .card.full .cf, .t-rare_gold .cf { animation: none } }
+
+/* ═══ extra pieces the looks (src/looks) draw with ═══ */
+.tno, .strip, .pstar, .duo { display: none }
+.t-combined { --tc: #4f86ff }
+.cx-split { position: absolute; inset: 0; z-index: 1 }
+.cx-split img { position: absolute; bottom: 0; right: 4%; height: 78%; object-fit: contain; object-position: bottom } .cx-split img:first-child { right: 30% }
+
+/* 3D pack opening (ui/FoilPack.tsx) */
+.foil3d, .foil3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+.foil3d { transition: opacity .6s } .foil3d.hold { opacity: .45 }
+.foilveil { position: absolute; inset: 0; z-index: 1; background: #fff; opacity: 0; pointer-events: none }
+.foiltap { position: fixed; inset: 0; display: grid; align-items: end; justify-items: center; padding: 0 0 max(6vh, 28px); border: 0; background: none; color: #fff; font: 700 18px/1 var(--ff); cursor: pointer; text-shadow: 0 1px 8px #000 }
+.foiltap:focus-visible { outline: 3px solid #fff; outline-offset: -8px }

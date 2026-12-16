@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { PackOpening, type Opened } from "../ui/PackOpening";
+import { loadFoil, PackOpening, STAR, type Opened } from "../ui/PackOpening";
 import { useGame } from "../store";
 import { PACKS, PITY_AFTER } from "../engine/packs";
 import { getCard, TIER_INFO, type Card, type Tier } from "../engine/catalog";
@@ -16,6 +16,7 @@ export default function Packs() {
     const cards = m[1].split(",").map(getCard).filter(Boolean) as Card[];
     return cards.length ? { cards, dupes: new Set(), pity: false, pack: PACKS[PACKS.length - 1], msgs: [] } : null;
   });
+  useEffect(() => { if (import.meta.env.MODE !== "test") loadFoil().catch(() => {}); }, []);   // so the first pack opens without a wait
   const go = (id: string, free = false) => {
     const r = buy(id, free);
     if (typeof r === "string") { toast(r); return; }
@@ -26,10 +27,10 @@ export default function Packs() {
       {freePacks.length > 0 && <div className="panel freebar"><b>🎁 You have {freePacks.length} free pack{freePacks.length > 1 ? "s" : ""}</b>
         {[...new Set(freePacks)].map((id) => { const p = PACKS.find((x) => x.id === id)!; return <button key={id} className="btn go" onClick={() => go(id, true)}>Open {p.name} free{freePacks.filter((x) => x === id).length > 1 ? ` (×${freePacks.filter((x) => x === id).length})` : ""}</button>; })}</div>}
       <p className="muted" style={{ margin: 0 }}>Cards you pull go into your Collection. Trade spares in Squad Building Challenges for better packs.</p>
-      <div className="packs">
+      <div className="packs" tabIndex={0} aria-label="Packs">
         {PACKS.map((p) => (
-          <article key={p.id} className="pack" style={{ "--h": p.hue } as React.CSSProperties}>
-            <i className="foil" aria-hidden="true" />
+          <article key={p.id} className={`pack pk-${p.id}`} style={{ "--h": p.hue } as React.CSSProperties}>
+            <i className="foil" aria-hidden="true" /><img className="pstar" src={`/stars/${STAR[p.id]}.webp`} alt="" draggable={false} />
             <div><h2>{p.name}</h2><p>{p.blurb}</p></div>
             <div className="odds" aria-label="Odds per card">
               <span><b>{p.count} cards</b></span>

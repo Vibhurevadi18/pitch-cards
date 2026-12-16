@@ -57,7 +57,7 @@ function build(line: string, isIcon: boolean): Card | null {
 }
 
 /** Boost a card into a promo version: raises the attributes that matter for its position.
-    `cap` keeps promos of current players below the legends: the boost shrinks until the overall fits. */
+    `cap` is the highest rating a promo may reach: the boost shrinks until the overall fits. */
 export function boost(c: Card, tier: Tier, by: number, suffix: string, cap = 99): Card {
   for (let b = by; b > 0; b--) { const x = boostBy(c, tier, b, suffix); if (x.overall <= Math.max(cap, c.overall)) return x; }
   return boostBy(c, tier, 0, suffix);
@@ -133,24 +133,21 @@ function buildCatalog() {
     for (let want = Math.min(c.overall + by, FORM_CAP, (peakOf.get(c.name) ?? 99) - 1); want > c.overall; want--)
       for (let k = 1; k <= 8; k++) { const x = boostBy(c, c.tier, k, "form"); if (x.overall === want) { base[i] = { ...x, id: c.id, form: want - c.overall }; return; } }
   });
-  // legends get +2 on their roster level so a promo of a current youngster never outrates them
+  // legends get +2 on their roster level
   const icons = ICONS.trim().split("\n").map((l) => build(l.replace(/^((?:[^|]*\|){5})(\d+)/, (_, pre, lv) => pre + Math.min(99, +lv + ICON_BONUS)), true)).filter(Boolean) as Card[];
   // GOAT prime cards: same baseId as the player's other card, so one version per auction
   const special = (list: string, tier: Tier) => (list.trim().split("\n").map((l) => build(l, true)).filter(Boolean) as Card[]).map((c) => ({ ...c, id: `${c.baseId}-${tier}`, tier, price: priceOf(c.overall, TIER_INFO[tier].mult) }));
   const goats = special(GOATS, "goat"), primes = special(PRIMES, "prime");
-  // no promo of a current player may outrate the weakest legend
-  const iconFloor = Math.min(...icons.map((c) => c.overall));
-  const promoCap = (cap: number) => Math.min(cap, iconFloor);
   const byName = (n: string) => base.find((c) => c.name === n)!;
   // Team of the Year: the algorithm's best XI
-  const toty = bestXI(base).map((c) => boost(c, "toty", 4, "toty", 94));
+  const toty = bestXI(base).map((c) => boost(c, "toty", 4, "toty", 98));
   // Future Stars: best 8 players aged 21 or under
-  const future = base.filter((c) => c.age <= 21 && c.overall >= 74).sort((a, b) => b.overall - a.overall).filter((c) => c.overall < promoCap(88)).slice(0, 8).map((c) => boost(c, "future", 3, "fs", promoCap(88)));
+  const future = base.filter((c) => c.age <= 21 && c.overall >= 74).sort((a, b) => b.overall - a.overall).filter((c) => c.overall < 88).slice(0, 8).map((c) => boost(c, "future", 3, "fs", 88));
   // Team of the Week: a seeded weekly pick of in-form golds
   const rand = mulberry32(weekNumber() * 7919 + 13);
   const form = base.filter((c) => c.overall >= 76 && c.overall <= 85).map((c) => ({ c, k: c.overall + rand() * 18 }));
-  const totw = bestXI(form.sort((a, b) => b.k - a.k).map((x) => x.c).map((c, i) => ({ ...c, overall: 1000 - i }))).map((c) => boost(CATALOG_BASE(base, c.baseId), "totw", 2, "totw", promoCap(88)));
-  const evo = EVOS.map(([n, by]) => boost(byName(n), "evo", by, "evo", promoCap(93)));
+  const totw = bestXI(form.sort((a, b) => b.k - a.k).map((x) => x.c).map((c, i) => ({ ...c, overall: 1000 - i }))).map((c) => boost(CATALOG_BASE(base, c.baseId), "totw", 2, "totw", 88));
+  const evo = EVOS.map(([n, by]) => boost(byName(n), "evo", by, "evo", 93));
   const peaks = PEAKS.map(([n, club, lvl, age]) => {
     const c = boost(byName(n), "prime", lvl - byName(n).overall + 3, "prime", lvl);
     return { ...c, club, league: CLUBS[club]?.league ?? c.league, age };
@@ -161,7 +158,9 @@ function buildCatalog() {
   });
   // a player can have both a current card and a peak (Prime/GOAT) one; they share a baseId, so an auction deals only one of them
   const all = [...base, ...icons, ...goats, ...primes, ...peaks, ...toty, ...future, ...totw, ...evo, ...flashback];
-  const byId = new Map([...base, ...all].map((c) => [c.id, c]));
+  // promo line-ups change (weekly, or with ratings): cards people already own must keep existing, they just aren't dealt any more
+  const past = base.flatMap((c) => [boost(c, "totw", 2, "totw", 88), boost(c, "future", 3, "fs", 88), boost(c, "toty", 4, "toty", 98)]);
+  const byId = new Map([...past, ...base, ...all].map((c) => [c.id, c]));
   return { all, base, icons, toty, future, totw, evo, flashback, byId };
 }
 
