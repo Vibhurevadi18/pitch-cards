@@ -8,6 +8,7 @@ import FACES from "../data/faces.json";
 import { CUT, NO_PHOTO_SET, PEAK_TIERS, slug } from "../engine/art";
 import { hash } from "../engine/rng";
 import { usePhoto } from "./photos";
+import { SiuCard } from "./SiuCard";
 
 /** Real flag image (flagcdn.com); drawn stripes if there's no code or it fails to load. */
 export const Flag = memo(function Flag({ nation, className }: { nation: string; className?: string }) {
@@ -43,26 +44,28 @@ const DrawnCrest = memo(function DrawnCrest({ club, className }: { club: string;
   );
 });
 
-const SKIN = ["#f1c9a5", "#e0ac7e", "#c68a5c", "#a06a43", "#7a4e2d", "#5a3820"];
-const HAIR = ["#1b1410", "#2d1d12", "#4a2f1a", "#7b5130", "#c8a05a", "#e3c27a", "#0f0f0f"];
-/** A stylised player bust in club colours. Deterministic per player; no real likenesses. */
+/** Shirts for cards that belong to a country, not a club: [shirt, lettering]. */
+const NATION_KIT: Record<string, [string, string]> = { Argentina: ["#75b2dd", "#111"], Brazil: ["#ffdc02", "#0a7a3c"], England: ["#f4f5f7", "#14213d"], France: ["#1d2f6f", "#fff"], Germany: ["#f4f5f7", "#111"],
+  Italy: ["#1657b0", "#fff"], Netherlands: ["#f36c21", "#111"], Portugal: ["#b3121d", "#f3cf57"], Spain: ["#c4161c", "#f8d247"], Sweden: ["#ffd100", "#10529f"], Croatia: ["#d8202b", "#fff"], Romania: ["#f9d71c", "#12337a"] };
+/** Famous shirt numbers only; nobody gets an invented one. */
+const NUMBER: Record<string, number> = { "Zlatan Ibrahimović": 10, "Luís Figo": 7, "Romário": 11, "Eric Cantona": 7, "Alan Shearer": 9, "Ruud van Nistelrooy": 10, "Gabriel Batistuta": 9, "Roberto Carlos": 3, "Peter Schmeichel": 1,
+  "Roy Keane": 16, "Michael Owen": 10, "Clarence Seedorf": 10, "Gheorghe Hagi": 10, "Juninho Pernambucano": 8, "Juan Román Riquelme": 10, "Rivaldo": 10, "Roberto Baggio": 10, "Franco Baresi": 6, "Alessandro Nesta": 13, "Cafu": 2,
+  "George Weah": 9, "Raúl": 7, "Francesco Totti": 10, "Alessandro Del Piero": 10, "Fabio Cannavaro": 5, "Javier Zanetti": 4, "Pavel Nedvěd": 11, "Dennis Bergkamp": 10, "Diego Maradona": 10, "Pelé": 10, "Carlos Valderrama": 10,
+  "Jay-Jay Okocha": 10, "Kevin Keegan": 7, "Kenny Dalglish": 7, "George Best": 7, "Bobby Moore": 6, "Bobby Charlton": 9, "Gary Lineker": 10, "Ian Rush": 9, "Jürgen Klinsmann": 18, "Lothar Matthäus": 10, "Gerd Müller": 13,
+  "Franz Beckenbauer": 5, "Garrincha": 7, "Nemanja Vidić": 15, "John Terry": 26, "Ashley Cole": 3 };
+/** No good photo yet: the back of the player's shirt, never a made-up face. */
 export const Face = memo(function Face({ card, className }: { card: Card; className?: string }) {
-  const h = hash(card.name);
-  const skin = SKIN[h % SKIN.length], hair = HAIR[(h >>> 3) % HAIR.length];
-  const club = CLUBS[card.club]?.colors ?? ["#334", "#aab"];
-  const style = (h >>> 7) % 4;
-  const num = card.positions[0] === "GK" ? 1 : 2 + ((h >>> 11) % 22);
+  const own = CLUBS[card.club] && card.club !== "Icons" ? CLUBS[card.club].colors : NATION_KIT[card.nation] ?? NATIONS[card.nation]?.colors ?? ["#1c2c5b", "#fff"];
+  const shirt = own[0], ink = own.find((c) => Math.abs(lum(c) - lum(shirt)) > 70) ?? (lum(shirt) > 140 ? "#111" : "#fff");
+  const name = card.name === "Roberto Carlos" ? "R. CARLOS" : card.short.replace(/^\S\.\s*/, "").toUpperCase(), num = NUMBER[card.name];
   return (
-    <svg className={className} viewBox="0 0 100 80" aria-hidden="true">
-      <path d="M14 80 C16 58 30 52 50 52 C70 52 84 58 86 80 Z" fill={club[0]} stroke="rgba(0,0,0,.25)" strokeWidth="1" />
-      <path d="M40 53 L50 64 L60 53" fill="none" stroke={club[1]} strokeWidth="3" />
-      <text x="50" y="77" textAnchor="middle" fontSize="11" fontWeight="800" fontFamily="Barlow Condensed" fill={club[1]}>{num}</text>
-      <rect x="43" y="40" width="14" height="14" rx="5" fill={skin} />
-      <ellipse cx="50" cy="30" rx="15" ry="18" fill={skin} />
-      {style === 0 && <path d="M35 27 C35 10 65 10 65 27 C61 18 39 18 35 27 Z" fill={hair} />}
-      {style === 1 && <path d="M34 30 C32 8 68 8 66 30 C64 20 60 16 50 16 C40 16 36 20 34 30 Z" fill={hair} />}
-      {style === 2 && <path d="M36 22 C40 12 60 12 64 22 C58 19 42 19 36 22 Z" fill={hair} />}
-      {style === 3 && <><path d="M33 30 C30 6 70 6 67 30 C66 18 34 18 33 30 Z" fill={hair} /><path d="M38 40 C42 49 58 49 62 40 C58 44 42 44 38 40Z" fill={hair} opacity=".9" /></>}
+    <svg className={`shirt ${className ?? ""}`} viewBox="0 0 100 112" aria-hidden="true">
+      <path d="M36 8 C42 13 58 13 64 8 L80 14 C88 18 93 30 97 46 L81 52 L78 42 L80 112 L20 112 L22 42 L19 52 L3 46 C7 30 12 18 20 14 Z" fill={shirt} stroke="rgba(255,255,255,.75)" strokeWidth="1" strokeLinejoin="round" />
+      <path d="M22 42 C24 70 23 92 20 112 L32 112 C30 84 30 60 22 42 Z M78 42 C76 70 77 92 80 112 L68 112 C70 84 70 60 78 42 Z" fill="rgba(0,0,0,.16)" />
+      <path d="M36 8 C42 13 58 13 64 8 C60 18 40 18 36 8 Z" fill={ink} />
+      <path d="M3 46 L19 52 L20 48 L4.300 42 Z M97 46 L81 52 L80 48 L95.700 42 Z" fill={ink} />
+      <text x="50" y="35" textAnchor="middle" fontSize="10" fontWeight="800" fontFamily="Saira Condensed, Barlow Condensed, sans-serif" fill={ink} textLength={name.length > 8 ? 52 : undefined} lengthAdjust="spacingAndGlyphs">{name}</text>
+      {num && <text x="50" y="78" textAnchor="middle" fontSize="46" fontWeight="800" fontFamily="Saira Condensed, Barlow Condensed, sans-serif" fill={ink}>{num}</text>}
     </svg>
   );
 });
@@ -86,7 +89,9 @@ export const celebUrl = (card: Card) => CUT.has(`c-${slug(card.name)}`) ? `/cuto
     Data: scripts/faces.py. */
 function faceFit(url: string, ep: boolean): React.CSSProperties | undefined {
   const f = (FACES as unknown as Record<string, number[]>)[url.slice(9, -5)]; if (!f) return;
-  const [cx, cy, fh, ar] = f, [x, y, size, box] = ep ? [0.6, 0.31, 0.27, 1.4] : [0.5, 0.36, 0.4, 0.75];   // target centre, face height, box height / width
+  const [cx, cy, fh, ar, ih = 0] = f, [x, y, size0, box] = ep ? [0.6, 0.31, 0.27, 1.4] : [0.5, 0.36, 0.4, 0.75];   // target centre, face height, box height / width
+  // few face pixels: draw the face smaller (never beyond 1.5x its pixels on a 2x screen) instead of a soft, blown-up one; the floor keeps cards from looking empty
+  const size = ih ? Math.max(size0 * 0.45, Math.min(size0, (fh * ih * 1.5) / 428)) : size0;
   const full = (1.01 - y) / (1 - cy), h = Math.max(size / fh, Math.min(full, (size * 1.4) / fh)), w = h * ar * box;
   // a tight head shot stays head-sized and fades out instead of being blown up to reach the foot of the card
   const fade = h < full ? "linear-gradient(180deg, #000 72%, transparent)" : undefined;
@@ -156,6 +161,7 @@ export const CardView = memo(function CardView({ card, size = "md", onClick, til
   const kit = epic ? themeVars(card) : undefined;
   const labels = Object.keys(card.face);
   const Tag = onClick ? "button" : "div";
+  if (card.name === "Cristiano Ronaldo" && card.tier === "goat") return <SiuCard card={card} size={size} onClick={onClick} className={className} badge={badge} label={label} move={move} leave={leave} cfRef={ref} />;
   if (epic) {
     // Epic layout: no stats on the face; rating column top-left, big portrait, small action shot, name at the foot
     const main = cutUrl(card), alt = altCut(card, main);

@@ -3,7 +3,6 @@
    When both XIs are in, the host rolls a seed; each device then plays the same match from the two XIs and
    that seed (engine/xi.ts playXI), so the score and highlights are identical on both. */
 import { ManagerList, MgrFace } from "../ui/Managers";
-import { hasArt } from "../engine/art";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
@@ -41,7 +40,7 @@ export default function XI({ goPacks }: { goPacks: () => void }) {
 /** Your owned cards and remembered XI (minus anything you no longer own). */
 function useMyXI() {
   const club = useGame((s) => s.club), saved = useGame((s) => s.xi), hired = useGame((s) => s.managers);
-  const cards = useMemo(() => (club.map((o) => getCard(o.cardId)).filter(Boolean) as Card[]).filter(hasArt), [club]);
+  const cards = useMemo(() => club.map((o) => getCard(o.cardId)).filter(Boolean) as Card[], [club]);
   const owned = useMemo(() => new Set(cards.map((c) => c.id)), [cards]);
   const team = useMemo(() => cleanXI(saved, owned, hired), [saved, owned, hired]);
   const players = useMemo(() => new Set(cards.map((c) => c.baseId)).size, [cards]);

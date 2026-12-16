@@ -1,0 +1,25 @@
+Photos from Wikimedia Commons. Changes: background removed, cropped, resized.
+file | original | author | licence | source
+johan-cruyff.webp | Johan Cruyff 1974c.jpg | Mieremet, Rob / Anefo | CC0 | https://commons.wikimedia.org/wiki/File:Johan_Cruyff_1974c.jpg
+karim-benzema.webp | Karim Benzema wearing Real Madrid home kit 2021-2022.jpg | Real Madrid | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Karim_Benzema_wearing_Real_Madrid_home_kit_2021-2022.jpg
+samuel-eto-o.webp | Samuel Eto'o - Inter Mailand (1).jpg | Steindy (talk) 11:39, 29 November 2009 (UTC) | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Samuel_Eto'o_-_Inter_Mailand_(1).jpg
+frank-lampard.webp | Frank Lampard'13-14.JPG | Ultraslansi | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Frank_Lampard'13-14.JPG
+steven-gerrard.webp | Steven Gerrard v Cardiff 2014.jpg | Jon Candy from Cardiff, Wales | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Steven_Gerrard_v_Cardiff_2014.jpg
+dani-alves.webp | Dani Alves - 2011 - Scotland v Brazil.jpg | Ronnie Macdonald from Chelmsford and Largs, United Kingdom | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Dani_Alves_-_2011_-_Scotland_v_Brazil.jpg
+neymar.webp | Neymar FCBarcelona.JPG | Neymar_Barcelona_presentation_2.jpg: Basc catala
+derivative  | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Neymar_FCBarcelona.JPG
+vinicius-junior.webp | Vinícius Júnior Brazil V Morocco 13 June 2026-207 (cropped).jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Vinícius_Júnior_Brazil_V_Morocco_13_June_2026-207_(cropped).jpg
+lamine-yamal.webp | Lamine Yamal France v Spain 7.24.26-142.jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Lamine_Yamal_France_v_Spain_7.24.26-142.jpg
+erling-haaland.webp | Erling Braut Haaland Norway.jpg | Jahrenvisuals | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Erling_Braut_Haaland_Norway.jpg
+kylian-mbappe.webp | Kylian Mbappe France v Senegal 16 June 2026-391 (cropped).jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Kylian_Mbappe_France_v_Senegal_16_June_2026-391_(cropped).jpg
+raphinha.webp | Raphinha Brazil V Morocco 13 June 2026-133 (cropped).jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Raphinha_Brazil_V_Morocco_13_June_2026-133_(cropped).jpg
+jamal-musiala.webp | Jamal Musiala Ecuador v Germany 25 June 2026-174 (cropped).jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Jamal_Musiala_Ecuador_v_Germany_25_June_2026-174_(cropped).jpg
+florian-wirtz.webp | Florian Wirtz Ecuador v Germany 25 June 2026-181 (cropped).jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Florian_Wirtz_Ecuador_v_Germany_25_June_2026-181_(cropped).jpg
+rodri.webp | Rodri Argentina v Spain 19 July 2026-187 (cropped).jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Rodri_Argentina_v_Spain_19_July_2026-187_(cropped).jpg
+bukayo-saka.webp | Bukayo Saka England v Ghana 23 June 2026-057 (cropped).jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Bukayo_Saka_England_v_Ghana_23_June_2026-057_(cropped).jpg
+mohamed-salah.webp | Mohamed Salah Argentina v Egypt 7 July 2026-163 (cropped).jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Mohamed_Salah_Argentina_v_Egypt_7_July_2026-163_(cropped).jpg
+jude-bellingham.webp | Jude Bellingham England v Ghana 23 June 2026-061 (cropped).jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Jude_Bellingham_England_v_Ghana_23_June_2026-061_(cropped).jpg
+declan-rice.webp | Declan Rice England v Ghana 23 June 2026-150.jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Declan_Rice_England_v_Ghana_23_June_2026-150.jpg
+pedri.webp | Pedri France v Spain 7.24.26-245.jpg | Bryan Berlin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Pedri_France_v_Spain_7.24.26-245.jpg
+cristiano-ronaldo.webp, cutouts/p-cristiano-ronaldo.webp | Cristiano Ronaldo (cropped).jpg | Austin Osuide | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Cristiano_Ronaldo_(cropped).jpg
+cr7-roar.webp, cutouts/c-cristiano-ronaldo.webp | New Zealand-Portugal (14).jpg | Кирилл Венедиктов | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:New_Zealand-Portugal_(14).jpg

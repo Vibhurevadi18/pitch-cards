@@ -94,7 +94,7 @@ function Online({ role, code, cat, onLeave }: { role: "host" | "guest"; code: st
       onAgain={() => (role === "host" ? again(d.game) : setWant({ t: "again", game: d.game }))} />
   </>;
 }
-export function Invite({ code, link, text }: { code: string; link: "duel" | "who"; text: string }) {
+export function Invite({ code, link, text }: { code: string; link: "duel" | "who" | "cxi"; text: string }) {
   const [done, setDone] = useState(""), url = `${location.origin}/#${link}=${code}`;
   return <><p className="muted">Send this code to your friend</p>
     <button className="roomcode num" title="Copy" onClick={() => { navigator.clipboard?.writeText(code); setDone("Code copied"); }}>{code}</button>
