@@ -279,6 +279,37 @@ export function auctionReducer(st: AState, act: AAction, now: number, rand: () =
 }
 
 
+/* ── Online play: nothing from the other browser is used until it passes these ── */
+const isNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+const isSide = (n: unknown): n is 0 | 1 => n === 0 || n === 1;
+/** A move the guest may send. Ticks and rematches belong to the host. */
+export function validAction(x: unknown): x is AAction {
+  const a = x as Extract<AAction, { type: "bid" }> & { idx?: unknown } | null;
+  switch (a?.type as AAction["type"] | undefined) {
+    case "bid": return isNum(a!.inc) && (a!.amount === undefined || isNum(a!.amount));
+    case "seal": return isNum(a!.amount);
+    case "nominate": return Number.isInteger(a!.idx);
+    case "pass": return true;
+    default: return false;
+  }
+}
+/** A state the host may send: enough to know the auction screen can draw it. */
+export function validAuction(x: unknown): x is AState {
+  const s = x as AState | null;
+  const pair = (a: unknown, ok: (v: any) => boolean) => Array.isArray(a) && a.length === 2 && a.every(ok);
+  const isCard = (id: unknown) => typeof id === "string" && !!getCard(id);
+  const isLot = (l: Lot) => !!l && isCard(l.cardId) && typeof l.pos === "string";
+  return !!s && Object.hasOwn(FORMATIONS, s.setup?.formation) && (s.setup.bidding === "live" || s.setup.bidding === "sealed")
+    && [s.now, s.deadline, s.until, s.lotNo, s.setup.budget].every(isNum) && isSide(s.nominator) && Array.isArray(s.used)
+    && ["auction", "squads"].includes(s.stage) && ["nominate", "reveal", "bidding", "sealreveal", "sold"].includes(s.phase)
+    && pair(s.bidders, (b: Bidder) => !!b && typeof b.name === "string" && isNum(b.budget) && !!b.team && Object.values(b.team).every(isCard))
+    && Array.isArray(s.buys) && s.buys.every((b) => !!b && isCard(b.cardId) && isSide(b.side) && isNum(b.price))
+    && (s.lot == null ? s.phase === "nominate" || s.stage === "squads" : isLot(s.lot)) && (s.nomOpts == null || (Array.isArray(s.nomOpts) && s.nomOpts.every(isLot)))
+    && (s.bid == null || (isSide(s.bid.side) && isNum(s.bid.amount))) && pair(s.passed, (p) => typeof p === "boolean")
+    && pair(s.sealed, (n) => n === null || isNum(n)) && pair(s.wins, isNum)
+    && (s.stage === "auction" || (!!s.result && pair(s.result.score, isNum) && isSide(s.result.winner) && Array.isArray(s.result.goals) && s.result.goals.every((g) => !!g && isCard(g.cardId) && isSide(g.side) && isNum(g.min))));
+}
+
 /* ── AI bidder ── */
 /** What a lot is worth to the AI. It starts from its fair share of the money left (budget split across the
     empty slots by asking price), then reasons like a manager:

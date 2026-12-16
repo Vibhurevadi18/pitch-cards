@@ -7,6 +7,7 @@ import { FORMATIONS } from "../engine/squad";
 import {
   BUDGETS, FIRST, INCS, NOM_WINDOW, RESETS, SEAL_WINDOW, STAR_REVEAL, aiMove, amountFor, auctionReducer, canBid, canBidAmount, canSeal, minNext, canUse, eligible, maxBid, newAuction, opening, recentAfter, squadOf,
   type AAction, type AState, type AuctionSetup, type Bidder, type Buy,
+  validAction, validAuction,
 } from "../engine/auction";
 import { bandOf } from "../engine/draft";
 import { CardView, cutUrl, Crest, Flag } from "../ui/CardView";
@@ -160,7 +161,7 @@ function HostGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void
   const stRef = useRef(st); stRef.current = st;
   const room = useRoom<Msg>("host", "", (m) => {
     if (m.t === "hello" && !stRef.current) replace(newAuction({ ...setup, names: [setup.names[0], String(m.name).slice(0, 14) || "Guest"] }, Date.now()));
-    if (m.t === "act" && m.a.type !== "rematch") dispatch(forceSide(m.a, 1));
+    if (m.t === "act" && validAction(m.a)) dispatch(forceSide(m.a, 1));
   });
   // Send only real changes (plus a 2s heartbeat): the clock is just `now` moving, which the guest runs itself.
   // This cuts traffic from ~20 messages a second to one per bid or lot, so rooms stay fast on any network.
@@ -196,7 +197,7 @@ function GuestGame({ code, name, onLeave }: { code: string; name: string; onLeav
   // newest state wins (they can arrive out of order while switching relay → direct); remember the host's clock offset
   const last = useRef({ n: 0, off: 0 });
   const room = useRoom<Msg>("guest", code, (m) => {
-    if (m.t !== "state" || m.n <= last.current.n) return;
+    if (m.t !== "state" || !(m.n > last.current.n) || !validAuction(m.s)) return;
     last.current = { n: m.n, off: m.s.now - Date.now() }; setSt(m.s);
   }, () => roomRef.current?.send({ t: "hello", name }));
   roomRef.current = room;

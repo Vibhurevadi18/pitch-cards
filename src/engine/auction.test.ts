@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiMove, amountFor, auctionReducer, canBid, maxBid, newAuction, needsDip, nextLot, recentAfter, simulate, squadOf, startPrice, MIN_BID, type AState, type AuctionSetup } from "./auction";
+import { aiMove, amountFor, auctionReducer, canBid, maxBid, newAuction, needsDip, nextLot, recentAfter, simulate, squadOf, startPrice, validAction, validAuction, MIN_BID, type AState, type AuctionSetup } from "./auction";
 import { getCard } from "./catalog";
 import { mulberry32 } from "./rng";
 
@@ -114,5 +114,22 @@ describe("auction", () => {
     expect(Object.keys(st.bidders[0].team)).toHaveLength(11);
     expect(st.bidders[0].budget).toBe(0); expect(st.buys.filter((b) => b.dip)).toHaveLength(11); expect(st.dip?.side).toBe(0);
     expect(new Set(st.used).size).toBe(st.used.length);
+  });
+  it("online: every state the host can send is accepted, and junk is not", () => {
+    for (const bidding of ["live", "sealed"] as const) for (const nominate of ["random", "turns"] as const) {
+      const rand = mulberry32(4); let now = 0, st: AState = newAuction(setup({ bidding, nominate }), now, [0, 0], rand);
+      for (let i = 0; st.stage === "auction" && i < 5000; i++) {
+        now += 250; expect(validAuction(JSON.parse(JSON.stringify(st))), `${st.phase}`).toBe(true);
+        const side = (i % 2) as 0 | 1;
+        if (st.phase === "bidding") st = auctionReducer(st, bidding === "live" ? (i % 3 ? { type: "bid", side, inc: 100 } : { type: "pass", side }) : { type: "seal", side, amount: 500 }, now, rand);
+        st = auctionReducer(st, { type: "tick" }, now, rand);
+      }
+      expect(validAuction(JSON.parse(JSON.stringify(st)))).toBe(true);
+      for (const bad of [null, {}, { ...st, lot: { cardId: "nobody", pos: "ST" } }, { ...st, bidders: [st.bidders[0]] }, { ...st, deadline: "soon" }, { ...st, result: undefined }]) expect(validAuction(bad)).toBe(false);
+    }
+  });
+  it("online: a guest can only send well-formed moves", () => {
+    for (const ok of [{ type: "bid", side: 1, inc: 100 }, { type: "seal", side: 1, amount: 0 }, { type: "pass", side: 1 }, { type: "nominate", side: 1, idx: 0 }]) expect(validAction(ok)).toBe(true);
+    for (const bad of [null, "bid", {}, { type: "rematch" }, { type: "tick" }, { type: "seal", amount: "lots" }, { type: "seal", amount: NaN }, { type: "bid", inc: 100, amount: "900" }, { type: "nominate", idx: "0" }]) expect(validAction(bad)).toBe(false);
   });
 });
