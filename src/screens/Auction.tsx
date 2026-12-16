@@ -568,7 +568,7 @@ function FinalResult({ st, me, send, onLeave, local }: { st: AState; me: (0 | 1)
   const headline = `${clubOf(w)} ${verb} ${n[l].name} ${r.score[w]}–${r.score[l]}`;
   return (
     <div style={{ display: "grid", gap: 16 }}>
-      <motion.section className={`paper p${w}`} initial={{ rotate: -540, scale: 0.1, opacity: 0 }} animate={{ rotate: -1.5, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 70, damping: 13 }}>
+      <motion.section className={`paper p${w}`} initial={{ rotate: -540, scale: 0.1, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 70, damping: 13 }}>
         <Confetti color={w === 0 ? "#4cc9ff" : "#ff5f6d"} n={70} />
         <header><b>The Deadline</b><span>{today} · Late edition · Full time</span></header>
         <h1>{headline}</h1>
