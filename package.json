@@ -1,8 +1,9 @@
 {
   "name": "transfer-window",
   "private": true,
-  "version": "0.1.0",
-  "description": "Browser football card game: drafts, a live two-player auction, and real-time matches.",
+  "version": "1.0.0",
+  "description": "Browser football card game: player auctions, foil packs, quizzes and online matches.",
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=22.12"
   },

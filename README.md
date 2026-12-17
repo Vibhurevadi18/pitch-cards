@@ -54,6 +54,8 @@ npm run dev
 | `npm run preview` | Serve the production build |
 | `npm test` | Run the test suite (Vitest) |
 | `npm run typecheck` | Type-check only |
+| `npm run lint` | Check style and common mistakes (Biome) |
+| `npm run format` | Fix what Biome can fix |
 
 Two data scripts live alongside the tests and are skipped unless `OUT` is set:
 
@@ -76,8 +78,18 @@ src/
 
 Match and auction logic are pure reducers driven by timestamped `tick` actions. That lets the same code run a local game, a game against the AI, and an online game where only the host reduces state.
 
+## Security
+
+There are no accounts, no server and no personal data: progress stays in the player's own browser, so it can be edited there. Messages from the other player are checked before use, and `vercel.json` limits which sites the page may load from. To report a problem, see [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Credits
 
 Player photos are freely licensed images, mostly from Wikimedia Commons, credited in [`public/credits.txt`](public/credits.txt) and [`public/stars/CREDITS.txt`](public/stars/CREDITS.txt). Where no prepared photo exists, the game looks one up on Wikipedia and removes its background with MediaPipe.
 
 This is a non-commercial fan project. Player names and likenesses belong to their respective owners.
+
+© 2026 Vibhu V Revadi. All rights reserved: the code is public to read, not licensed for reuse.

@@ -7,7 +7,7 @@ const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8")
 const TITLES = Object.fromEntries(
   [
     ...src("ui/photos.ts")
-      .split("PHOTO_TITLES")[1]
+      .split("const PHOTO_TITLES")[1]
       .split("};")[0]
       .matchAll(/"([^"]+)": "([^"]+)"/g),
   ].map((m) => [m[1], m[2]]),
