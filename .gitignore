@@ -4,3 +4,4 @@ dist
 .vercel
 tsconfig.tsbuildinfo
 w-*.png
+.claude

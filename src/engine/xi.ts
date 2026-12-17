@@ -12,7 +12,7 @@ export const XI_FORMATION = "4-3-3";
 export const XI_SLOTS = FORMATIONS[XI_FORMATION];
 /** Coins for a win. Online pays more (a real opponent); the AI pays a tenth so it can't be farmed into the economy. */
 export const PRIZE = { online: 100_000, ai: 10_000 } as const;
-export type Team = Record<string, string>;   // slot id → card id (same shape as an auction Bidder's team), plus optional "mgr" → manager id
+export type Team = Record<string, string>; // slot id → card id (same shape as an auction Bidder's team), plus optional "mgr" → manager id
 
 export const asBidder = (name: string, team: Team): Bidder => ({ name, budget: 0, team });
 export const xiSquad = (team: Team) => squadOf(asBidder("", team), XI_FORMATION);
@@ -23,23 +23,35 @@ export const playsAt = (c: Card, pos: string) => c.overall - oopPenalty(c, pos);
 
 /** The remembered XI, minus cards you no longer own (sold, used in an SBC) and repeat players. */
 export function cleanXI(team: Team, owned: Set<string>, hired: string[] = []): Team {
-  const out: Team = {}, seen = new Set<string>();
+  const out: Team = {},
+    seen = new Set<string>();
   for (const s of XI_SLOTS) {
     const c = team[s.id] && owned.has(team[s.id]) ? getCard(team[s.id]) : undefined;
-    if (c && !seen.has(c.baseId)) { out[s.id] = c.id; seen.add(c.baseId); }
+    if (c && !seen.has(c.baseId)) {
+      out[s.id] = c.id;
+      seen.add(c.baseId);
+    }
   }
   if (team.mgr && hired.includes(team.mgr)) out.mgr = team.mgr;
   return out;
 }
 
 /** Best XI from the cards you own: natural positions first, one version of each player. */
-export const autoXI = (cards: Card[]): Team => autoPick(XI_SLOTS, cards.map((card) => ({ uid: card.id, card })));
+export const autoXI = (cards: Card[]): Team =>
+  autoPick(
+    XI_SLOTS,
+    cards.map((card) => ({ uid: card.id, card })),
+  );
 
 /** Put `cardId` in `slot`. If it (or another version of the player) is already in the XI, the two slots swap. */
 export function place(team: Team, slot: string, cardId: string): Team {
-  const base = getCard(cardId)?.baseId, out = { ...team };
+  const base = getCard(cardId)?.baseId,
+    out = { ...team };
   const other = Object.keys(team).find((k) => k !== slot && getCard(team[k])?.baseId === base);
-  if (other) { if (team[slot]) out[other] = team[slot]; else delete out[other]; }
+  if (other) {
+    if (team[slot]) out[other] = team[slot];
+    else delete out[other];
+  }
   out[slot] = cardId;
   return out;
 }
@@ -47,17 +59,21 @@ export function place(team: Team, slot: string, cardId: string): Team {
 /** Owned cards for a slot, best first: natural, then related roles, then out of position (with the penalty). */
 export function optionsFor(cards: Card[], pos: string) {
   const rank = { natural: 0, close: 1, off: 2 };
-  return cards.map((c) => ({ c, fit: fit(c, pos), r: playsAt(c, pos) })).sort((a, b) => rank[a.fit] - rank[b.fit] || b.r - a.r);
+  return cards
+    .map((c) => ({ c, fit: fit(c, pos), r: playsAt(c, pos) }))
+    .sort((a, b) => rank[a.fit] - rank[b.fit] || b.r - a.r);
 }
 
 /** A team sent over the network: all 11 slots, real cards, no player twice, a real manager or none. */
 export function validTeam(t: unknown): t is Team {
   if (!t || typeof t !== "object") return false;
-  const team = t as Record<string, unknown>, seen = new Set<string>();
+  const team = t as Record<string, unknown>,
+    seen = new Set<string>();
   if ("mgr" in team && !(typeof team.mgr === "string" && getManager(team.mgr))) return false;
   if (Object.keys(team).length !== XI_SLOTS.length + ("mgr" in team ? 1 : 0)) return false;
   for (const s of XI_SLOTS) {
-    const id = team[s.id], c = typeof id === "string" ? getCard(id) : undefined;
+    const id = team[s.id],
+      c = typeof id === "string" ? getCard(id) : undefined;
     if (!c || seen.has(c.baseId)) return false;
     seen.add(c.baseId);
   }
@@ -66,20 +82,28 @@ export function validTeam(t: unknown): t is Team {
 
 /** An AI XI rated close to `target`: natural-position players within a couple of points of it. It only has a manager if you do. */
 export function aiXI(target: number, rand: () => number, managed = false): Team {
-  const team: Team = {}, used = new Set<string>();
+  const team: Team = {},
+    used = new Set<string>();
   for (const s of XI_SLOTS) {
     const cands = POOL.filter((c) => !used.has(c.baseId) && fit(c, s.pos) === "natural");
     let near: Card[] = [];
     for (let d = 1; d <= 30 && !near.length; d++) near = cands.filter((c) => Math.abs(c.overall - target) <= d);
-    const c = near.length ? near[Math.floor(rand() * near.length)] : cands.sort((a, b) => Math.abs(a.overall - target) - Math.abs(b.overall - target))[0];
-    team[s.id] = c.id; used.add(c.baseId);
+    const c = near.length
+      ? near[Math.floor(rand() * near.length)]
+      : cands.sort((a, b) => Math.abs(a.overall - target) - Math.abs(b.overall - target))[0];
+    team[s.id] = c.id;
+    used.add(c.baseId);
   }
   if (managed) team.mgr = MANAGERS[Math.floor(rand() * MANAGERS.length)].id;
   return team;
 }
 
 /** The match: pure function of the two XIs, names and seed. */
-export function playXI(names: [string, string], teams: [Team, Team], seed: number): { bs: [Bidder, Bidder]; result: MatchResult } {
+export function playXI(
+  names: [string, string],
+  teams: [Team, Team],
+  seed: number,
+): { bs: [Bidder, Bidder]; result: MatchResult } {
   const bs: [Bidder, Bidder] = [asBidder(names[0], teams[0]), asBidder(names[1], teams[1])];
   return { bs, result: simulate(bs, XI_FORMATION, mulberry32(seed)) };
 }

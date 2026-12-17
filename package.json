@@ -1,8 +1,9 @@
 {
   "name": "transfer-window",
   "private": true,
-  "version": "0.1.0",
-  "description": "Browser football card game: drafts, a live two-player auction, and real-time matches.",
+  "version": "1.0.0",
+  "description": "Browser football card game: player auctions, foil packs, quizzes and online matches.",
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=22.12"
   },
@@ -13,6 +14,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
+    "lint": "biome check",
+    "format": "biome check --write",
     "radio:update": "node scripts/radio-tracks.mjs",
     "crests:update": "node scripts/crests.mjs",
     "photos:prime": "node scripts/prime-photos.mjs",
@@ -30,6 +33,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",

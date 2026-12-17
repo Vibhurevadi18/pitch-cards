@@ -1,19 +1,30 @@
 # Transfer Window
 
-A browser football card game: bid for players in a live auction against an AI manager or a friend, then play the match.
+[![CI](https://github.com/Vibhurevadi18/pitch-cards/actions/workflows/ci.yml/badge.svg)](https://github.com/Vibhurevadi18/pitch-cards/actions/workflows/ci.yml)
 
-**Play it: [transferwindowfc.vercel.app](https://transferwindowfc.vercel.app)**
+A football card game in the browser. Outbid a friend or the AI for 800+ player cards, build an XI and play the match.
 
-Built with React 19, TypeScript, Vite and Zustand. It runs entirely in the browser: there is no backend, and progress is saved to `localStorage`.
+**[Play it now](https://transferwindowfc.vercel.app)**: free, no sign-up.
+
+![The Home screen: a 3D stadium tunnel with Johan Cruyff and a Start bidding button](docs/home.webp)
+
+| Open packs | Collect 800+ cards | Settle the debate |
+| --- | --- | --- |
+| ![A foil Icon pack in the tunnel](docs/pack.webp) | ![The collection, sorted by rating](docs/collection.webp) | ![The Combined XI mode](docs/combined-xi.webp) |
+
+Built with React 19, TypeScript, Vite, Zustand and three.js. There is no backend: the game runs in the browser, online matches are peer to peer, and progress is saved to `localStorage`.
 
 ## Game modes
 
 | Mode | What you do |
 | --- | --- |
-| **Auction** | You and a rival share one budget size and one formation. Players come up one at a time and go to the higher bidder (live bidding or sealed bids). Then the two XIs play a live match where you make the key calls. Play against an AI manager, a friend on the same screen, or a friend online. Every match pays coins. |
-| **Packs** | Spend coins on packs. Rarer tiers are weighted down, and a pity timer guarantees a big pull after a dry streak. |
-| **Objectives** | Rotating goals, XP levels, and squad-building challenges that trade cards for packs. |
-| **Collection** | Browse, sell and manage your cards. |
+| **Auction** | Same budget, same formation, one rival. Bid live or sealed for each player, then make the key calls as the two XIs play. |
+| **My XI** | Build a team from your own cards and take on a friend's. |
+| **Combined XI** | Pick two clubs and vote position by position for who starts. |
+| **Quiz** | Name the player from their career path, alone or in a duel. |
+| **Packs** | Spend coins on foil packs. A pity timer guarantees a big pull after a dry streak. |
+| **Objectives** | Goals, XP levels and squad-building challenges that trade cards for packs. |
+| **Collection** | Browse, sort and sell your cards. |
 
 ### Radio
 
@@ -23,7 +34,7 @@ Spotify's embed has no "next track" command, so the radio plays the playlist's t
 
 ### Online play
 
-The auction can be played online, peer to peer over WebRTC ([PeerJS](https://peerjs.com/)). The host creates a four-letter room code and the friend joins with it. PeerJS's public server only introduces the two browsers. The host runs the game and the guest sends its actions.
+The host creates a four-letter room code and the friend joins with it. The two browsers connect directly over WebRTC ([PeerJS](https://peerjs.com/)); if the network blocks that, messages go through a public MQTT relay instead. The host runs the game and the guest sends its actions.
 
 ## Development
 
@@ -43,6 +54,8 @@ npm run dev
 | `npm run preview` | Serve the production build |
 | `npm test` | Run the test suite (Vitest) |
 | `npm run typecheck` | Type-check only |
+| `npm run lint` | Check style and common mistakes (Biome) |
+| `npm run format` | Fix what Biome can fix |
 
 Two data scripts live alongside the tests and are skipped unless `OUT` is set:
 
@@ -65,8 +78,18 @@ src/
 
 Match and auction logic are pure reducers driven by timestamped `tick` actions. That lets the same code run a local game, a game against the AI, and an online game where only the host reduces state.
 
+## Security
+
+There are no accounts, no server and no personal data: progress stays in the player's own browser, so it can be edited there. Messages from the other player are checked before use, and `vercel.json` limits which sites the page may load from. To report a problem, see [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Credits
 
-Player photos are looked up from Wikipedia at runtime. Background removal on photos uses MediaPipe's image segmenter, loaded from a CDN.
+Player photos are freely licensed images, mostly from Wikimedia Commons, credited in [`public/credits.txt`](public/credits.txt) and [`public/stars/CREDITS.txt`](public/stars/CREDITS.txt). Where no prepared photo exists, the game looks one up on Wikipedia and removes its background with MediaPipe.
 
 This is a non-commercial fan project. Player names and likenesses belong to their respective owners.
+
+© 2026 Vibhu V Revadi. All rights reserved: the code is public to read, not licensed for reuse.
