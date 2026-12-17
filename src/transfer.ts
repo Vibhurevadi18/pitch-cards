@@ -7,7 +7,7 @@ if (OLD.includes(location.hostname)) {
   const raw = localStorage.getItem(KEY);
   // keep an invite link's #join=CODE; otherwise carry the save
   const join = location.hash.startsWith("#join=") ? location.hash : "";
-  location.replace(`https://${NEW}/${join || (raw ? "#import=" + encodeURIComponent(raw) : "")}`);
+  location.replace(`https://${NEW}/${join || (raw ? `#import=${encodeURIComponent(raw)}` : "")}`);
 } else if (location.hash.startsWith("#import=")) {
   try { mergeSave(decodeURIComponent(location.hash.slice(8))); } catch { /* bad link: keep the current save */ }
   history.replaceState(null, "", location.pathname);

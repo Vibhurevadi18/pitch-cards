@@ -104,7 +104,7 @@ export function DetailModal() {
             </div>
             <div className="row">{card.stylesPlus.map((s) => <span key={s} className="tag new">{s}+</span>)}{card.styles.map((s) => <span key={s} className="tag">{s}</span>)}</div>
             <div className="attrs">{keys.map((k) => (
-              <div className="attr" key={k} style={{ "--c": color(card.attrs[k]) } as React.CSSProperties}><span>{ATTR_LABEL[k]}</span><div className="bar"><i style={{ width: card.attrs[k] + "%" }} /></div><b>{card.attrs[k]}</b></div>))}</div>
+              <div className="attr" key={k} style={{ "--c": color(card.attrs[k]) } as React.CSSProperties}><span>{ATTR_LABEL[k]}</span><div className="bar"><i style={{ width: `${card.attrs[k]}%` }} /></div><b>{card.attrs[k]}</b></div>))}</div>
             {uid && <div><button className="btn danger" onClick={() => { const c = sell([uid]); toast(`Sold for ${c.toLocaleString()} coins`); sfx("coin"); close(); }}>Quick sell for {Math.round(card.price * 0.35).toLocaleString()}</button></div>}
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Card } from "./catalog";
 import { mulberry32 } from "./rng";
 import { makeRival, draftOptions, captainOptions, signingOptions } from "./draft";
 import { FORMATIONS } from "./squad";
@@ -51,7 +52,7 @@ describe("clash engine", () => {
     const rand = mulberry32(5);
     for (const [f, slots] of Object.entries(FORMATIONS)) {
       expect(captainOptions(slots, rand).length, f).toBe(5);
-      const taken = new Set<string>(); const team: Record<string, any> = {};
+      const taken = new Set<string>(); const team: Record<string, Card> = {};
       for (const s of slots) { const o = draftOptions(s.pos, taken, rand); expect(o.length, f + s.pos).toBe(5); expect(new Set(o.map((c) => c.baseId)).size).toBe(5); taken.add(o[0].baseId); team[s.id] = o[4]; }
       expect(signingOptions(slots, team, rand).length).toBeGreaterThan(0);
     }

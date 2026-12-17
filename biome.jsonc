@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["src/**", "scripts/**", "*.ts", "!src/data/*.json"] },
+  // src/data holds hand-aligned tables that scripts/ read as text
+  "formatter": { "indentStyle": "space", "lineWidth": 120, "includes": ["**", "!src/data/**"] },
+  "javascript": { "formatter": { "quoteProperties": "preserve" } },
+  "assist": { "enabled": false },
+  "linter": {
+    "rules": {
+      "a11y": {
+        // focus moves into an input only after the player opens it
+        "noAutofocus": "off",
+        // the only <form>s in the game use their buttons to submit
+        "useButtonType": "off",
+        // comboboxes follow the ARIA pattern: focus stays in the input, the list is driven by arrow keys
+        "noNoninteractiveElementToInteractiveRole": "off",
+        "useFocusableInteractive": "off",
+        "useSemanticElements": "off",
+        // tapping the backdrop is a shortcut; every dialog also has a close button
+        "useKeyWithClickEvents": "off",
+        "noStaticElementInteractions": "off",
+        "noNoninteractiveTabindex": "off",
+        // reports plain <kbd> and <canvas>, which can't take focus
+        "noAriaHiddenOnFocusable": "off"
+      },
+      "complexity": { "noImportantStyles": "off" },
+      "correctness": {
+        // many effects run on one chosen value on purpose (clocks, sounds, network)
+        "useExhaustiveDependencies": "off",
+        "noComponentHookFactories": "off"
+      },
+      "style": { "noDescendingSpecificity": "off", "noNonNullAssertion": "off" },
+      "suspicious": {
+        "noArrayIndexKey": "off",
+        "noAssignInExpressions": "off",
+        "noControlCharactersInRegex": "off",
+        // fit() is the squad's position check, not a focused test
+        "noFocusedTests": "off",
+        "useIterableCallbackReturn": "off"
+      }
+    }
+  }
+}

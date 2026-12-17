@@ -12,5 +12,5 @@ const find = (o) => (o && typeof o === "object" ? (o.trackList ?? Object.values(
 const tracks = (find(JSON.parse(json)) ?? []).filter((t) => t.isPlayable !== false)
   .map((t) => ({ uri: t.uri, title: t.title, artist: t.subtitle.replace(/ /g, " ") }));
 if (!tracks.length) throw new Error("Playlist has no playable tracks");
-writeFileSync(new URL("../src/data/radio.json", import.meta.url), JSON.stringify(tracks, null, 1) + "\n");
+writeFileSync(new URL("../src/data/radio.json", import.meta.url), `${JSON.stringify(tracks, null, 1)}\n`);
 console.log(`Saved ${tracks.length} tracks`);

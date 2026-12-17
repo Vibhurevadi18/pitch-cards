@@ -101,7 +101,7 @@ export function Highlights({ bs, formation, result, me, onDone }: { bs: [Bidder,
       <div className="scorebug lm-bug">
         <div className="sb-main">
           <span className="sb-team p0" title={names[0]}>{abbr(names[0])}</span>
-          <span className="sb-score num" aria-live="polite" aria-label={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>{score[0]}<i>-</i>{score[1]}</span>
+          <span className="sb-score num" role="status" aria-label={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>{score[0]}<i>-</i>{score[1]}</span>
           <span className="sb-team p1" title={names[1]}>{abbr(names[1])}</span>
           <span className={`sb-clock num ${phase === "play" && !hold ? "lm-tick" : ""}`}>{clock}</span>
         </div>
@@ -147,7 +147,7 @@ export function Highlights({ bs, formation, result, me, onDone }: { bs: [Bidder,
             {events.map((e, i) => ({ e, i })).reverse().map(({ e, i }) => (
               <motion.div key={i} className={`fe ${e.kind === "card" ? "booking" : e.kind} ${e.kind !== "info" ? "key" : ""} p${e.side}`} initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}>
                 <span className="num">{e.min}'</span>
-                {e.kind === "goal" ? <b>⚽ {e.text}</b> : e.kind === "card" ? <span><i className="lm-yc" aria-label="Yellow card" /> {e.text}</span> : <span>{penText[i] ?? e.text}</span>}
+                {e.kind === "goal" ? <b>⚽ {e.text}</b> : e.kind === "card" ? <span><i className="lm-yc" role="img" aria-label="Yellow card" /> {e.text}</span> : <span>{penText[i] ?? e.text}</span>}
                 <em>{names[e.side]}</em>
               </motion.div>))}
           </AnimatePresence>
@@ -237,7 +237,7 @@ export function FullTime({ bs, formation, result }: { bs: [Bidder, Bidder]; form
             <div key={side} className={`p${side}`}>
               <b className="who">{names[side]}</b>
               <ol>{rs.filter((r) => r.side === side).map((r) => (
-                <li key={r.id} className={r.id === motm.id ? "motm" : ""}><span className="pos">{r.slot}</span><span className="nm">{card(r.id).short}{r.goals ? " " + "⚽".repeat(r.goals) : ""}</span><b className={`num lm-rt ${rateCls(r.r)}`}>{r.r.toFixed(1)}</b></li>))}</ol>
+                <li key={r.id} className={r.id === motm.id ? "motm" : ""}><span className="pos">{r.slot}</span><span className="nm">{card(r.id).short}{r.goals ? ` ${"⚽".repeat(r.goals)}` : ""}</span><b className={`num lm-rt ${rateCls(r.r)}`}>{r.r.toFixed(1)}</b></li>))}</ol>
             </div>))}
         </div>
       </div>

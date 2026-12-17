@@ -89,7 +89,7 @@ function Game({ r, me, onGuess, onTimeout, onAgain, onLeave }: { r: Race; me: Si
         {wrong.length > 0 && <div className="hints">{wrong.map((w) => <span key={w} className="pill wrong">✗ {w}</span>)}</div>}
         {revealing ? <div className="qend" role="status"><b className={got === me ? "won" : "lost"}>{got === me ? "You got it!" : got === -1 ? "Nobody got it." : `${them} got it.`} {p.name}</b></div>
           : <>
-            <div className="whoclock"><b className={`sd-clock num ${clock <= 5 ? "hot" : ""}`} aria-label={`${clock} seconds left`}>{clock}</b>
+            <div className="whoclock"><b className={`sd-clock num ${clock <= 5 ? "hot" : ""}`} role="timer" aria-label={`${clock} seconds left`}>{clock}</b>
               <span className="muted small">{t < CLUES.initials ? `Initials in ${CLUES.initials - t}s` : t < CLUES.clubs ? `Club names in ${CLUES.clubs - t}s` : "Last chance"}</span></div>
             {left > 0 ? <GuessBox key={seen} onGuess={(g) => onGuess(seen, g)} left={left} focus /> : <p className="muted" role="status">Out of guesses. {them} can still get it.</p>}
           </>}

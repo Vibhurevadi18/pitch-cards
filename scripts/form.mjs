@@ -26,5 +26,5 @@ if (ok < LEAGUES.length || seen.size < 40) { console.error(`Only ${ok} pages and
 const src = readFileSync("src/data/roster.ts", "utf8"), list = src.slice(src.indexOf("ROSTER = `") + 10).split("`")[0];
 const names = list.split("\n").filter((l) => l.includes("|")).map((l) => l.split("|")[0].trim());
 const form = Object.fromEntries(names.map((n) => [n, goals.get(key(n)) ?? 0]).filter(([, g]) => g >= 3).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
-writeFileSync("src/data/form.json", JSON.stringify(form, null, 1) + "\n");
+writeFileSync("src/data/form.json", `${JSON.stringify(form, null, 1)}\n`);
 console.log(seen.size, "matches;", Object.entries(form).map(([n, g]) => `${n} ${g}`).join(", "));

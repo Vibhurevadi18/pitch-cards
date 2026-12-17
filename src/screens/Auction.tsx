@@ -428,7 +428,7 @@ function Ticker({ st }: { st: AState }) {
   const items = st.buys.length ? [...st.buys].reverse().map((b) => { const c = card(b.cardId); return b.dip ? `🎲 LUCKY DIP: ${st.bidders[b.side].name} ${st.bidders[b.side].name === "You" ? "get" : "gets"} ${c.name} (${c.overall})` : `${c.overall >= 87 ? "🚨 HERE WE GO: " : "✍️ "}${st.bidders[b.side].name} ${st.bidders[b.side].name === "You" ? "sign" : "signs"} ${c.name} (${c.overall}) for ${b.price.toLocaleString()}`; })
     : ["Transfer window is OPEN", "Both clubs need a full XI before 23:59", "Every bid resets the clock", "Chemistry counts: same club, league, nation"];
   let line = items.join("   •   ");
-  while (line.length < 220) line += "   •   " + line;   // long enough to fill wide screens
+  while (line.length < 220) line += `   •   ${line}`;   // long enough to fill wide screens
   return <div className="ticker" aria-hidden="true"><span className="tkbadge">BREAKING</span><div className="tkrun"><span>{line}   •   </span><span>{line}   •   </span></div></div>;
 }
 
@@ -541,7 +541,7 @@ function MiniXI({ st, side }: { st: AState; side: 0 | 1 }) {
       <div className="pitch">
         <i className="circle" />
         {sq.slots.map((s, i) => { const c = sq.cards[i]; return (
-          <div key={s.id} className="pslot" style={{ left: s.x + "%", top: s.y + "%" }}>
+          <div key={s.id} className="pslot" style={{ left: `${s.x}%`, top: `${s.y}%` }}>
             {c && <CardView card={c} tilt={false} onClick={() => openDetail(c)} />}
             <span className="lbl">{s.pos}<span className="ch">{[0, 1, 2].map((q) => <i key={q} className={q < sq.chem.per[i] ? "on" : ""} />)}</span></span>
           </div>); })}

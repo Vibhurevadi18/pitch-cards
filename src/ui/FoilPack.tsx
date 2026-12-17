@@ -24,7 +24,7 @@ function sheet(lo: (x: number) => number, hi: (x: number) => number, rows: numbe
 }
 /** Puffed in the middle, flat and crimped at the top and bottom seams. */
 const puff = (s: 1 | -1) => (u: number, v: number, x: number, y: number) => {
-  const seam = Math.abs(v) > 0.9, body = Math.pow(Math.max(0, (1 - u * u) * (1 - (v / 0.9) ** 2)), 0.42) * 0.36;
+  const seam = Math.abs(v) > 0.9, body = Math.max(0, (1 - u * u) * (1 - (v / 0.9) ** 2)) ** 0.42 * 0.36;
   return s * (seam ? 0.012 + Math.sin(y * 190) * 0.008 : body + 0.014 + crumple(x, y) * 0.035 * (1.15 - body * 2));
 };
 
@@ -57,13 +57,13 @@ function build(el: HTMLElement, veil: HTMLElement, pack: PackDef, star: string, 
     const k = 1 - Math.exp(-dt * 4); sway += (ptr.x - sway) * k; nod += (ptr.y - nod) * k;
     const inPack = phase === "pack" || phase === "rip"; bag.visible = inPack; glow.visible = inPack; let white = 0, fov = 45;
     if (inPack) {
-      const rip = phase === "rip" ? at : 0, come = 1 - Math.pow(1 - clamp(t / 1.5), 4), calm = 1 - ease(rip / 0.35);
+      const rip = phase === "rip" ? at : 0, come = 1 - (1 - clamp(t / 1.5)) ** 4, calm = 1 - ease(rip / 0.35);
       bag.position.set(0, 2.5 - (1 - come) * 4 + Math.sin(t * 1.4) * 0.05 * calm + (rip && rip < 0.5 ? Math.sin(rip * 70) * 0.025 : 0), 0);
       bag.rotation.set((nod * 0.35 + Math.sin(t * 0.9) * 0.04) * calm, ((1 - come) * Math.PI * 4 + sway * 0.9 + Math.sin(t * 0.7) * 0.16) * calm, Math.sin(t * 0.6) * 0.03 * calm);
       // the top rips from left to right and spins away
       const a = ease((rip - 0.2) / 0.35), b = clamp((rip - 0.4) / 0.9); cap.rotation.set(b * 2.5, b * 1.5, -a * 0.35 - b * 2.2); cap.position.set(a * 0.25 + b * 2.4, a * 0.22 + b * 2.6 - b * b, a * 0.2 + b * 2.4);
       // the printed film rolls up from the bottom and flies off; the clear wrapper stays
-      const peel = ease((rip - 0.45) / 0.85); if (peel > 0) curl(peel); film.position.set(peel * peel * 0.5, Math.pow(peel, 3) * 3.4, peel * 0.5); film.rotation.z = peel * peel * -0.5; film.visible = peel < 1; rear.visible = rip < 0.6;
+      const peel = ease((rip - 0.45) / 0.85); if (peel > 0) curl(peel); film.position.set(peel * peel * 0.5, peel ** 3 * 3.4, peel * 0.5); film.rotation.z = peel * peel * -0.5; film.visible = peel < 1; rear.visible = rip < 0.6;
       shell.visible = core.visible = rip > 0.3; const open = ease((rip - 0.5) / 1.1), dive = ease((rip - 1.0) / 1.15); core.scale.setScalar(0.35 + open * 0.65 + dive * 1.6); coreMat.color.setScalar(0.3 + open * 1.1 + dive * 3); backing.opacity = 0.82 * (1 - dive);
       cam.position.set(sway * 0.5 * calm, 2.5, back - dive * (back + 0.35)); cam.rotation.set(0, 0, dive * 0.12); white = ease((rip - 1.8) / 0.35);
       tint.lerp(want.set("#9db4e6"), k); hall.key.position.set(0, 4.6, -7); hall.key.intensity = 16; hall.fill.position.set(-3.4, 4.6, 5); hall.fill.intensity = 10; ring.copy(neon(hue, 0.95));
@@ -95,7 +95,7 @@ function build(el: HTMLElement, veil: HTMLElement, pack: PackDef, star: string, 
   };
   // clear wrapper: black plus additive blending leaves only its reflections, which is what clear plastic looks like
   const shell = new THREE.Group(), clear = keep(new THREE.MeshPhysicalMaterial({ color: 0, envMap: env, envMapIntensity: 0.24, roughness: 0.16, ior: 1.9, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
-  const funnel = (u: number, v: number, x: number, y: number) => { const m = Math.max(Math.abs(u), Math.abs(v)), rim = Math.exp(-(((m - 0.93) / 0.06) ** 2)) * 0.12; return 0.2 - 1.5 * Math.pow(1 - m, 1.15) + rim + crumple(x * 1.3, y * 1.3) * 0.07; };
+  const funnel = (u: number, v: number, x: number, y: number) => { const m = Math.max(Math.abs(u), Math.abs(v)), rim = Math.exp(-(((m - 0.93) / 0.06) ** 2)) * 0.12; return 0.2 - 1.5 * (1 - m) ** 1.15 + rim + crumple(x * 1.3, y * 1.3) * 0.07; };
   shell.add(new THREE.Mesh(keep(sheet(low, tear, 90, funnel)), clear), new THREE.Mesh(keep(sheet(low, tear, 60, puff(-1), true)), clear)); bag.add(shell);
   const coreMat = keep(new THREE.MeshBasicMaterial({ color: "#fff", fog: false })), core = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.62, 0.84)), coreMat); core.position.set(0, -0.1, -1.25); bag.add(core);
   // a dark sheet behind the wrapper, so the tunnel lights do not show through and drown its creases

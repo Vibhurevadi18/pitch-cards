@@ -82,7 +82,7 @@ export const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").to
 /** Full name, or the surname alone ("Haaland", "van Dijk"). */
 export const isRight = (guess: string, c: Career) => {
   const g = norm(guess), n = norm(c.name);
-  return !!g && (g === n || (g.length >= 3 && n.endsWith(" " + g)));
+  return !!g && (g === n || (g.length >= 3 && n.endsWith(` ${g}`)));
 };
 
 /** Up to `n` names where some word starts with the typed text ("isa" → Alexander Isak). Needs 2+ letters. */
@@ -91,7 +91,7 @@ export function suggest(q: string, names: string[], n = 6) {
   const starts: string[] = [], words: string[] = [];
   for (const name of names) {
     const v = norm(name);
-    if (v.startsWith(g)) starts.push(name); else if (v.split(" ").some((w) => w.startsWith(g)) || v.includes(" " + g)) words.push(name);
+    if (v.startsWith(g)) starts.push(name); else if (v.split(" ").some((w) => w.startsWith(g)) || v.includes(` ${g}`)) words.push(name);
   }
   return [...starts, ...words].slice(0, n);
 }

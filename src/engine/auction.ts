@@ -296,7 +296,7 @@ export function validAction(x: unknown): x is AAction {
 /** A state the host may send: enough to know the auction screen can draw it. */
 export function validAuction(x: unknown): x is AState {
   const s = x as AState | null;
-  const pair = (a: unknown, ok: (v: any) => boolean) => Array.isArray(a) && a.length === 2 && a.every(ok);
+  const pair = <T>(a: unknown, ok: (v: T) => boolean) => Array.isArray(a) && a.length === 2 && a.every((v) => ok(v as T));
   const isCard = (id: unknown) => typeof id === "string" && !!getCard(id);
   const isLot = (l: Lot) => !!l && isCard(l.cardId) && typeof l.pos === "string";
   return !!s && Object.hasOwn(FORMATIONS, s.setup?.formation) && (s.setup.bidding === "live" || s.setup.bidding === "sealed")

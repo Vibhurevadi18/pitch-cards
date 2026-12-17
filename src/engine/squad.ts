@@ -81,8 +81,8 @@ export function autoPick(slots: Slot[], pool: { uid: string; card: Card }[]) {
   const used = new Set<string>(); const pick: Record<string, string> = {};
   const order = [...slots].sort((a, b) => pool.filter((p) => fit(p.card, a.pos) === "natural").length - pool.filter((p) => fit(p.card, b.pos) === "natural").length);
   for (const s of order) {
-    const best = pool.filter((p) => !used.has(p.uid) && !used.has("c:" + p.card.baseId)).map((p) => ({ p, sc: p.card.overall + (fit(p.card, s.pos) === "natural" ? 12 : fit(p.card, s.pos) === "close" ? 4 : -40) })).sort((a, b) => b.sc - a.sc)[0];
-    if (best) { pick[s.id] = best.p.uid; used.add(best.p.uid); used.add("c:" + best.p.card.baseId); }
+    const best = pool.filter((p) => !used.has(p.uid) && !used.has(`c:${p.card.baseId}`)).map((p) => ({ p, sc: p.card.overall + (fit(p.card, s.pos) === "natural" ? 12 : fit(p.card, s.pos) === "close" ? 4 : -40) })).sort((a, b) => b.sc - a.sc)[0];
+    if (best) { pick[s.id] = best.p.uid; used.add(best.p.uid); used.add(`c:${best.p.card.baseId}`); }
   }
   return pick;
 }

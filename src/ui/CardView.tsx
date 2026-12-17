@@ -152,7 +152,7 @@ export const CardView = memo(function CardView({ card, size = "md", onClick, til
     if (!tilt || e.pointerType !== "mouse" || !ref.current) return;
     const r = ref.current.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
     ref.current.style.transform = `rotateY(${(x - 0.5) * 18}deg) rotateX(${(0.5 - y) * 16}deg)`;
-    ref.current.style.setProperty("--mx", x * 100 + "%"); ref.current.style.setProperty("--my", y * 100 + "%");
+    ref.current.style.setProperty("--mx", `${x * 100}%`); ref.current.style.setProperty("--my", `${y * 100}%`);
   };
   const leave = () => { if (ref.current) { ref.current.style.transform = ""; ref.current.style.removeProperty("--mx"); ref.current.style.removeProperty("--my"); } };
   const full = FULL_ART.has(card.tier), hot = !!card.form && (card.tier === "gold" || card.tier === "rare_gold" || card.tier === "silver" || card.tier === "bronze");

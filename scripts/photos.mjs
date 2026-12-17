@@ -2,7 +2,7 @@
    (npm run photos:update). Same rules as src/ui/photos.ts: PHOTO_TITLES override -> exact title ->
    search "<name>" footballer <club>, accepting only pages whose description is about a footballer.
    Exact titles go 50 per request; slow on purpose for Wikipedia's rate limit. */
-import { readFileSync, writeFileSync } from "fs";
+import { readFileSync, writeFileSync } from "node:fs";
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 const TITLES = Object.fromEntries([...src("ui/photos.ts").split("PHOTO_TITLES")[1].split("};")[0].matchAll(/"([^"]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]));
 const players = new Map(src("data/roster.ts").split("export const ROSTER = `")[1].split("`")[0].trim().split("\n").filter((l) => l.includes("|")).map((l) => l.split("|")).map(([n, c]) => [n, c]));

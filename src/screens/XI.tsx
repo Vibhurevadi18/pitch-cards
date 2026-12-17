@@ -59,7 +59,7 @@ function Picker({ locked = false }: { locked?: boolean }) {
         {sq.slots.map((s, i) => {
           const c = sq.cards[i], off = c ? playsAt(c, s.pos) - c.overall : 0;
           return (
-            <div key={s.id} className={`pslot ${sel?.id === s.id ? "sel" : ""}`} style={{ left: s.x + "%", top: s.y + "%" }}>
+            <div key={s.id} className={`pslot ${sel?.id === s.id ? "sel" : ""}`} style={{ left: `${s.x}%`, top: `${s.y}%` }}>
               {c ? <CardView card={c} tilt={false} onClick={() => (locked ? openDetail(c) : setSel(s))} label={locked ? undefined : `${s.pos}: ${c.name}. Tap to change`} />
                 : <button className="slotbtn" disabled={locked} onClick={() => setSel(s)} aria-label={`Pick your ${s.pos}`}>+</button>}
               <span className={`lbl ${off ? "off" : ""}`}>{s.pos}{off ? ` ${off}` : ""}<span className="ch">{[0, 1, 2].map((q) => <i key={q} className={q < sq.chem.per[i] ? "on" : ""} />)}</span></span>

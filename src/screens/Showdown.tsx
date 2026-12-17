@@ -164,7 +164,7 @@ function Pick({ d, side, who, onPick }: { d: Duel; side: Side; who: string; onPi
   useEffect(() => { if (!left) { sfx("lose"); onPick(MISS); } else if (left <= 5) sfx("beat"); }, [left]);   // out of time: empty slot, 0 points
   return (
     <form className="sd-pick" onSubmit={(e) => { e.preventDefault(); if (list[at]) go(list[at]); else if (q.trim()) setErr("No player by that name in the game"); }}>
-      <b className={`sd-clock num ${left <= 5 ? "hot" : ""}`} aria-label={`${left} seconds left`}>{left}</b>
+      <b className={`sd-clock num ${left <= 5 ? "hot" : ""}`} role="timer" aria-label={`${left} seconds left`}>{left}</b>
       <div className="qcombo">
         <input value={q} autoFocus autoComplete="off" placeholder={who ? `${who}: type a player` : "Type a player"} aria-label="Player name" role="combobox" aria-expanded={list.length > 0} aria-controls={lid} aria-activedescendant={list.length ? `${lid}${at}` : undefined}
           onChange={(e) => { setQ(e.target.value); setErr(""); setAt(0); }}

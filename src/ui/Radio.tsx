@@ -63,7 +63,7 @@ export function Radio() {
     <>
       {/* header holds one button; the song and its controls live in the panel so the header never gets crowded */}
       <button className={`btn radiobtn ${open ? "on" : ""} ${playing ? "playing" : ""}`} onClick={() => { setOpen(!open); setStarted(true); }} aria-expanded={open} title={started ? `${t.title} · ${t.artist}` : "Radio"}>
-        <span aria-hidden>📻</span> Radio{playing && <i className="eq" aria-label="playing"><b /><b /><b /></i>}
+        <span aria-hidden>📻</span> Radio{playing && <i className="eq" role="img" aria-label="playing"><b /><b /><b /></i>}
       </button>
       {/* portal: the header's backdrop-filter would otherwise trap this fixed box inside the header */}
       {started && createPortal(

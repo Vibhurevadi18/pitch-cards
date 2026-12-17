@@ -22,7 +22,7 @@ html[data-look=tunnel] {
 @media (min-width: 761px) and (max-width: 1420px) { html[data-look=tunnel] .wallet .lvl { display: none } }
 @keyframes tn-in { from { opacity: 0; transform: translateX(-28px) } }
 @media (max-width: 760px) { html[data-look=tunnel] {
-  & .brand { font-size: 0 } & .brand i { font-style: normal; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 4px; background: #fff; color: #05070c; font: 900 22px/1 var(--ff) }
+  & .brand { font-size: 0 } & .brand i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 4px; background: #fff; color: #05070c; font: 900 22px/1 var(--ff) }
   & .tn-home::after { background: linear-gradient(180deg, rgba(5,7,12,.8), transparent 14%), linear-gradient(0deg, #05070c 20%, rgba(5,7,12,.75) 42%, transparent 62%) }
   & .tn-copy { top: auto; bottom: 110px; translate: none; max-width: none; right: 20px; gap: 14px } & .tn-copy h1 { font-size: clamp(44px, 13.4vw, 64px) } & .tn-go { width: 100% }
   & .tn-stage > img { right: 0; left: 0; margin: auto; bottom: 38%; height: 46% }

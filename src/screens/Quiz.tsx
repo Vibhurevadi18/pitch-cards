@@ -93,7 +93,7 @@ function WhoQuiz() {
       <CareerBoard p={p} over={!!over} initials={hint.initials} letters={hint.letters} clubs={hint.clubs} />
 
       {!over && (
-        <div className="hintshop" aria-label="Hints">
+        <div className="hintshop" role="group" aria-label="Hints">
           <span className="muted small">Hints</span>
           <button className="btn hint" disabled={hint.initials || coins < HINT_COST.initials} onClick={() => buy("initials")}>Initials <span><Coin />{HINT_COST.initials}</span></button>
           <button className="btn hint" disabled={hidden.length <= 1 || coins < HINT_COST.letter} onClick={() => buy("letter")}>A letter <span><Coin />{HINT_COST.letter}</span></button>

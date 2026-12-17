@@ -28,7 +28,7 @@ export function halo() {
 }
 
 /** Renderer, camera, glow and clean-up. `frame` runs before every picture; return false from it to hold the last one. */
-export function makeStage(el: HTMLElement, onSize: (tall: boolean) => void, frame: (dt: number) => boolean | void) {
+export function makeStage(el: HTMLElement, onSize: (tall: boolean) => void, frame: (dt: number) => boolean | undefined) {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia("(pointer: fine)").matches ? 2 : 1.5)); renderer.toneMapping = THREE.ACESFilmicToneMapping; el.append(renderer.domElement);
   const bin: Bin[] = [renderer], keep: Keep = (x) => { bin.push(x); return x; };

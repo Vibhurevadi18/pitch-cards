@@ -1,12 +1,12 @@
 /* Resolves every club's crest on Wikipedia once and writes src/data/crests.json (npm run crests:update).
    Runs slowly on purpose: Wikipedia rate-limits fast clients. TITLES pins clubs whose search finds a namesake. */
-import { readFileSync, writeFileSync } from "fs";
+import { readFileSync, writeFileSync } from "node:fs";
 const TITLES = { "Chicago Fire": "Chicago Fire FC", "Al Shamal": "Al-Shamal SC", Inter: "Inter Milan", "Al Ahli": "Al-Ahli Saudi FC", "Al Shabab": "Al-Shabab FC (Riyadh)", Nacional: "Club Nacional de Football", Santos: "Santos FC", Basel: "FC Basel", Genk: "K.R.C. Genk", Cannes: "AS Cannes", Bordeaux: "FC Girondins de Bordeaux", Metz: "FC Metz", Caen: "Stade Malherbe Caen", Boulogne: "US Boulogne", Rennes: "Stade Rennais F.C.", Palermo: "Palermo F.C.", Parma: "Parma Calcio 1913", Brescia: "Brescia Calcio", Novara: "Novara F.C.", Independiente: "Club Atlético Independiente", Groningen: "FC Groningen", Molde: "Molde FK", Bryne: "Bryne FK", AIK: "AIK Fotboll", Danubio: "Danubio F.C.", Cobreloa: "Cobreloa", Mallorca: "RCD Mallorca", Charleroi: "R. Charleroi S.C.", Flamengo: "CR Flamengo", Cruzeiro: "Cruzeiro Esporte Clube", Corinthians: "Sport Club Corinthians Paulista", Fluminense: "Fluminense FC", Querétaro: "Querétaro F.C.", "Le Mans": "Le Mans FC", Guingamp: "En Avant Guingamp", "Le Havre": "Le Havre AC", "São Paulo": "São Paulo FC" };
 const src = (f) => readFileSync(new URL(`../src/data/${f}`, import.meta.url), "utf8");
 const careerClubs = src("careers.ts").split("\n").filter((l) => /^[^|/ ][^|]*\|[^|]+\|/.test(l)).flatMap((l) => l.split("|")[2].split(";").map((s) => s.trim().replace(/ \d{4}(-\d{0,4})?$/, "")));
 const known = JSON.parse(src("crests.json"));
 // only look up clubs that have no crest yet; existing entries are kept
-const clubs = [...new Set([...src("clubs.ts").matchAll(/^  "([^"]+)": c\(/gm)].map((m) => m[1]).filter((c) => c !== "Icons").concat(careerClubs))].filter((c) => !known[c]);
+const clubs = [...new Set([...src("clubs.ts").matchAll(/^ {2}"([^"]+)": c\(/gm)].map((m) => m[1]).filter((c) => c !== "Icons").concat(careerClubs))].filter((c) => !known[c]);
 const API = "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=120&pilicense=any";
 const isClub = (d) => !!d && /football club|association football|soccer club|football team|sports club|multi-sport/i.test(d) && !/footballer|player|stadium|season/i.test(d);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
