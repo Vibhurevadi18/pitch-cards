@@ -14,7 +14,7 @@ import type { MqttClient } from "mqtt";
 
 const PREFIX = "pitchcards-v1-";
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const newCode = () => Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join("");
+const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => ALPHA[n % ALPHA.length]).join("");
 export type Status = "idle" | "opening" | "waiting" | "connecting" | "connected" | "closed" | "error";
 export interface Room<M> {
   status: Status;

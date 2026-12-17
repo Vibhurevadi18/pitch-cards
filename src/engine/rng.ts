@@ -51,7 +51,7 @@ export function pickWeighted<T extends string>(odds: Partial<Record<T, number>>,
   }
   return e[0][0];
 }
-export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
+export const uid = () => Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => n.toString(36)).join("");
 export const slug = (s: string) =>
   s
     .normalize("NFD")
