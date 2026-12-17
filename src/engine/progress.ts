@@ -9,13 +9,27 @@ export const XP_FOR: Record<Counter, number> = { packs: 20, walkouts: 50, auctio
 /** XP needed to go from level L to L+1. */
 export const xpToNext = (level: number) => 200 + level * 100;
 export function levelOf(xp: number) {
-  let level = 1, left = xp;
-  while (left >= xpToNext(level)) { left -= xpToNext(level); level++; }
+  let level = 1,
+    left = xp;
+  while (left >= xpToNext(level)) {
+    left -= xpToNext(level);
+    level++;
+  }
   return { level, into: left, need: xpToNext(level) };
 }
-export const levelReward = (level: number): Reward => (level % 5 === 0 ? { kind: "pack", pack: "promo" } : level % 2 === 0 ? { kind: "pack", pack: "rare" } : { kind: "pack", pack: "gold" });
+export const levelReward = (level: number): Reward =>
+  level % 5 === 0
+    ? { kind: "pack", pack: "promo" }
+    : level % 2 === 0
+      ? { kind: "pack", pack: "rare" }
+      : { kind: "pack", pack: "gold" };
 
-export interface ObjDef { key: Counter; n: number; label: string; reward: Reward }
+export interface ObjDef {
+  key: Counter;
+  n: number;
+  label: string;
+  reward: Reward;
+}
 export const OBJECTIVES: ObjDef[] = [
   { key: "packs", n: 3, label: "Open 3 packs", reward: { kind: "coins", n: 3000 } },
   { key: "auctions", n: 1, label: "Play an auction match", reward: { kind: "pack", pack: "gold" } },
@@ -32,26 +46,92 @@ export const OBJECTIVES: ObjDef[] = [
 ];
 
 const PROMO = new Set(["totw", "future", "toty", "icon", "goat", "prime", "flashback", "evo"]);
-export interface SbcDef { id: string; name: string; text: string; reward: string; need: number; ok: (c: Card) => boolean; group?: "league" | "nation" | "club"; avg?: number }
+export interface SbcDef {
+  id: string;
+  name: string;
+  text: string;
+  reward: string;
+  need: number;
+  ok: (c: Card) => boolean;
+  group?: "league" | "nation" | "club";
+  avg?: number;
+}
 export const SBCS: SbcDef[] = [
-  { id: "bronze", name: "Bronze Bin", text: "Any 4 bronze cards", reward: "silver", need: 4, ok: (c) => c.tier === "bronze" },
-  { id: "silver", name: "Silver Swap", text: "Any 5 silver cards", reward: "gold", need: 5, ok: (c) => c.tier === "silver" },
-  { id: "gold", name: "Gold Upgrade", text: "Any 5 non-rare gold cards", reward: "rare", need: 5, ok: (c) => c.tier === "gold" },
-  { id: "league", name: "League Lads", text: "4 players from the same league, all 78+", reward: "rare", need: 4, group: "league", ok: (c) => c.overall >= 78 && !PROMO.has(c.tier) },
-  { id: "nation", name: "Nation Builders", text: "5 players from the same nation, average 80+", reward: "promo", need: 5, group: "nation", avg: 80, ok: (c) => !PROMO.has(c.tier) },
-  { id: "elite", name: "Elite XI", text: "11 players, average rating 84+", reward: "icon", need: 11, avg: 84, ok: () => true },
+  {
+    id: "bronze",
+    name: "Bronze Bin",
+    text: "Any 4 bronze cards",
+    reward: "silver",
+    need: 4,
+    ok: (c) => c.tier === "bronze",
+  },
+  {
+    id: "silver",
+    name: "Silver Swap",
+    text: "Any 5 silver cards",
+    reward: "gold",
+    need: 5,
+    ok: (c) => c.tier === "silver",
+  },
+  {
+    id: "gold",
+    name: "Gold Upgrade",
+    text: "Any 5 non-rare gold cards",
+    reward: "rare",
+    need: 5,
+    ok: (c) => c.tier === "gold",
+  },
+  {
+    id: "league",
+    name: "League Lads",
+    text: "4 players from the same league, all 78+",
+    reward: "rare",
+    need: 4,
+    group: "league",
+    ok: (c) => c.overall >= 78 && !PROMO.has(c.tier),
+  },
+  {
+    id: "nation",
+    name: "Nation Builders",
+    text: "5 players from the same nation, average 80+",
+    reward: "promo",
+    need: 5,
+    group: "nation",
+    avg: 80,
+    ok: (c) => !PROMO.has(c.tier),
+  },
+  {
+    id: "elite",
+    name: "Elite XI",
+    text: "11 players, average rating 84+",
+    reward: "icon",
+    need: 11,
+    avg: 84,
+    ok: () => true,
+  },
 ];
 
 /** Cheapest set of owned cards that completes the SBC, or null. */
 export function autofill<T extends { uid: string; card: Card }>(def: SbcDef, pool: T[]): T[] | null {
   const cands = pool.filter((p) => def.ok(p.card));
-  const groups: T[][] = def.group ? Object.values(cands.reduce<Record<string, T[]>>((m, p) => { (m[p.card[def.group!]] ??= []).push(p); return m; }, {})) : [cands];
-  let best: T[] | null = null; let bestCost = Infinity;
+  const groups: T[][] = def.group
+    ? Object.values(
+        cands.reduce<Record<string, T[]>>((m, p) => {
+          (m[p.card[def.group!]] ??= []).push(p);
+          return m;
+        }, {}),
+      )
+    : [cands];
+  let best: T[] | null = null;
+  let bestCost = Infinity;
   for (const g of groups) {
     const pick = cheapest(g, def.need, def.avg);
     if (!pick) continue;
     const cost = pick.reduce((s, p) => s + p.card.price, 0);
-    if (cost < bestCost) { best = pick; bestCost = cost; }
+    if (cost < bestCost) {
+      best = pick;
+      bestCost = cost;
+    }
   }
   return best;
 }
@@ -70,7 +150,11 @@ function cheapest<T extends { card: Card }>(g: T[], n: number, avg?: number): T[
     let swapped = false;
     for (const d of dear) {
       const sub = rest.find((r) => r.card.price < d.card.price && mean(pick.map((x) => (x === d ? r : x))) >= avg);
-      if (sub) { pick = pick.map((x) => (x === d ? sub : x)); swapped = true; break; }
+      if (sub) {
+        pick = pick.map((x) => (x === d ? sub : x));
+        swapped = true;
+        break;
+      }
     }
     if (!swapped) break;
   }

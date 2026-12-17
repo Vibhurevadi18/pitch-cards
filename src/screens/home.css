@@ -1,31 +1,238 @@
 /* THE TUNNEL: the 3D scene does the work, so the interface stays quiet. One family, two widths. */
-html[data-look=tunnel] {
-  --bg: #05070c; --bg2: #0a0d14; --panel: #10141d; --panel2: #181d28; --line: #262c39; --line2: #3b4352; --text: #f4f6fa; --dim: #aeb6c4; --lime: #f4f6fa; --gold: #ffd36b;
-  --r: 4px; --ff: Archivo, system-ui, sans-serif; --fd: Archivo, system-ui, sans-serif; --fn: Archivo, system-ui, sans-serif;
-  & body { background: var(--bg); font-family: var(--ff) }
-  & .top { position: relative; z-index: 5 }
-  & .brand { font: 800 15px/1 var(--ff); font-stretch: 125%; letter-spacing: .02em } & .brand i { display: none }
-  & .tab { font: 600 14px/1 var(--ff); letter-spacing: 0; text-transform: none }
-  & .tabs .shoulder { display: none } & .wallet { flex: none } & .wallet > * { flex: none }
-  & body:has(.tn-home) { overflow: hidden; & .top { background: none; border: 0; box-shadow: none; backdrop-filter: none } & .tabs, & .foot { display: none } & .wallet { margin-left: auto } }
-  & .tn-home { position: fixed; inset: 0; z-index: 1; overflow: hidden; touch-action: pan-y }
-  & .tn-stage, & .tn-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
-  & .tn-stage > img { position: absolute; right: 12%; bottom: 0; height: 78% } 
-  & .tn-home::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(5,7,12,.8), transparent 15%), linear-gradient(90deg, rgba(5,7,12,.82), rgba(5,7,12,.35) 38%, transparent 58%), linear-gradient(0deg, rgba(5,7,12,.95), transparent 30%) }
-  & .tn-copy { position: absolute; z-index: 2; left: clamp(20px, 5vw, 84px); top: 50%; translate: 0 -56%; max-width: min(56vw, 860px); display: grid; justify-items: start; gap: 22px; animation: tn-in .7s cubic-bezier(.2,.8,.2,1) both }
-  & .tn-copy h1 { margin: 0; font: 850 clamp(56px, 7.6vw, 128px)/.9 var(--ff); font-stretch: 125%; letter-spacing: -.045em; text-transform: none; color: #fff; background: none; -webkit-text-fill-color: currentColor }
-  & .tn-copy p { margin: 0; max-width: 34ch; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.45; color: #d5dbe6 }
-  & .tn-go { min-height: 56px; padding: 0 30px; border: 0; border-radius: 4px; background: #fff; color: #05070c; font: 750 17px/1 var(--ff); cursor: pointer; transition: background .25s; &:hover { background: var(--glow) } }
-  & .tn-rail { position: absolute; z-index: 2; inset: auto clamp(20px, 5vw, 84px) 34px; display: flex; & button { flex: 1; min-height: 48px; padding: 14px 0 0; text-align: left; background: none; border: 0; border-top: 2px solid rgba(255,255,255,.22); color: #aeb6c4; font: 600 15px/1.2 var(--ff); cursor: pointer; transition: color .3s, border-color .3s } & button:hover { color: #fff } & button[aria-current=true] { color: #fff; border-color: var(--glow) } }
-  & :focus-visible { outline: 2px solid #fff; outline-offset: 4px }
+html[data-look="tunnel"] {
+  --bg: #05070c;
+  --bg2: #0a0d14;
+  --panel: #10141d;
+  --panel2: #181d28;
+  --line: #262c39;
+  --line2: #3b4352;
+  --text: #f4f6fa;
+  --dim: #aeb6c4;
+  --lime: #f4f6fa;
+  --gold: #ffd36b;
+  --r: 4px;
+  --ff: Archivo, system-ui, sans-serif;
+  --fd: Archivo, system-ui, sans-serif;
+  --fn: Archivo, system-ui, sans-serif;
+  & body {
+    background: var(--bg);
+    font-family: var(--ff);
+  }
+  & .top {
+    position: relative;
+    z-index: 5;
+  }
+  & .brand {
+    font: 800 15px / 1 var(--ff);
+    font-stretch: 125%;
+    letter-spacing: 0.02em;
+  }
+  & .brand i {
+    display: none;
+  }
+  & .tab {
+    font: 600 14px / 1 var(--ff);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  & .tabs .shoulder {
+    display: none;
+  }
+  & .wallet {
+    flex: none;
+  }
+  & .wallet > * {
+    flex: none;
+  }
+  & body:has(.tn-home) {
+    overflow: hidden;
+    & .top {
+      background: none;
+      border: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+    & .tabs,
+    & .foot {
+      display: none;
+    }
+    & .wallet {
+      margin-left: auto;
+    }
+  }
+  & .tn-home {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  & .tn-stage,
+  & .tn-stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  & .tn-stage > img {
+    position: absolute;
+    right: 12%;
+    bottom: 0;
+    height: 78%;
+  }
+  & .tn-home::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(5, 7, 12, 0.8), transparent 15%),
+      linear-gradient(90deg, rgba(5, 7, 12, 0.82), rgba(5, 7, 12, 0.35) 38%, transparent 58%),
+      linear-gradient(0deg, rgba(5, 7, 12, 0.95), transparent 30%);
+  }
+  & .tn-copy {
+    position: absolute;
+    z-index: 2;
+    left: clamp(20px, 5vw, 84px);
+    top: 50%;
+    translate: 0 -56%;
+    max-width: min(56vw, 860px);
+    display: grid;
+    justify-items: start;
+    gap: 22px;
+    animation: tn-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  & .tn-copy h1 {
+    margin: 0;
+    font: 850 clamp(56px, 7.6vw, 128px) / 0.9 var(--ff);
+    font-stretch: 125%;
+    letter-spacing: -0.045em;
+    text-transform: none;
+    color: #fff;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+  & .tn-copy p {
+    margin: 0;
+    max-width: 34ch;
+    font-size: clamp(17px, 1.4vw, 21px);
+    line-height: 1.45;
+    color: #d5dbe6;
+  }
+  & .tn-go {
+    min-height: 56px;
+    padding: 0 30px;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    color: #05070c;
+    font: 750 17px / 1 var(--ff);
+    cursor: pointer;
+    transition: background 0.25s;
+    &:hover {
+      background: var(--glow);
+    }
+  }
+  & .tn-rail {
+    position: absolute;
+    z-index: 2;
+    inset: auto clamp(20px, 5vw, 84px) 34px;
+    display: flex;
+    & button {
+      flex: 1;
+      min-height: 48px;
+      padding: 14px 0 0;
+      text-align: left;
+      background: none;
+      border: 0;
+      border-top: 2px solid rgba(255, 255, 255, 0.22);
+      color: #aeb6c4;
+      font: 600 15px / 1.2 var(--ff);
+      cursor: pointer;
+      transition:
+        color 0.3s,
+        border-color 0.3s;
+    }
+    & button:hover {
+      color: #fff;
+    }
+    & button[aria-current="true"] {
+      color: #fff;
+      border-color: var(--glow);
+    }
+  }
+  & :focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+  }
 }
-@media (min-width: 761px) and (max-width: 1420px) { html[data-look=tunnel] .wallet .lvl { display: none } }
-@keyframes tn-in { from { opacity: 0; transform: translateX(-28px) } }
-@media (max-width: 760px) { html[data-look=tunnel] {
-  & .brand { font-size: 0 } & .brand i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 4px; background: #fff; color: #05070c; font: 900 22px/1 var(--ff) }
-  & .tn-home::after { background: linear-gradient(180deg, rgba(5,7,12,.8), transparent 14%), linear-gradient(0deg, #05070c 20%, rgba(5,7,12,.75) 42%, transparent 62%) }
-  & .tn-copy { top: auto; bottom: 110px; translate: none; max-width: none; right: 20px; gap: 14px } & .tn-copy h1 { font-size: clamp(44px, 13.4vw, 64px) } & .tn-go { width: 100% }
-  & .tn-stage > img { right: 0; left: 0; margin: auto; bottom: 38%; height: 46% }
-  & .tn-rail { inset: auto 0 26px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; & button { flex: 0 0 auto; min-width: 108px } }
-} }
-@media (prefers-reduced-motion: reduce) { html[data-look=tunnel] .tn-copy { animation: none } }
+@media (min-width: 761px) and (max-width: 1420px) {
+  html[data-look="tunnel"] .wallet .lvl {
+    display: none;
+  }
+}
+@keyframes tn-in {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+@media (max-width: 760px) {
+  html[data-look="tunnel"] {
+    & .brand {
+      font-size: 0;
+    }
+    & .brand i {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 4px;
+      background: #fff;
+      color: #05070c;
+      font: 900 22px / 1 var(--ff);
+    }
+    & .tn-home::after {
+      background:
+        linear-gradient(180deg, rgba(5, 7, 12, 0.8), transparent 14%),
+        linear-gradient(0deg, #05070c 20%, rgba(5, 7, 12, 0.75) 42%, transparent 62%);
+    }
+    & .tn-copy {
+      top: auto;
+      bottom: 110px;
+      translate: none;
+      max-width: none;
+      right: 20px;
+      gap: 14px;
+    }
+    & .tn-copy h1 {
+      font-size: clamp(44px, 13.4vw, 64px);
+    }
+    & .tn-go {
+      width: 100%;
+    }
+    & .tn-stage > img {
+      right: 0;
+      left: 0;
+      margin: auto;
+      bottom: 38%;
+      height: 46%;
+    }
+    & .tn-rail {
+      inset: auto 0 26px;
+      padding: 0 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      & button {
+        flex: 0 0 auto;
+        min-width: 108px;
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-look="tunnel"] .tn-copy {
+    animation: none;
+  }
+}

@@ -100,19 +100,44 @@ export const PHOTO_TITLES: Record<string, string> = {
   "Senny Mayulu": "Senny Mayulu",
 };
 
-const KEY = "pitch-cards-photos-v3";   // v3: sharper 640px images (re-fetched once)
-const API = "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=640";
+const KEY = "pitch-cards-photos-v3"; // v3: sharper 640px images (re-fetched once)
+const API =
+  "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=640";
 const store = typeof localStorage === "undefined" ? undefined : localStorage;
 // Checked photos shipped with the game (scripts/photos.mjs) win; live lookups only fill gaps.
-const cache: Record<string, string | null> = (() => { try { store?.removeItem("pitch-cards-photos-v1"); store?.removeItem("pitch-cards-photos-v2"); return { ...JSON.parse(store?.getItem(KEY) ?? "{}"), ...STATIC }; } catch { return { ...STATIC }; } })();
+const cache: Record<string, string | null> = (() => {
+  try {
+    store?.removeItem("pitch-cards-photos-v1");
+    store?.removeItem("pitch-cards-photos-v2");
+    return { ...JSON.parse(store?.getItem(KEY) ?? "{}"), ...STATIC };
+  } catch {
+    return { ...STATIC };
+  }
+})();
 const waiting = new Map<string, Set<(u: string | null) => void>>();
 const queue: { name: string; club?: string }[] = [];
-let active = 0, saveT: ReturnType<typeof setTimeout> | undefined;
+let active = 0,
+  saveT: ReturnType<typeof setTimeout> | undefined;
 const OFF = import.meta.env.MODE === "test" || typeof fetch === "undefined";
 
-function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { store?.setItem(KEY, JSON.stringify(cache)); } catch { /* full */ } }, 600); }
+function save() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try {
+      store?.setItem(KEY, JSON.stringify(cache));
+    } catch {
+      /* full */
+    }
+  }, 600);
+}
 
-interface WikiPage { title: string; index?: number; missing?: boolean; description?: string; thumbnail?: { source: string } }
+interface WikiPage {
+  title: string;
+  index?: number;
+  missing?: boolean;
+  description?: string;
+  thumbnail?: { source: string };
+}
 
 /** True when a Wikipedia short description is about an association footballer. */
 export function isFootballer(desc: string | undefined): boolean {
@@ -123,7 +148,8 @@ export function isFootballer(desc: string | undefined): boolean {
 }
 
 async function query(params: string): Promise<WikiPage[]> {
-  const r = await fetch(`${API}&${params}`); if (!r.ok) throw new Error(String(r.status));
+  const r = await fetch(`${API}&${params}`);
+  if (!r.ok) throw new Error(String(r.status));
   const j = await r.json();
   const pages = (j?.query?.pages ?? []) as WikiPage[];
   return pages.filter((p) => !p.missing).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
@@ -137,7 +163,9 @@ export async function findPhotoPage(name: string, club?: string): Promise<WikiPa
     if (p && isFootballer(p.description)) return p;
   }
   const club_ = club && club !== "Icons" ? ` ${club}` : "";
-  const hits = await query(`generator=search&gsrlimit=5&gsrsearch=${encodeURIComponent(`"${name}" footballer${club_}`)}`);
+  const hits = await query(
+    `generator=search&gsrlimit=5&gsrsearch=${encodeURIComponent(`"${name}" footballer${club_}`)}`,
+  );
   const hit = hits.find((p) => isFootballer(p.description));
   if (hit || !club_) return hit ?? null;
   const loose = await query(`generator=search&gsrlimit=5&gsrsearch=${encodeURIComponent(`${name} footballer`)}`);
@@ -150,9 +178,23 @@ async function lookup(name: string, club?: string): Promise<string | null> {
 
 function pump() {
   while (active < 4 && queue.length) {
-    const { name, club } = queue.shift()!; active++;
-    lookup(name, club).then((u) => { cache[name] = u; save(); return u; }, () => null)
-      .then((u) => { waiting.get(name)?.forEach((f) => f(u)); waiting.delete(name); active--; pump(); });
+    const { name, club } = queue.shift()!;
+    active++;
+    lookup(name, club)
+      .then(
+        (u) => {
+          cache[name] = u;
+          save();
+          return u;
+        },
+        () => null,
+      )
+      .then((u) => {
+        waiting.get(name)?.forEach((f) => f(u));
+        waiting.delete(name);
+        active--;
+        pump();
+      });
   }
 }
 
@@ -161,11 +203,22 @@ export function usePhoto(name: string, club?: string): string | null {
   const [url, setUrl] = useState<string | null>(() => cache[name] ?? null);
   useEffect(() => {
     if (OFF) return;
-    if (name in cache) { setUrl(cache[name]); return; }
-    let live = true; const cb = (u: string | null) => live && setUrl(u);
-    if (!waiting.has(name)) { waiting.set(name, new Set()); queue.push({ name, club }); pump(); }
+    if (name in cache) {
+      setUrl(cache[name]);
+      return;
+    }
+    let live = true;
+    const cb = (u: string | null) => live && setUrl(u);
+    if (!waiting.has(name)) {
+      waiting.set(name, new Set());
+      queue.push({ name, club });
+      pump();
+    }
     waiting.get(name)!.add(cb);
-    return () => { live = false; waiting.get(name)?.delete(cb); };
+    return () => {
+      live = false;
+      waiting.get(name)?.delete(cb);
+    };
   }, [name, club]);
   return url;
 }

@@ -3,7 +3,16 @@
 export function Flap({ text, className, label }: { text: string; className?: string; label?: string }) {
   return (
     <span className={`flap ${className ?? ""}`} role="img" aria-label={label ?? text}>
-      {[...text].map((ch, i) => <span key={`${i}${ch}`} className={ch === " " ? "fl sp" : "fl"} style={{ "--d": i } as React.CSSProperties} aria-hidden="true">{ch === " " ? " " : ch}</span>)}
+      {[...text].map((ch, i) => (
+        <span
+          key={`${i}${ch}`}
+          className={ch === " " ? "fl sp" : "fl"}
+          style={{ "--d": i } as React.CSSProperties}
+          aria-hidden="true"
+        >
+          {ch === " " ? " " : ch}
+        </span>
+      ))}
     </span>
   );
 }
