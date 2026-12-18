@@ -7,7 +7,7 @@ import { owner } from "./owner";
 import { initCloud } from "./cloud";
 
 void owner();
-initCloud();
+void initCloud();
 
 const root = createRoot(document.getElementById("root")!);
 if (import.meta.env.DEV && location.hash === "#cards")

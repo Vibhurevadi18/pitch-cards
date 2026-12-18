@@ -8802,6 +8802,7 @@ button.brand {
 /* Account / login */
 .acctbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 10px;
@@ -8830,4 +8831,13 @@ button.brand {
   background: #fff;
   color: #1f1f1f;
   font-weight: 700;
+}
+
+@media (max-width: 420px) {
+  .wallet .acctbtn.guest {
+    display: none; /* the guest bar under the header offers login instead */
+  }
+  .wallet .acctbtn {
+    padding: 4px;
+  }
 }

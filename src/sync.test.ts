@@ -1,24 +1,40 @@
 import { describe, expect, it } from "vitest";
-import { pickSave } from "./sync";
+import { pickSave, type LocalMeta } from "./sync";
 
-const L = (at: number, hasProgress = true) => ({ at, hasProgress });
+const L = (o: Partial<LocalMeta> = {}): LocalMeta => ({
+  hasProgress: true,
+  dirty: false,
+  baseRev: 3,
+  owner: "same",
+  ...o,
+});
+const C = (rev = 3, hasProgress = true) => ({ rev, hasProgress });
+
 describe("pickSave", () => {
-  it("uploads the local save when the user has no cloud row", () => {
-    expect(pickSave(L(5), null)).toBe("upload");
-    expect(pickSave(L(0, false), null)).toBe("none");
+  it("migrates a guest club once when the account has no cloud row", () => {
+    expect(pickSave(L({ owner: "guest", baseRev: 0 }), null)).toBe("upload");
+    expect(pickSave(L({ hasProgress: false, owner: "guest", baseRev: 0 }), null)).toBe("none");
   });
-  it("never overwrites local progress with an empty cloud row", () => {
-    expect(pickSave(L(5), L(99, false))).toBe("upload");
+  it("never replaces local progress with an empty cloud row", () => {
+    expect(pickSave(L({ dirty: true }), C(9, false))).toBe("upload");
   });
-  it("downloads when local is untouched or empty", () => {
-    expect(pickSave(L(0), L(9))).toBe("download");
-    expect(pickSave(L(9, false), L(1))).toBe("download");
+  it("asks before a guest club meets an existing cloud save, in either direction", () => {
+    expect(pickSave(L({ owner: "guest", baseRev: 0 }), C(2))).toBe("ask");
   });
-  it("newer side wins", () => {
-    expect(pickSave(L(5), L(9))).toBe("download");
-    expect(pickSave(L(9), L(5))).toBe("upload");
+  it("never pushes another account's club silently", () => {
+    expect(pickSave(L({ owner: "other" }), null)).toBe("ask");
+    expect(pickSave(L({ owner: "other" }), C(2, false))).toBe("ask");
+    expect(pickSave(L({ owner: "other" }), C(2))).toBe("ask");
   });
-  it("another account's local save never replaces this account's cloud save", () => {
-    expect(pickSave(L(9), L(5), true)).toBe("download");
+  it("downloads when there is nothing local to lose", () => {
+    expect(pickSave(L({ hasProgress: false, owner: "guest", baseRev: 0 }), C(2))).toBe("download");
+  });
+  it("uses revisions, not clocks, for the same account", () => {
+    expect(pickSave(L(), C(3))).toBe("none");
+    expect(pickSave(L({ dirty: true }), C(3))).toBe("upload");
+    expect(pickSave(L(), C(5))).toBe("download");
+  });
+  it("a stale device that also changed offline asks instead of overwriting newer cloud progress", () => {
+    expect(pickSave(L({ dirty: true }), C(5))).toBe("ask");
   });
 });

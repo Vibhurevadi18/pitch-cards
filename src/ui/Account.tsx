@@ -1,7 +1,7 @@
 /* Login: guests keep playing locally; logging in saves the club to the cloud. */
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { logIn, logOut, supabase, useAuth, type Provider } from "../cloud";
+import { cloudEnabled, logIn, logOut, resolve, useAuth, type Provider } from "../cloud";
 
 const PROVIDERS: { id: Provider; label: string }[] = [{ id: "google", label: "Continue with Google" }];
 
@@ -55,11 +55,11 @@ function AccountModal({ onClose }: { onClose: () => void }) {
 export function AccountChip() {
   const { user, ready } = useAuth();
   const [open, setOpen] = useState(false);
-  if (!supabase || !ready) return null;
+  if (!cloudEnabled || !ready) return null;
   return (
     <>
       <button
-        className="iconbtn"
+        className={`iconbtn acctbtn ${user ? "" : "guest"}`}
         onClick={() => setOpen(true)}
         aria-label={user ? "Account" : "Log in to save your club"}
         title={user ? "Account" : "Log in"}
@@ -75,7 +75,7 @@ export function GuestPrompt() {
   const { user, ready } = useAuth();
   const [open, setOpen] = useState(false);
   const [hide, setHide] = useState(() => sessionStorage.getItem("tw-hide-login") === "1");
-  if (!supabase || !ready || user || hide) return null;
+  if (!cloudEnabled || !ready || user || hide) return null;
   return (
     <div className="acctbar">
       Playing as guest.
@@ -91,5 +91,29 @@ export function GuestPrompt() {
       </button>
       {open && createPortal(<AccountModal onClose={() => setOpen(false)} />, document.body)}
     </div>
+  );
+}
+
+/** Shown when this device's club and the account's club both have progress: pick one, the other is backed up. */
+export function SyncChoice() {
+  const conflict = useAuth((s) => s.conflict);
+  if (!conflict) return null;
+  return createPortal(
+    <div className="modal" role="dialog" aria-modal="true" aria-label="Choose your club">
+      <div className="panel acctmodal">
+        <span className="eyebrow">Two clubs found</span>
+        <p className="muted">
+          This device has a club, and your account has {conflict.save ? "a saved club" : "no saved club"}. Which do you
+          want to keep? The other is backed up on this device.
+        </p>
+        <button className="btn go big" onClick={() => void resolve("device")}>
+          Keep this device's club
+        </button>
+        <button className="btn big" onClick={() => void resolve("account")}>
+          {conflict.save ? "Use my account's club" : "Start fresh"}
+        </button>
+      </div>
+    </div>,
+    document.body,
   );
 }

@@ -1,5 +1,5 @@
 import { ProfileButton } from "./ui/Profile";
-import { AccountChip, GuestPrompt } from "./ui/Account";
+import { AccountChip, GuestPrompt, SyncChoice } from "./ui/Account";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useGame } from "./store";
 import { AskModal, Coin, DetailModal, Toasts, sfx } from "./ui/kit";
@@ -169,6 +169,7 @@ export function App() {
       <DetailModal />
       <AskModal />
       <Toasts />
+      <SyncChoice />
     </div>
   );
 }

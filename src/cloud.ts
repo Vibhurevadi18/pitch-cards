@@ -1,91 +1,184 @@
-/* Optional Supabase login + cloud save. Without VITE_SUPABASE_* the game is local-only, exactly as before. */
-import { createClient, type User } from "@supabase/supabase-js";
+/* Optional Supabase login + cloud save. Without VITE_SUPABASE_* the game is local-only exactly as before,
+   and supabase-js is never even downloaded. */
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { create } from "zustand";
-import { useGame } from "./store";
-import { pickSave } from "./sync";
+import { initial, migrateSave, persistedOf, STORE_VERSION, useGame } from "./store";
+import { pickSave, type Pick } from "./sync";
 
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-export const supabase = url && key ? createClient(url, key) : null;
+export const cloudEnabled = !!(url && key);
 
 export type Provider = "google"; // add "apple" | "facebook" here and a button in ui/Account.tsx
-export const useAuth = create<{ user: User | null; ready: boolean; error: boolean }>(() => ({
+type Conflict = { save: Record<string, unknown> | null; rev: number };
+export const useAuth = create<{ user: User | null; ready: boolean; error: boolean; conflict: Conflict | null }>(() => ({
   user: null,
   ready: false,
   error: false,
+  conflict: null,
 }));
-export const logIn = (provider: Provider) =>
-  supabase?.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } });
-export const logOut = () => supabase?.auth.signOut();
 
-const AT = "tw-local-at", // when the local save last changed
+let sb: SupabaseClient | null = null;
+export const logIn = (provider: Provider) =>
+  sb?.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } });
+export async function logOut() {
+  if (dirty() && hasProgress()) backup(); // unsynced progress must survive the wipe below
+  await sb?.auth.signOut();
+  useGame.setState(initial());
+  for (const k of [REV, DIRTY, OWNER]) localStorage.removeItem(k);
+  synced = false;
+}
+
+const REV = "tw-rev", // cloud revision this device's save is based on
+  DIRTY = "tw-dirty", // local save changed since it matched the cloud
   OWNER = "tw-synced-uid"; // whose cloud save this device's local save last synced with
 const num = (k: string) => Number(localStorage.getItem(k)) || 0;
-const progress = () => {
-  const s = useGame.getState();
-  return s.club.length > 0 || s.xp > 0;
-};
-// The same fields the store persists; JSON round-trip drops functions.
-const snapshot = () => JSON.parse(JSON.stringify(useGame.getState())) as Record<string, unknown>;
+const dirty = () => localStorage.getItem(DIRTY) === "1";
+const progress = (s: { club?: unknown; xp?: unknown } | null | undefined) =>
+  !!s && ((Array.isArray(s.club) && s.club.length > 0) || (typeof s.xp === "number" && s.xp > 0));
+const hasProgress = () => progress(useGame.getState());
+const json = () => JSON.stringify(persistedOf(useGame.getState()));
+const backup = () => localStorage.setItem(`tw-backup-${Date.now()}`, json());
 
 let applying = false,
   synced = false, // this session has pulled the cloud save, so pushes are safe
+  lastJson = "",
+  sent = "",
+  first = 0, // when the oldest unsaved change happened (max-wait for the debounce)
+  inflight = false,
+  again = false,
   timer: ReturnType<typeof setTimeout> | undefined;
 
-async function push(user: User) {
-  const at = num(AT) || Date.now();
-  const { error } = await supabase!
-    .from("profiles")
-    .upsert({ id: user.id, save: snapshot(), updated_at: new Date(at).toISOString() });
-  if (error) throw error;
+function apply(save: Record<string, unknown> | null, rev: number, uid: string) {
+  if (hasProgress()) backup(); // whatever we replace stays recoverable
+  const { v, ...fields } = (save ?? {}) as Record<string, unknown> & { v?: number };
+  applying = true;
+  useGame.setState(save ? migrateSave(fields, typeof v === "number" ? v : 1) : initial());
+  applying = false;
+  lastJson = json();
+  localStorage.setItem(REV, String(rev));
+  localStorage.setItem(OWNER, uid);
+  localStorage.setItem(DIRTY, "0");
+  synced = true;
+  useAuth.setState({ conflict: null });
+}
+
+/** Write the local save. base = cloud revision we are overwriting (0 = no row yet). Returns false if the row moved. */
+async function push(user: User, base: number): Promise<boolean> {
+  sent = json();
+  const save = { v: STORE_VERSION, ...JSON.parse(sent) };
+  const q = sb!.from("profiles");
+  const r = base
+    ? await q.update({ save }).eq("id", user.id).eq("rev", base).select("rev")
+    : await q.insert({ id: user.id, save }).select("rev");
+  if (r.error) {
+    if (r.error.code === "23505") return false; // row appeared meanwhile
+    throw r.error;
+  }
+  if (!r.data?.length) return false;
+  localStorage.setItem(REV, String(r.data[0].rev));
   localStorage.setItem(OWNER, user.id);
+  if (json() === sent) localStorage.setItem(DIRTY, "0");
+  return true;
 }
 
 async function pull(user: User) {
-  const { data, error } = await supabase!.from("profiles").select("save, updated_at").eq("id", user.id).maybeSingle();
+  const { data, error } = await sb!.from("profiles").select("save, rev").eq("id", user.id).maybeSingle();
   if (error) throw error;
-  const save = data?.save as Record<string, unknown> | null | undefined;
-  const cloudAt = data ? Date.parse(data.updated_at) : 0;
-  const pick = pickSave(
-    { at: num(AT), hasProgress: progress() },
-    data
-      ? { at: cloudAt, hasProgress: !!save && ((save.club as unknown[])?.length > 0 || (save.xp as number) > 0) }
-      : null,
-    localStorage.getItem(OWNER) !== user.id && !!data,
+  const save = (data?.save ?? null) as Record<string, unknown> | null;
+  const rev = Number(data?.rev) || 0;
+  const owner = localStorage.getItem(OWNER);
+  const pick: Pick = pickSave(
+    {
+      hasProgress: hasProgress(),
+      dirty: dirty(),
+      baseRev: num(REV),
+      owner: owner === user.id ? "same" : owner ? "other" : "guest",
+    },
+    data ? { rev, hasProgress: progress(save) } : null,
   );
-  if (pick === "download" && save) {
-    applying = true;
-    useGame.setState(save);
-    applying = false;
-    localStorage.setItem(AT, String(cloudAt));
+  if (pick === "download") apply(save, rev, user.id);
+  else if (pick === "ask") useAuth.setState({ conflict: { save, rev } });
+  else if (pick === "upload") {
+    if (!(await push(user, rev))) return pull(user); // lost a race: look again
+    synced = true;
+  } else {
     localStorage.setItem(OWNER, user.id);
-  } else if (pick === "upload") await push(user);
-  else localStorage.setItem(OWNER, user.id);
-  synced = true;
+    localStorage.setItem(REV, String(rev));
+    synced = true;
+  }
+}
+
+/** The player's answer to a conflict: this device's club or the account's club (the other is backed up). */
+export async function resolve(keep: "device" | "account") {
+  const { user, conflict } = useAuth.getState();
+  if (!user || !conflict) return;
+  try {
+    if (keep === "account") apply(conflict.save, conflict.rev, user.id);
+    else {
+      if (conflict.save) localStorage.setItem(`tw-backup-${Date.now()}`, JSON.stringify(conflict.save));
+      if (!(await push(user, conflict.rev))) return void (await pull(user));
+      synced = true;
+      useAuth.setState({ conflict: null, error: false });
+    }
+  } catch {
+    useAuth.setState({ error: true });
+  }
 }
 
 async function flush() {
   const user = useAuth.getState().user;
-  if (!user) return;
+  if (!user || useAuth.getState().conflict) return;
+  if (inflight) return void (again = true);
+  inflight = true;
   try {
-    if (synced) await push(user);
-    else await pull(user);
+    if (!synced) await pull(user);
+    else if (dirty() && !(await push(user, num(REV)))) {
+      synced = false; // someone else saved first: re-read and let pickSave decide
+      await pull(user);
+    }
     useAuth.setState({ error: false });
   } catch {
-    useAuth.setState({ error: true }); // offline or Supabase down: local save is untouched, retried on the next change
+    useAuth.setState({ error: true }); // offline or Supabase down: local save untouched, retried on the next change
+  } finally {
+    inflight = false;
+    if (again) {
+      again = false;
+      schedule();
+    }
   }
 }
 
+function schedule() {
+  clearTimeout(timer);
+  first ||= Date.now();
+  timer = setTimeout(
+    () => {
+      first = 0;
+      void flush();
+    },
+    Math.max(0, Math.min(3000, first + 15000 - Date.now())),
+  );
+}
+
 /** Call once at startup. */
-export function initCloud() {
-  if (!supabase) return;
+export async function initCloud() {
+  if (!cloudEnabled) return;
+  const { createClient } = await import("@supabase/supabase-js");
+  // keepalive lets the last save leave while the tab closes
+  sb = createClient(url!, key!, { global: { fetch: (i, o) => fetch(i, { ...o, keepalive: true }) } });
+  lastJson = json();
   useGame.subscribe(() => {
     if (applying) return;
-    localStorage.setItem(AT, String(Date.now()));
-    clearTimeout(timer);
-    timer = setTimeout(() => void flush(), 3000);
+    const now = json();
+    if (now === lastJson) return; // toasts, tabs etc. are not progress
+    lastJson = now;
+    localStorage.setItem(DIRTY, "1");
+    if (useAuth.getState().user) schedule();
   });
-  supabase.auth.onAuthStateChange((_e, session) => {
+  addEventListener("visibilitychange", () => document.visibilityState === "hidden" && void flush());
+  addEventListener("pagehide", () => void flush());
+  sb.auth.onAuthStateChange((_e, session) => {
     const user = session?.user ?? null;
     if (user?.id !== useAuth.getState().user?.id) synced = false;
     useAuth.setState({ user, ready: true });
