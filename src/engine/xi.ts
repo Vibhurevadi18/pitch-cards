@@ -4,7 +4,7 @@
 import { getCard, type Card } from "./catalog";
 import { POOL } from "./draft";
 import { FORMATIONS, autoPick, fit, oopPenalty } from "./squad";
-import { simulate, squadOf, type Bidder, type MatchResult } from "./auction";
+import { MGR_LINK, MGR_LINK_MAX, simulate, squadOf, type Bidder, type MatchResult } from "./auction";
 import { mulberry32 } from "./rng";
 import { MANAGERS, getManager } from "../data/managers";
 
@@ -80,21 +80,71 @@ export function validTeam(t: unknown): t is Team {
   return true;
 }
 
-/** An AI XI rated close to `target`: natural-position players within a couple of points of it. It only has a manager if you do. */
-export function aiXI(target: number, rand: () => number, managed = false): Team {
-  const team: Team = {},
-    used = new Set<string>();
-  for (const s of XI_SLOTS) {
-    const cands = POOL.filter((c) => !used.has(c.baseId) && fit(c, s.pos) === "natural");
-    let near: Card[] = [];
-    for (let d = 1; d <= 30 && !near.length; d++) near = cands.filter((c) => Math.abs(c.overall - target) <= d);
-    const c = near.length
-      ? near[Math.floor(rand() * near.length)]
-      : cands.sort((a, b) => Math.abs(a.overall - target) - Math.abs(b.overall - target))[0];
-    team[s.id] = c.id;
-    used.add(c.baseId);
+const naturals = new Map<string, Card[]>();
+const natural = (pos: string) => {
+  if (!naturals.has(pos))
+    naturals.set(
+      pos,
+      POOL.filter((c) => fit(c, pos) === "natural"),
+    );
+  return naturals.get(pos)!;
+};
+
+/** An AI XI rated near `target`, built like a manager would. `skill` (0 to 1, ROUND_SKILL scale) sets how hard it is:
+    easy rounds aim a point below, take one random draft and pick a random manager; the hardest aims a point above,
+    leans toward shared club/league/nation, keeps the strongest of 24 drafts and hires the best-fit manager (only if you have one). */
+export function aiXI(target: number, rand: () => number, managed = false, skill = 1): Team {
+  const aim = target + (skill >= 0.9 ? 1 : skill >= 0.5 ? 0 : -1),
+    drafts = skill >= 0.9 ? 24 : skill >= 0.7 ? 6 : skill >= 0.5 ? 2 : 1,
+    lean = skill >= 0.5;
+  const draft = (): Team => {
+    const team: Team = {},
+      used = new Set<string>(),
+      mine: Card[] = [];
+    for (const s of XI_SLOTS) {
+      let cands = natural(s.pos).filter((c) => !used.has(c.baseId));
+      if (!cands.length) cands = POOL.filter((c) => !used.has(c.baseId) && fit(c, s.pos) !== "off");
+      let near: Card[] = [];
+      for (let d = 1; d <= 30 && !near.length; d++) near = cands.filter((c) => Math.abs(c.overall - aim) <= d);
+      const link = (c: Card) =>
+        lean
+          ? 1 +
+            3 * mine.filter((m) => m.club === c.club).length +
+            mine.filter((m) => m.league === c.league).length +
+            2 * mine.filter((m) => m.nation === c.nation).length
+          : 1;
+      const pool = near.length
+        ? near
+        : [cands.reduce((a, b) => (Math.abs(a.overall - aim) <= Math.abs(b.overall - aim) ? a : b))];
+      const w = pool.map(link);
+      let u = rand() * w.reduce((x, y) => x + y, 0);
+      const c = pool.find((_, i) => (u -= w[i]) <= 0) ?? pool[pool.length - 1];
+      team[s.id] = c.id;
+      used.add(c.baseId);
+      mine.push(c);
+    }
+    return team;
+  };
+  let team: Team = {},
+    top = -Infinity;
+  for (let i = 0; i < drafts; i++) {
+    const t = draft(),
+      str = drafts > 1 ? xiSquad(t).strength : 0;
+    if (str > top) {
+      top = str;
+      team = t;
+    }
   }
-  if (managed) team.mgr = MANAGERS[Math.floor(rand() * MANAGERS.length)].id;
+  if (managed) {
+    // a manager is worth his attack and defence plus 0.3 strength per player from his country, capped
+    const cards = xiSquad(team).cards,
+      worth = (m: (typeof MANAGERS)[number]) =>
+        m.atk + m.def + 0.09 * Math.min(MGR_LINK_MAX, cards.filter((c) => c?.nation === m.nation).length * MGR_LINK);
+    team.mgr =
+      skill >= 0.7
+        ? MANAGERS.reduce((b, m) => (worth(m) > worth(b) ? m : b)).id
+        : MANAGERS[Math.floor(rand() * MANAGERS.length)].id;
+  }
   return team;
 }
 

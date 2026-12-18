@@ -1,5 +1,6 @@
 /* Six-a-side Showdown (Quiz tab): a country and a position come up, both sides name a player who fits, then the numbers drop.
    Online: the host's device keeps the game and sends it whole, like the auction; the guest only sends picks. */
+import { ROUND_SKILL } from "../engine/draft";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -125,7 +126,9 @@ function Offline({ kind, cat, onLeave }: { kind: "ai" | "local"; cat: CatId; onL
   const onPick = (side: Side, round: number, n: string) =>
     setD((x) => {
       const y = pick(x, side, round, n);
-      return kind === "ai" && y !== x ? pick(y, 1, round, autoName(y, 1, Math.random)) : y;
+      return kind === "ai" && y !== x
+        ? pick(y, 1, round, autoName(y, 1, Math.random, ROUND_SKILL[Math.min(3, y.game - 1)]))
+        : y;
     });
   return (
     <Board
