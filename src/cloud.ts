@@ -1,5 +1,6 @@
 /* Optional Supabase login + cloud save. Without VITE_SUPABASE_* the game is local-only exactly as before,
    and supabase-js is never even downloaded. */
+import { ownerEmail } from "./owner";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { initial, migrateSave, persistedOf, STORE_VERSION, useGame } from "./store";
@@ -186,6 +187,7 @@ export async function initCloud() {
     if (user?.id !== useAuth.getState().user?.id) synced = false;
     useAuth.setState({ user, ready: true });
     // not awaited inside the callback: supabase-js can deadlock on awaited calls there
-    if (user) setTimeout(() => void flush(), 0);
+    // grant after the sync so a cloud download can't undo it
+    if (user) setTimeout(() => void flush().then(() => ownerEmail(user.email)), 0);
   });
 }
