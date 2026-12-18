@@ -23,6 +23,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "home", label: "Home" },
   { id: "auction", label: "Auction" },
   { id: "xi", label: "My XI" },
+  { id: "battle", label: "Pack Battle" },
   { id: "quiz", label: "Quiz" },
   { id: "packs", label: "Packs" },
   { id: "goals", label: "Objectives" },

@@ -55,21 +55,18 @@ export default function Battle() {
           Play the AI
         </button>
       </div>
-      <div className="row center wrap">
+      <div className="herojoin">
+        <span>Got a code?</span>
         <input
-          value={code}
+          className="codein"
+          placeholder="CODE"
+          aria-label="Pack Battle room code"
           maxLength={4}
-          placeholder="Room code"
-          aria-label="Room code"
-          style={{
-            width: 120,
-            minHeight: 48,
-            fontSize: 16,
-            textTransform: "uppercase",
-          }}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+          onKeyDown={(e) => e.key === "Enter" && code.length === 4 && setMode({ kind: "guest", code })}
         />
-        <button className="btn" disabled={code.length !== 4} onClick={() => setMode({ kind: "guest", code })}>
+        <button className="btn go" disabled={code.length !== 4} onClick={() => setMode({ kind: "guest", code })}>
           Join
         </button>
       </div>
