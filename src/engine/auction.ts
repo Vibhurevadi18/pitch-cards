@@ -607,7 +607,8 @@ export function validAuction(x: unknown): x is AState {
 /* ── AI bidder ── */
 /** What a lot is worth to the AI. It starts from its fair share of the money left (budget split across the
     empty slots by asking price), then reasons like a manager:
-    - quality: stars are worth a premium, because they lift team rating more than fillers
+    - quality: stars are worth a big premium, because team rating credits every player above the average
+      and fillers add little (tested: this alone wins the rating gap against flat bidding)
     - chemistry: same club, league or nation as players it already owns
     - scarcity: few players this good left at the position means fight now
     - denial: the rival needs this position and can afford it, so pay a little more to block them
@@ -623,7 +624,7 @@ export function aiValue(st: AState, side: 0 | 1): number {
   const ask = startPrice(c, st.setup.budget),
     typical = (11 ** 2 * 5.5 * st.setup.budget) / 30000;
   const fair = (b.budget * ask) / (ask + (n - 1) * typical);
-  const quality = 1 + Math.max(0, c.overall - 84) * 0.05;
+  const quality = Math.max(0.35, 1 + (c.overall - 84) * 0.2);
   const mine = Object.values(b.team).map(card);
   const chem =
     1 +
@@ -639,10 +640,17 @@ export function aiValue(st: AState, side: 0 | 1): number {
     ).length;
   const scarce = better <= 2 ? 1.2 : better <= 6 ? 1.08 : 1;
   const rn = openSlots(rv, f).length;
-  const deny = canUse(rv, f, st.lot.pos) && maxBid(rv, f) > ask ? 1.08 : 1;
+  // blocking a rival who needs this exact spot and has the money is worth more the closer they are to done
+  const deny = canUse(rv, f, st.lot.pos) && maxBid(rv, f) > ask ? (rn <= 3 ? 1.2 : 1.1) : 1;
   const pace = rn && n ? Math.min(1.15, Math.max(0.9, b.budget / n / (rv.budget / rn || 1))) : 1;
-  const mood = 0.88 + ((hash(`${st.lot.cardId}:${st.lotNo}:${side}`) % 1000) / 1000) * 0.24;
-  return Math.min(maxBid(b, f), Math.round((fair * quality * chem * scarce * deny * pace * mood) / 100) * 100);
+  // several open slots at this position: more of them are coming, so be patient on a so-so player
+  const same = openSlots(b, f).filter((x) => x.pos === st.lot!.pos).length;
+  const patience = same > 1 && c.overall < 84 ? 0.9 : 1;
+  // money left over at the end is wasted: with few slots left and cash to spare, spend it
+  const surplus = n <= 4 ? Math.min(1.4, Math.max(1, b.budget / n / typical / 1.2)) : 1;
+  const mood = 0.95 + ((hash(`${st.lot.cardId}:${st.lotNo}:${side}`) % 1000) / 1000) * 0.1;
+  const raw = fair * quality * chem * scarce * deny * pace * patience * surplus * mood;
+  return Math.min(maxBid(b, f), Math.round((n === 1 ? Math.max(raw, b.budget * 0.9) : raw) / 100) * 100);
 }
 
 /** The AI's next action for `side`, or null to wait. Call it now and then, not every tick, so it feels human. */

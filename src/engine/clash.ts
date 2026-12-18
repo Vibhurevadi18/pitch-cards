@@ -354,26 +354,59 @@ export function resolveTurn(st: ClashState, a0: Action[], a1: Action[], rand: ()
   return rep;
 }
 
-/** AI: tries every way to play its hand and scores the board it would leave. */
+/** AI: tries every way to play its hand and scores the board it would leave. It can't see the rival's hand, but it
+    knows their squad and what they've already played, so it guesses a few likely replies (their unplayed
+    players, mostly in their home lanes) and picks the play that holds up best against them. */
 export function aiActions(st: ClashState, side: 0 | 1, rand: () => number = Math.random, noise = 0.35): Action[] {
   const s = st.sides[side],
     hand = s.hand,
-    tempo = tempoOf(st, side);
-  const oppTempo = tempoOf(st, (1 - side) as 0 | 1);
-  const expectOpp = (oppTempo * 4) / 3; // rough guess of what the human adds per lane
+    tempo = tempoOf(st, side),
+    foe = (1 - side) as 0 | 1;
+  // value of the ball sitting at b (from my side): convex, so a push near goal is worth far more than one at midfield
+  const pot = (b: number) => b * (1 + 1.5 * Math.abs(b)) + (b >= GOAL_AT - 1 ? 1.5 : b <= -(GOAL_AT - 1) ? -1.5 : 0);
+  const onPitch = new Set(st.lanes.flatMap((L) => L.cards[foe].map((p) => p.c.uid)));
+  const unseen = st.sides[foe].all.filter((c) => !onPitch.has(c.uid));
+  const guesses: Action[][] = Array.from({ length: 6 }, () => {
+    const pool = [...unseen].sort(() => rand() - 0.5),
+      load = st.lanes.map((L) => L.cards[foe].length),
+      out: Action[] = [];
+    for (const c of pool.slice(0, Math.min(tempoOf(st, foe), pool.length))) {
+      const want = rand() < 0.7 ? c.home : Math.floor(rand() * 3);
+      const lane = [want, 0, 1, 2].find((l) => load[l] < capOf(st.lanes[l]));
+      if (lane == null) continue;
+      load[lane]++;
+      out.push({ uid: c.uid, lane });
+    }
+    return out;
+  });
   let best: Action[] = [],
     bestScore = -Infinity;
   const cur: Action[] = [];
   const evalBoard = () => {
     let sc = 0;
-    st.lanes.forEach((L, li) => {
-      const { total } = lanePowers(st, li);
-      const d = total[side] - total[1 - side] - expectOpp;
-      const bf = ballFor(L.ball, side);
-      const weight = 1 + (bf >= 1 ? 1.6 : 0) + (bf <= -1 ? 1.6 : 0) + (L.cond === "golden" ? 0.5 : 0);
-      sc += (1 / (1 + Math.exp(-d / 5)) - 0.5) * weight;
-    });
-    return sc + noise * (rand() - 0.5);
+    for (const g of guesses) {
+      const placed = g.map((a) => {
+        const p = { c: st.sides[foe].all.find((c) => c.uid === a.uid)!, turn: st.turn };
+        st.lanes[a.lane].cards[foe].push(p);
+        return a.lane;
+      });
+      st.lanes.forEach((L, li) => {
+        const { total } = lanePowers(st, li);
+        const d = total[side] - total[foe];
+        const bf = ballFor(L.ball, side);
+        const win = 1 / (1 + Math.exp(-d / 5)),
+          brk = 1 / (1 + Math.exp(-(Math.abs(d) - BREAK) / 2)); // chance the margin is a breakaway (2 steps)
+        const gold = L.cond === "golden" ? 1.5 : 1;
+        const up = (1 + (d > 0 ? brk : 0)) * gold,
+          dn = (1 + (d < 0 ? brk : 0)) * gold;
+        sc +=
+          (win * (pot(Math.min(bf + up, GOAL_AT)) - pot(bf)) +
+            (1 - win) * (pot(Math.max(bf - dn, -GOAL_AT)) - pot(bf))) /
+          guesses.length;
+      });
+      for (const l of placed.reverse()) st.lanes[l].cards[foe].pop();
+    }
+    return sc / 4 + noise * (rand() - 0.5);
   };
   const rec = (i: number, spent: number) => {
     if (i === hand.length) {
