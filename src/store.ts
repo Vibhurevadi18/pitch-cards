@@ -22,6 +22,8 @@ export interface Profile {
   name: string;
   club: string;
   badge: string;
+  /** Favourite manager (id in data/managers.ts). Cosmetic only. */
+  fav?: string;
 }
 
 interface State {

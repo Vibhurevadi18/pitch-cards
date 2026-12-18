@@ -1,11 +1,13 @@
 /* Manager profile: a FUT-style manager ID. Your best card is the hero; name, club and crest sit beside it.
    Shown in the header, used as your name in every auction (online too). Opens by itself on a first visit. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useGame } from "../store";
 import { getCard } from "../engine/catalog";
 import { levelOf } from "../engine/progress";
-import { CardView } from "./CardView";
+import { MANAGERS, getManager } from "../data/managers";
+import { Flag } from "./CardView";
+import { usePhoto } from "./photos";
 import { sfx } from "./kit";
 
 const INK: Record<string, string> = {
@@ -37,6 +39,107 @@ export const BADGES = [
   "diamond-white",
   "diamond-lime",
 ];
+/* Real managers only. The My XI list also holds two fictional ones, which stay out of the favourite picker. */
+const FAVS = MANAGERS.filter((m) => m.id !== "ted-lasso" && m.id !== "coach-beard");
+
+/** Manager portrait: public/managers/<id>.webp if it exists, then a looked-up photo, else a designed silhouette. */
+function MgrPortrait({ id, name }: { id: string; name: string }) {
+  const [local, setLocal] = useState(true);
+  const remote = usePhoto(name);
+  const src = local ? `${import.meta.env.BASE_URL}managers/${id}.webp` : remote;
+  if (src)
+    return (
+      <img
+        className="mp-img"
+        src={src}
+        alt=""
+        referrerPolicy="no-referrer"
+        onError={() => (local ? setLocal(false) : null)}
+      />
+    );
+  return <Bust text={name} />;
+}
+
+/** Angular bust silhouette with a faint monogram: the deliberate no-photo look. */
+function Bust({ text }: { text: string }) {
+  return (
+    <>
+      <span className="mp-mono" aria-hidden="true">
+        {monogram(text)}
+      </span>
+      <svg className="mp-sil" viewBox="0 0 100 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="mp-g" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="rgb(var(--ac))" stopOpacity=".55" />
+            <stop offset="1" stopColor="rgb(var(--ac))" stopOpacity=".08" />
+          </linearGradient>
+        </defs>
+        <g fill="url(#mp-g)" stroke="var(--edge)" strokeOpacity=".6" strokeWidth="1">
+          <ellipse cx="50" cy="40" rx="17" ry="21" />
+          <path d="M8 120 L12 92 L40 74 L50 96 L60 74 L88 92 L92 120 Z" />
+        </g>
+      </svg>
+    </>
+  );
+}
+
+/** Manager card, FUT-style. Accent comes from the manager's style: attack, defence or balanced. */
+function ManagerCard({ id }: { id?: string }) {
+  const m = getManager(id);
+  if (!m)
+    return (
+      <div className="mp-wrap">
+        <div className="mp-card mp-none">
+          <div className="mp-art">
+            <Bust text="" />
+          </div>
+          <b>Pick your manager</b>
+          <small>Choose a favourite in Edit ID</small>
+        </div>
+      </div>
+    );
+  const d = m.atk - m.def,
+    kind = d >= 0.06 ? "atk" : d <= -0.06 ? "def" : "bal",
+    elite = m.price >= 130_000;
+  const [first, ...rest] = m.name.split(" ");
+  const sur = rest.length ? rest.join(" ") : first;
+  return (
+    <div className={`mp-wrap ${kind} ${elite ? "elite" : ""}`} key={m.id}>
+      <div
+        className="mp-card"
+        role="img"
+        aria-label={`Favourite manager: ${m.name}, ${m.nation}, ${m.style}. Attack +${Math.round(m.atk * 100)}, defence +${Math.round(m.def * 100)}`}
+      >
+        <div className="mp-top">
+          <div>
+            <b>MGR</b>
+            <Flag nation={m.nation} className="mp-flag" />
+          </div>
+          <span className="mp-kind">{kind === "atk" ? "ATTACK" : kind === "def" ? "DEFENCE" : "BALANCED"}</span>
+        </div>
+        <div className="mp-art">
+          <MgrPortrait id={m.id} name={m.name} />
+        </div>
+        <div className="mp-name">
+          <small>{rest.length ? first : ""}</small>
+          <b>{sur}</b>
+        </div>
+        <div className="mp-bs">
+          <span>
+            <b>+{Math.round(m.atk * 100)}</b>
+            <small>ATK</small>
+          </span>
+          <span>
+            <b>+{Math.round(m.def * 100)}</b>
+            <small>DEF</small>
+          </span>
+        </div>
+        <div className="mp-style">{m.style}</div>
+      </div>
+    </div>
+  );
+}
+
 const SUGGEST = ["FC Deadline", "Real Mayhem", "Inter Panic", "Athletico Chaos", "Borussia Bank"];
 const monogram = (t: string) => {
   const w = t.trim().split(/\s+/).filter(Boolean);
@@ -103,6 +206,8 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
   const [editing, setEditing] = useState(!cur?.name);
   const [name, setName] = useState(cur?.name ?? ""),
     [cname, setCname] = useState(cur?.club ?? ""),
+    [fav, setFav] = useState(cur?.fav),
+    [q, setQ] = useState(""),
     [badge, setBadge] = useState(BADGES.includes(cur?.badge ?? "") ? cur!.badge : BADGES[0]);
   const dlg = useRef<HTMLDivElement>(null),
     opener = useRef<Element | null>(null);
@@ -125,7 +230,7 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
     (e.shiftKey ? last : first).focus();
   };
   const save = () => {
-    set({ profile: { name: name.trim().slice(0, 14), club: cname.trim().slice(0, 22), badge } });
+    set({ profile: { name: name.trim().slice(0, 14), club: cname.trim().slice(0, 22), badge, fav } });
     sfx("coin");
     onClose();
   };
@@ -135,6 +240,10 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
     .sort((a, b) => b!.overall - a!.overall)[0];
   const losses = Math.max(0, counts.auctions - counts.auctionWins);
   const lv = levelOf(xp);
+  const shown = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return t ? FAVS.filter((m) => `${m.name} ${m.nation}`.toLowerCase().includes(t)) : FAVS;
+  }, [q]);
   const shownName = name.trim() || "Your name",
     shownClub = cname.trim() || "Your club";
   return (
@@ -148,7 +257,7 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
       onKeyDown={trap}
     >
       <form
-        className="profmodal"
+        className={`profmodal ${editing ? "editing" : ""}`}
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
@@ -158,15 +267,8 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
         <span className="eyebrow">Manager ID</span>
         <div className="pm-body">
           <div className="pm-stage">
-            {top ? (
-              <CardView card={top} size="lg" tilt />
-            ) : (
-              <div className="pm-empty">
-                <b>No cards yet</b>
-                <small>Open a pack. Your best card lands here.</small>
-              </div>
-            )}
-            <span className="pm-tag">{top ? "Best card" : ""}</span>
+            <ManagerCard id={fav} />
+            <span className="pm-tag">{getManager(fav) ? "Favourite manager" : ""}</span>
           </div>
           <div className="pm-id">
             <div className="pm-head">
@@ -207,7 +309,7 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
               </div>
               <div>
                 <dd>{top ? top.overall : "-"}</dd>
-                <dt>Top rated</dt>
+                <dt>{top ? `Top: ${top.short}` : "Top rated"}</dt>
               </div>
             </dl>
             {editing ? (
@@ -236,6 +338,40 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
                     ))}
                   </datalist>
                 </label>
+                <div className="pm-pick">
+                  <label>
+                    Favourite manager
+                    <input
+                      type="search"
+                      value={q}
+                      placeholder="Search managers"
+                      onChange={(e) => setQ(e.target.value)}
+                    />
+                  </label>
+                  <div role="group" aria-label="Favourite manager" className="pm-mgrs">
+                    {shown.map((m) => (
+                      <button
+                        type="button"
+                        key={m.id}
+                        aria-pressed={fav === m.id}
+                        onClick={() => setFav(fav === m.id ? undefined : m.id)}
+                      >
+                        <Flag nation={m.nation} className="mp-flag" />
+                        <b>{m.name.split(" ").slice(-1)[0]}</b>
+                        <small>{m.style}</small>
+                        <em>
+                          +{Math.round(m.atk * 100)}/+{Math.round(m.def * 100)}
+                        </em>
+                      </button>
+                    ))}
+                    {!shown.length && <small>No manager found</small>}
+                  </div>
+                  {fav && (
+                    <button type="button" className="pm-clear" onClick={() => setFav(undefined)}>
+                      Clear favourite
+                    </button>
+                  )}
+                </div>
                 <div role="group" aria-label="Crest" className="pm-crests">
                   {BADGES.map((b) => (
                     <button
