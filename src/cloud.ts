@@ -7,7 +7,8 @@ import { pickSave, type Pick } from "./sync";
 
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-export const cloudEnabled = !!(url && key);
+// Google must be switched on in Supabase first, or the button lands players on a raw JSON error.
+export const cloudEnabled = !!(url && key) && import.meta.env.VITE_AUTH_GOOGLE === "1";
 
 export type Provider = "google"; // add "apple" | "facebook" here and a button in ui/Account.tsx
 type Conflict = { save: Record<string, unknown> | null; rev: number };
@@ -165,8 +166,10 @@ function schedule() {
 export async function initCloud() {
   if (!cloudEnabled) return;
   const { createClient } = await import("@supabase/supabase-js");
-  // keepalive lets the last save leave while the tab closes
-  sb = createClient(url!, key!, { global: { fetch: (i, o) => fetch(i, { ...o, keepalive: true }) } });
+  // keepalive lets the last save leave while the tab closes; browsers reject keepalive bodies over 64 KiB
+  sb = createClient(url!, key!, {
+    global: { fetch: (i, o) => fetch(i, { ...o, keepalive: typeof o?.body === "string" && o.body.length < 60_000 }) },
+  });
   lastJson = json();
   useGame.subscribe(() => {
     if (applying) return;
