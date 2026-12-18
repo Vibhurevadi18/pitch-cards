@@ -14,15 +14,17 @@ const Quiz = lazy(() => import("./screens/Quiz"));
 const Home = lazy(() => import("./screens/Home"));
 const Combined = lazy(() => import("./screens/Combined"));
 const XI = lazy(() => import("./screens/XI"));
+const Battle = lazy(() => import("./screens/Battle"));
 
 /** 42,000 stays as is; 7,733,286 becomes 7.73M so the header never overflows. */
 const compact = (n: number) => (n < 1e6 ? n.toLocaleString() : `${(n / 1e6).toFixed(n < 1e7 ? 2 : 1)}M`);
 
-export type TabId = "home" | "auction" | "xi" | "combined" | "quiz" | "packs" | "goals" | "club";
+export type TabId = "home" | "auction" | "xi" | "combined" | "battle" | "quiz" | "packs" | "goals" | "club";
 const TABS: { id: TabId; label: string }[] = [
   { id: "home", label: "Home" },
   { id: "auction", label: "Auction" },
   { id: "xi", label: "My XI" },
+  { id: "battle", label: "Pack Battle" },
   { id: "quiz", label: "Quiz" },
   { id: "packs", label: "Packs" },
   { id: "goals", label: "Objectives" },
@@ -37,9 +39,11 @@ export function App() {
         ? "xi"
         : location.hash.startsWith("#cxi=")
           ? "combined"
-          : /^#(duel|who)=/i.test(location.hash)
-            ? "quiz"
-            : "home",
+          : location.hash.startsWith("#pb=")
+            ? "battle"
+            : /^#(duel|who)=/i.test(location.hash)
+              ? "quiz"
+              : "home",
   );
   const coins = useGame((s) => s.coins),
     sound = useGame((s) => s.sound),
@@ -153,6 +157,7 @@ export function App() {
           {tab === "club" && <Club />}
           {tab === "home" && <Home go={go} />}
           {tab === "combined" && <Combined />}
+          {tab === "battle" && <Battle />}
           {tab === "auction" && <Auction />}
           {tab === "goals" && <Objectives goPacks={() => go("packs")} />}
           {tab === "packs" && <Packs />}
