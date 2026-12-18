@@ -5,3 +5,6 @@ dist
 tsconfig.tsbuildinfo
 w-*.png
 .claude
+
+.env*
+!.env.example
