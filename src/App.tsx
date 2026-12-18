@@ -1,4 +1,5 @@
 import { ProfileButton } from "./ui/Profile";
+import { AccountChip, GuestPrompt, SyncChoice } from "./ui/Account";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useGame } from "./store";
 import { AskModal, Coin, DetailModal, Toasts, sfx } from "./ui/kit";
@@ -119,6 +120,7 @@ export function App() {
             </div>
           </button>
           <ProfileButton />
+          <AccountChip />
           <Radio />
           <span
             className="coins"
@@ -149,6 +151,7 @@ export function App() {
           </button>
         </div>
       </header>
+      <GuestPrompt />
       <main>
         <Suspense fallback={<div className="empty">Loading…</div>}>
           {tab === "club" && <Club />}
@@ -171,6 +174,7 @@ export function App() {
       <DetailModal />
       <AskModal />
       <Toasts />
+      <SyncChoice />
     </div>
   );
 }
