@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { ref: main }
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: node scripts/form.mjs
       - name: Test and publish
