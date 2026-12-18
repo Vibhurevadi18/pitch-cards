@@ -45,6 +45,15 @@ const MODES: Stop[] = [
     art: [],
   },
   {
+    tab: "battle",
+    name: "Pack Battle",
+    line: "Open packs head to head. Best pulled XI wins. Unlimited coins, nothing kept.",
+    cta: "Open packs",
+    light: "#b06bff",
+    art: [],
+    from: "now",
+  },
+  {
     tab: "quiz",
     name: "Who's this?",
     line: "Name the player from the clubs he played for.",

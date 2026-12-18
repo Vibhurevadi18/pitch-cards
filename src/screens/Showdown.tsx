@@ -252,7 +252,7 @@ function Online({
     </>
   );
 }
-export function Invite({ code, link, text }: { code: string; link: "duel" | "who" | "cxi"; text: string }) {
+export function Invite({ code, link, text }: { code: string; link: "duel" | "who" | "cxi" | "pb"; text: string }) {
   const [done, setDone] = useState(""),
     url = `${location.origin}/#${link}=${code}`;
   return (
