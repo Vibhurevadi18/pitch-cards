@@ -2,6 +2,7 @@
    Online: the host's device keeps the room (names, both XIs, round, seed) and sends it whole, like the auction.
    When both XIs are in, the host rolls a seed; each device then plays the same match from the two XIs and
    that seed (engine/xi.ts playXI), so the score and highlights are identical on both. */
+import { ROUND_SKILL } from "../engine/draft";
 import { ManagerList, MgrFace } from "../ui/Managers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -603,6 +604,7 @@ function FaceOff({ names, teams, onDone }: { names: [string, string]; teams: [Te
 /* ── vs AI ── */
 function AIGame({ onLeave }: { onLeave: () => void }) {
   const { team } = useMyXI();
+  const streak = useGame((g) => g.xiStreak);
   const name = (useGame((s) => s.profile.name) || "You").slice(0, 14);
   const [m, setM] = useState(() => {
     const seed = newSeed(),
@@ -610,7 +612,7 @@ function AIGame({ onLeave }: { onLeave: () => void }) {
     return {
       mine: team,
       rival: RIVALS[Math.floor(rand() * RIVALS.length)],
-      ai: aiXI(xiSquad(team).rating, rand, !!team.mgr),
+      ai: aiXI(xiSquad(team).rating, rand, !!team.mgr, ROUND_SKILL[Math.min(3, streak)]),
       seed,
     };
   });

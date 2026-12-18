@@ -109,12 +109,13 @@ export const winner = (d: Duel): 0 | 1 | -1 => {
     b = total(d, 1);
   return a > b ? 0 : b > a ? 1 : -1;
 };
-/** AI: knows every number, so it names the best fit for the category. A rare slip (one in eight) takes the runner-up. */
-export function autoName(d: Duel, side: 0 | 1, rand: () => number): string {
+/** AI: knows every number, so it names the best fit for the category. It slips to the runner-up 35% of the time
+    at skill 0.3 (early rounds) down to 12% at skill 0.9, so it can be beaten. */
+export function autoName(d: Duel, side: 0 | 1, rand: () => number, skill = 0.9): string {
   const c = candidates(d.prompts[d.picks[side].length], d.picks[side]).sort(
     (a, b) => CATS[d.cat].of(b) - CATS[d.cat].of(a),
   );
-  return c[rand() < 0.125 ? Math.min(1, c.length - 1) : 0].name;
+  return c[rand() < 0.35 - ((skill - 0.3) / 0.6) * 0.23 ? Math.min(1, c.length - 1) : 0].name;
 }
 /** A room state from the network: right shape, and every pick legal when replayed. */
 export function validDuel(d: unknown): d is Duel {

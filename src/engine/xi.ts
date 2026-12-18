@@ -90,26 +90,32 @@ const natural = (pos: string) => {
   return naturals.get(pos)!;
 };
 
-/** An AI XI rated about 1 above `target` (natural-position players within a point of that, so a good draft is never beaten by an ordinary one), built like a manager would:
-    each pick leans toward the club, league and nation already in the XI for chemistry, the best of a few drafts is kept,
-    and its manager (only if you have one) is the best fit for the squad. */
-export function aiXI(target: number, rand: () => number, managed = false): Team {
+/** An AI XI rated near `target`, built like a manager would. `skill` (0 to 1, ROUND_SKILL scale) sets how hard it is:
+    easy rounds aim a point below, take one random draft and pick a random manager; the hardest aims a point above,
+    leans toward shared club/league/nation, keeps the strongest of 24 drafts and hires the best-fit manager (only if you have one). */
+export function aiXI(target: number, rand: () => number, managed = false, skill = 1): Team {
+  const aim = target + (skill >= 0.9 ? 1 : skill >= 0.5 ? 0 : -1),
+    drafts = skill >= 0.9 ? 24 : skill >= 0.7 ? 6 : skill >= 0.5 ? 2 : 1,
+    lean = skill >= 0.5;
   const draft = (): Team => {
     const team: Team = {},
       used = new Set<string>(),
       mine: Card[] = [];
     for (const s of XI_SLOTS) {
-      const cands = natural(s.pos).filter((c) => !used.has(c.baseId));
+      let cands = natural(s.pos).filter((c) => !used.has(c.baseId));
+      if (!cands.length) cands = POOL.filter((c) => !used.has(c.baseId) && fit(c, s.pos) !== "off");
       let near: Card[] = [];
-      for (let d = 1; d <= 30 && !near.length; d++) near = cands.filter((c) => Math.abs(c.overall - target - 1) <= d);
+      for (let d = 1; d <= 30 && !near.length; d++) near = cands.filter((c) => Math.abs(c.overall - aim) <= d);
       const link = (c: Card) =>
-        1 +
-        3 * mine.filter((m) => m.club === c.club).length +
-        mine.filter((m) => m.league === c.league).length +
-        2 * mine.filter((m) => m.nation === c.nation).length;
+        lean
+          ? 1 +
+            3 * mine.filter((m) => m.club === c.club).length +
+            mine.filter((m) => m.league === c.league).length +
+            2 * mine.filter((m) => m.nation === c.nation).length
+          : 1;
       const pool = near.length
         ? near
-        : [cands.sort((a, b) => Math.abs(a.overall - target) - Math.abs(b.overall - target))[0]];
+        : [cands.reduce((a, b) => (Math.abs(a.overall - aim) <= Math.abs(b.overall - aim) ? a : b))];
       const w = pool.map(link);
       let u = rand() * w.reduce((x, y) => x + y, 0);
       const c = pool.find((_, i) => (u -= w[i]) <= 0) ?? pool[pool.length - 1];
@@ -119,22 +125,25 @@ export function aiXI(target: number, rand: () => number, managed = false): Team 
     }
     return team;
   };
-  let team = draft(),
+  let team: Team = {},
     top = -Infinity;
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < drafts; i++) {
     const t = draft(),
-      sq = xiSquad(t);
-    if (sq.strength > top) {
-      top = sq.strength;
+      str = drafts > 1 ? xiSquad(t).strength : 0;
+    if (str > top) {
+      top = str;
       team = t;
     }
   }
   if (managed) {
-    // a manager is worth his attack and defence plus 0.3 strength (about 0.027) per player from his country, capped
+    // a manager is worth his attack and defence plus 0.3 strength per player from his country, capped
     const cards = xiSquad(team).cards,
       worth = (m: (typeof MANAGERS)[number]) =>
         m.atk + m.def + 0.09 * Math.min(MGR_LINK_MAX, cards.filter((c) => c?.nation === m.nation).length * MGR_LINK);
-    team.mgr = MANAGERS.reduce((b, m) => (worth(m) > worth(b) ? m : b)).id;
+    team.mgr =
+      skill >= 0.7
+        ? MANAGERS.reduce((b, m) => (worth(m) > worth(b) ? m : b)).id
+        : MANAGERS[Math.floor(rand() * MANAGERS.length)].id;
   }
   return team;
 }

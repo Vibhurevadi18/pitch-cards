@@ -649,8 +649,13 @@ export function aiValue(st: AState, side: 0 | 1): number {
   // money left over at the end is wasted: with few slots left and cash to spare, spend it
   const surplus = n <= 4 ? Math.min(1.4, Math.max(1, b.budget / n / typical / 1.2)) : 1;
   const mood = 0.95 + ((hash(`${st.lot.cardId}:${st.lotNo}:${side}`) % 1000) / 1000) * 0.1;
-  const raw = fair * quality * chem * scarce * deny * pace * patience * surplus * mood;
-  return Math.min(maxBid(b, f), Math.round((n === 1 ? Math.max(raw, b.budget * 0.9) : raw) / 100) * 100);
+  // one star can't drain the budget: all the premiums together are capped at 2.5x the fair share
+  const raw = fair * Math.min(2.5, quality * chem * scarce * deny * pace * patience * surplus) * mood;
+  // last slot: spend the leftover cash, but only on a player at least average for the position (or the best left)
+  const peers = POOL.filter((x) => !used.has(x.baseId) && fit(x, st.lot!.pos) === "natural"),
+    avg = peers.length ? peers.reduce((t, x) => t + x.overall, 0) / peers.length : 0;
+  const spend = n === 1 && (c.overall >= avg || better === 0);
+  return Math.min(maxBid(b, f), Math.round((spend ? Math.max(raw, b.budget * 0.9) : raw) / 100) * 100);
 }
 
 /** The AI's next action for `side`, or null to wait. Call it now and then, not every tick, so it feels human. */

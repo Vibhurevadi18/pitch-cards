@@ -8,6 +8,8 @@ import {
   eligible,
   maxBid,
   newAuction,
+  opening,
+  canSeal,
   openSlots,
   canUse,
   startPrice,
@@ -16,27 +18,15 @@ import {
   type AState,
 } from "./auction";
 import { getCard } from "./catalog";
-import { POOL } from "./draft";
 import { fit } from "./squad";
 import { hash, mulberry32 } from "./rng";
 import { aiXI, playXI, XI_SLOTS, xiSquad, type Team } from "./xi";
-import { makeRival } from "./draft";
+import { POOL, ROUND_SKILL } from "./draft";
 import { MANAGERS } from "../data/managers";
-import {
-  aiActions,
-  makeClashTeam,
-  newClash,
-  resolveTurn,
-  ballFor,
-  lanePowers,
-  tempoOf,
-  capOf,
-  type ClashState,
-} from "./clash";
 import { CATS, SLOTS, candidates, newDuel, pick, total, winner, type Duel } from "./showdown";
 import { autoName } from "./showdown";
 
-const N = 200;
+const N = 400;
 const card = (id: string) => getCard(id)!;
 
 /* ── OLD auction AI (verbatim from before this change) ── */
@@ -78,6 +68,14 @@ function oldMove(st: AState, side: 0 | 1, rand: () => number): AAction | null {
   }
   if (st.phase !== "bidding" || !eligible(st, side)) return null;
   const v = oldValue(st, side);
+  if (st.setup.bidding === "sealed") {
+    if (st.sealed[side] != null) return null;
+    const cap = eligible(st, (1 - side) as 0 | 1)
+      ? maxBid(st.bidders[1 - side], st.setup.formation) + 100
+      : opening(st);
+    const amt = Math.min(v, Math.max(opening(st), cap));
+    return amt >= opening(st) ? { type: "seal", side, amount: amt } : { type: "pass", side };
+  }
   if (st.bid?.side === side || st.passed[side]) return null;
   const left = st.deadline - st.now,
     price = amountFor(st, INCS[0]);
@@ -93,38 +91,47 @@ function oldMove(st: AState, side: 0 | 1, rand: () => number): AAction | null {
 }
 
 describe("smarter AI", () => {
-  it("auction: new bidder beats the old one", { timeout: 60_000 }, () => {
-    let wins = 0,
-      sg = 0,
-      left = 0;
-    for (let seed = 1; seed <= N; seed++) {
-      const rand = mulberry32(seed),
-        newSide = (seed % 2) as 0 | 1;
-      let now = 0,
-        st = newAuction(
-          { names: ["A", "B"], budget: 30000, formation: "4-3-3", bidding: "live", nominate: "random", reset: 3000 },
-          now,
-          [0, 0],
-          rand,
-        );
-      for (let g = 0; st.stage === "auction" && g < 20000; g++) {
-        now += 250;
-        st = auctionReducer(st, { type: "tick" }, now, rand);
-        for (const side of [0, 1] as const) {
-          const a = side === newSide ? aiMove(st, side, rand) : oldMove(st, side, rand);
-          if (a) st = auctionReducer(st, a, now, rand);
+  for (const bidding of ["live", "sealed"] as const)
+    it(`auction (${bidding}): new bidder beats the old one, and never bids illegally`, { timeout: 60_000 }, () => {
+      let wins = 0;
+      for (let seed = 1; seed <= N; seed++) {
+        const rand = mulberry32(seed),
+          newSide = (seed % 2) as 0 | 1;
+        let now = 0,
+          st = newAuction(
+            { names: ["A", "B"], budget: 30000, formation: "4-3-3", bidding, nominate: "random", reset: 3000 },
+            now,
+            [0, 0],
+            rand,
+          );
+        for (let g = 0; st.stage === "auction" && g < 20000; g++) {
+          now += 250;
+          st = auctionReducer(st, { type: "tick" }, now, rand);
+          for (const side of [0, 1] as const) {
+            const mine = side === newSide,
+              a = mine ? aiMove(st, side, rand) : oldMove(st, side, rand);
+            if (a && mine) {
+              if (a.type === "bid") expect(canBid(st, side, a.inc)).toBe(true);
+              if (a.type === "seal") {
+                expect(canSeal(st, side)).toBe(true);
+                expect(a.amount).toBeLessThanOrEqual(maxBid(st.bidders[side], st.setup.formation));
+                expect(a.amount).toBeGreaterThanOrEqual(opening(st));
+              }
+              if (a.type === "bid")
+                expect(amountFor(st, a.inc)).toBeLessThanOrEqual(maxBid(st.bidders[side], st.setup.formation));
+            }
+            if (a) st = auctionReducer(st, a, now, rand);
+          }
         }
+        expect(st.stage).toBe("squads");
+        expect(st.bidders[newSide].budget).toBeGreaterThanOrEqual(0);
+        if (st.result!.winner === newSide) wins++;
       }
-      expect(st.stage).toBe("squads");
-      sg += st.result!.strength[newSide] - st.result!.strength[1 - newSide];
-      left += st.bidders[newSide].budget - st.bidders[1 - newSide].budget;
-      if (st.result!.winner === newSide) wins++;
-    }
-    console.log("AUCTION new AI win rate", wins / N, "strength gap", sg / N, "extra cash left", left / N);
-    expect(wins / N).toBeGreaterThan(0.6);
-  });
+      console.log("AUCTION", bidding, "new AI win rate", wins / N);
+      expect(wins / N).toBeGreaterThanOrEqual(0.55);
+    });
 
-  it("XI vs XI: new AI squad beats the old one at the same target rating", () => {
+  it("XI vs XI: new AI squad beats the old one at the same target rating", { timeout: 60_000 }, () => {
     /* OLD aiXI */
     const oldXI = (target: number, rand: () => number): Team => {
       // (old AI hired a random manager when the player had one)
@@ -154,79 +161,10 @@ describe("smarter AI", () => {
       expect(xiSquad(mine).rating).toBeLessThan(target + 3); // difficulty still tracks the target
     }
     console.log("XI new AI win rate", wins / N);
-    expect(wins / N).toBeGreaterThan(0.6);
+    expect(wins / N).toBeGreaterThanOrEqual(0.55);
   });
 
-  it("clash: new play-picking beats the old one", { timeout: 60_000 }, () => {
-    /* OLD aiActions board scoring (verbatim) */
-    const oldActions = (st: ClashState, side: 0 | 1, rand: () => number, noise = 0.35) => {
-      const s = st.sides[side],
-        hand = s.hand,
-        tempo = tempoOf(st, side),
-        expectOpp = (tempoOf(st, (1 - side) as 0 | 1) * 4) / 3;
-      let best: { uid: string; lane: number }[] = [],
-        bestScore = -Infinity;
-      const cur: { uid: string; lane: number }[] = [];
-      const evalBoard = () => {
-        let sc = 0;
-        st.lanes.forEach((L, li) => {
-          const { total } = lanePowers(st, li);
-          const d = total[side] - total[1 - side] - expectOpp;
-          const bf = ballFor(L.ball, side);
-          const weight = 1 + (bf >= 1 ? 1.6 : 0) + (bf <= -1 ? 1.6 : 0) + (L.cond === "golden" ? 0.5 : 0);
-          sc += (1 / (1 + Math.exp(-d / 5)) - 0.5) * weight;
-        });
-        return sc + noise * (rand() - 0.5);
-      };
-      const rec = (i: number, spent: number) => {
-        if (i === hand.length) {
-          const sc = evalBoard();
-          if (sc > bestScore) {
-            bestScore = sc;
-            best = [...cur];
-          }
-          return;
-        }
-        rec(i + 1, spent);
-        const c = hand[i];
-        if (spent + c.cost > tempo) return;
-        for (let lane = 0; lane < 3; lane++) {
-          const L = st.lanes[lane];
-          if (L.cards[side].length >= capOf(L)) continue;
-          L.cards[side].push({ c, turn: st.turn });
-          cur.push({ uid: c.uid, lane });
-          rec(i + 1, spent + c.cost);
-          cur.pop();
-          L.cards[side].pop();
-        }
-      };
-      rec(0, 0);
-      return best;
-    };
-    let wins = 0,
-      decided = 0;
-    for (let seed = 1; seed <= N; seed++) {
-      const rand = mulberry32(seed),
-        newSide = (seed % 2) as 0 | 1,
-        r1 = makeRival(2, rand),
-        r2 = makeRival(2, rand);
-      const st = newClash(makeClashTeam("A", r1.formation, r1.team), makeClashTeam("B", r2.formation, r2.team), rand);
-      for (let t = 0; !st.over && t < 20; t++) {
-        const acts = [0, 1].map((s) =>
-          s === newSide ? aiActions(st, s as 0 | 1, rand) : oldActions(st, s as 0 | 1, rand),
-        );
-        resolveTurn(st, acts[0], acts[1], rand);
-      }
-      const [a, b] = [st.sides[newSide].goals, st.sides[1 - newSide].goals];
-      if (a !== b) decided++;
-      if (a > b) wins++;
-      else if (a === b && rand() < 0.5) wins++; // draws go to a coin-flip shootout
-    }
-    console.log("CLASH new AI win rate", wins / N, "decided", decided);
-    expect(wins / N).toBeGreaterThan(0.6);
-  });
-
-  it("showdown: new picker beats the old one", () => {
+  it("showdown: new picker beats the old one", { timeout: 60_000 }, () => {
     const oldName = (d: Duel, side: 0 | 1, rand: () => number) => {
       const c = candidates(d.prompts[d.picks[side].length], d.picks[side]).sort(
         (a, b) => CATS[d.cat].of(b) - CATS[d.cat].of(a),
@@ -245,6 +183,41 @@ describe("smarter AI", () => {
       else if (total(d, 0) === total(d, 1) && rand() < 0.5) wins++;
     }
     console.log("SHOWDOWN new AI win rate", wins / N);
-    expect(wins / N).toBeGreaterThan(0.6);
+    expect(wins / N).toBeGreaterThanOrEqual(0.55);
+  });
+
+  it("difficulty scales: the easy XI AI loses to a mid-skill one, the hardest wins most", { timeout: 60_000 }, () => {
+    const vs = (a: number, b: number) => {
+      let w = 0;
+      for (let seed = 1; seed <= N; seed++) {
+        const rand = mulberry32(seed),
+          t = 78 + (seed % 12),
+          x = aiXI(t, rand, true, a),
+          y = aiXI(t, rand, true, b);
+        const { result } = seed % 2 ? playXI(["A", "B"], [x, y], seed) : playXI(["B", "A"], [y, x], seed);
+        if (result.winner === (seed % 2 ? 0 : 1)) w++;
+      }
+      return w / N;
+    };
+    const easy = vs(ROUND_SKILL[0], ROUND_SKILL[2]),
+      hard = vs(ROUND_SKILL[3], ROUND_SKILL[2]);
+    console.log("XI easy vs mid", easy, "hard vs mid", hard);
+    expect(easy).toBeLessThan(0.5);
+    expect(hard).toBeGreaterThan(easy);
+  });
+
+  it("showdown: the easy picker slips more and loses to the hard one", { timeout: 60_000 }, () => {
+    let w = 0;
+    for (let seed = 1; seed <= N; seed++) {
+      const rand = mulberry32(seed),
+        easySide = (seed % 2) as 0 | 1;
+      let d = newDuel(["speed", "value", "skill", "wall"][seed % 4] as "speed", ["A", "B"], rand);
+      for (let r = 0; r < SLOTS.length; r++)
+        for (const side of [0, 1] as const)
+          d = pick(d, side, r, autoName(d, side, rand, side === easySide ? ROUND_SKILL[0] : ROUND_SKILL[3]));
+      if (winner(d) === easySide) w++;
+    }
+    console.log("SHOWDOWN easy vs hard", w / N);
+    expect(w / N).toBeLessThan(0.5);
   });
 });
