@@ -25,6 +25,12 @@ export function grantAll() {
       managers: [...s.managers, ...mgrs],
     });
 }
+// The dev's Google account; only its SHA-256 is here so the address isn't in the bundle.
+const EMAIL_HASH = "330efceff05b6808b5b41cca361f5ec77ee266bb8d84c69f87eb381fd6df59be";
+/** Called after a login has synced: the dev account gets everything on any device. */
+export async function ownerEmail(email: string | undefined) {
+  if (email && (await sha(email.trim().toLowerCase())) === EMAIL_HASH) grantAll();
+}
 export async function owner() {
   const local = location.hash === "#giveall" && /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // local preview
   const link = location.hash.startsWith("#owner=") ? location.hash.slice(7) : "";
