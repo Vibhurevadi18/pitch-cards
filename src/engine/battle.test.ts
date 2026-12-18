@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "./catalog";
 import { FORMATIONS } from "./squad";
-import { BATTLE_PACKS, battleWinner, bestBattleXI, dealPacks } from "./battle";
+import { BATTLE_PACKS, battleWinner, bestBattleXI, catalogFp, checkSeed, dealPacks } from "./battle";
 
 describe("pack battle", () => {
   it("same seed gives the same pulls, per side; sides and seeds differ", () => {
@@ -34,5 +34,14 @@ describe("pack battle", () => {
     expect(battleWinner(80, 79)).toBe(0);
     expect(battleWinner(79, 80)).toBe(1);
     expect(battleWinner(80, 80)).toBe(-1);
+  });
+  it("guest takes only newer rounds from a host on the same catalog", () => {
+    const m = (round: number, fp = catalogFp(), names: unknown = ["a", "b"]) => ({ seed: 1, round, fp, names });
+    expect(checkSeed(m(0), -1)).toBe("ok");
+    expect(checkSeed(m(1), 0)).toBe("ok");
+    expect(checkSeed(m(0), 1)).toBe("stale");
+    expect(checkSeed(m(1), 1)).toBe("stale");
+    expect(checkSeed(m(1, catalogFp() + 1), 0)).toBe("mismatch");
+    expect(checkSeed(m(1, catalogFp(), ["a"]), 0)).toBe("bad");
   });
 });

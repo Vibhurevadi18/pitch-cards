@@ -1,6 +1,6 @@
 /* Pack Battle: both players open the same number of packs, dealt from one shared seed, and the better best-XI wins.
    Sandbox: nothing here reads or writes the store, so no coins or cards leave the mode. */
-import type { Card } from "./catalog";
+import { CATALOG, type Card } from "./catalog";
 import { PACKS, openPack, type PackDef } from "./packs";
 import { mulberry32, hash } from "./rng";
 import { FORMATIONS, autoPick, oopPenalty, teamRating } from "./squad";
@@ -39,3 +39,18 @@ export function bestBattleXI(cards: Card[], formation = BATTLE_FORMATION): Battl
 export const battleWinner = (a: number, b: number): -1 | 0 | 1 => (a === b ? -1 : a > b ? 0 : 1);
 
 export const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+
+/** Hash of every card id and rating: a stale tab with an older catalog would deal and rate differently. */
+export const catalogFp = () => hash(CATALOG.all.map((c) => `${c.id}:${c.overall}`).join("|"));
+
+/** Guest-side check of a host seed message: "ok" only for a newer round, a matching catalog and two names. */
+export function checkSeed(
+  m: { seed: unknown; round: unknown; fp: unknown; names: unknown },
+  curRound: number,
+  fp = catalogFp(),
+): "ok" | "stale" | "mismatch" | "bad" {
+  if (!Number.isInteger(m.seed) || !Number.isInteger(m.round) || !Array.isArray(m.names) || m.names.length !== 2)
+    return "bad";
+  if (m.fp !== fp) return "mismatch";
+  return (m.round as number) > curRound ? "ok" : "stale";
+}
