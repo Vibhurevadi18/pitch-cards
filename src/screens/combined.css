@@ -194,3 +194,53 @@
     margin-inline: auto;
   }
 }
+
+.bt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+.bt-side {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 10px 6px;
+  background: var(--panel2);
+  border-radius: 8px;
+  min-width: 0;
+  &.win {
+    outline: 2px solid var(--lime);
+  }
+  & h3 {
+    margin: 0;
+    font-size: 14px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .bt-rating {
+    font-size: 36px;
+  }
+  & ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    font-size: 12px;
+  }
+  & li {
+    display: grid;
+    grid-template-columns: 30px 1fr 24px;
+    gap: 4px;
+    padding: 2px 0;
+    min-width: 0;
+  }
+  & li em {
+    font-style: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
