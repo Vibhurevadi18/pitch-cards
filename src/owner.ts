@@ -26,7 +26,7 @@ export function grantAll() {
     });
 }
 // The dev's Google account; only its SHA-256 is here so the address isn't in the bundle.
-const EMAIL_HASH = "330efceff05b6808b5b41cca361f5ec77ee266bb8d84c69f87eb381fd6df59be";
+const EMAIL_HASH = "8a975d13a625428a99e5a747f104a7ac005d82f7db8a9459e374e4b52f01fb1e";
 /** Called after a login has synced: the dev account gets everything on any device. */
 export async function ownerEmail(email: string | undefined) {
   if (email && (await sha(email.trim().toLowerCase())) === EMAIL_HASH) grantAll();
