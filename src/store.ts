@@ -74,7 +74,7 @@ interface Actions {
   xiSettle: () => number;
 }
 
-const initial = (): State => ({
+export const initial = (): State => ({
   coins: 15000,
   club: [],
   sincePull: 0,
@@ -94,6 +94,42 @@ const initial = (): State => ({
   xiPending: null,
   xiLast: "",
 });
+
+export const STORE_VERSION = 5;
+const PERSISTED = [
+  "coins",
+  "club",
+  "sincePull",
+  "freePacks",
+  "sound",
+  "stats",
+  "xp",
+  "counts",
+  "objectives",
+  "objCursor",
+  "profile",
+  "quizDone",
+  "managers",
+  "xi",
+  "xiStreak",
+  "xiBest",
+  "xiPending",
+  "xiLast",
+] as const;
+/** The fields that are saved (locally and to the cloud). */
+export const persistedOf = (s: State & Actions) =>
+  Object.fromEntries(PERSISTED.map((k) => [k, s[k]])) as Pick<State, (typeof PERSISTED)[number]>;
+/** Bring a save from an older store version up to date (also used for cloud saves). */
+export const migrateSave = (old: unknown, v: number): State => {
+  const o = old as Partial<State>,
+    fresh = initial();
+  return {
+    ...fresh,
+    ...o,
+    counts: { ...fresh.counts, ...o.counts },
+    ...(v < 5 ? { objectives: fresh.objectives, objCursor: fresh.objCursor } : {}),
+  } as State;
+};
 
 export const useGame = create<State & Actions>()(
   persist(
@@ -236,57 +272,10 @@ export const useGame = create<State & Actions>()(
     }),
     {
       name: "pitch-cards-v2",
-      version: 5,
-      partialize: ({
-        coins,
-        club,
-        sincePull,
-        freePacks,
-        sound,
-        stats,
-        xp,
-        counts,
-        objectives,
-        objCursor,
-        profile,
-        quizDone,
-        managers,
-        xi,
-        xiStreak,
-        xiBest,
-        xiPending,
-        xiLast,
-      }) => ({
-        coins,
-        club,
-        sincePull,
-        freePacks,
-        sound,
-        stats,
-        xp,
-        counts,
-        objectives,
-        objCursor,
-        profile,
-        quizDone,
-        managers,
-        xi,
-        xiStreak,
-        xiBest,
-        xiPending,
-        xiLast,
-      }),
+      version: STORE_VERSION,
+      partialize: persistedOf,
       // keep coins, cards and XP; v5 dropped the Draft Cup, so its objectives are replaced with fresh ones
-      migrate: (old, v) => {
-        const o = old as Partial<State>,
-          fresh = initial();
-        return {
-          ...fresh,
-          ...o,
-          counts: { ...fresh.counts, ...o.counts },
-          ...(v < 5 ? { objectives: fresh.objectives, objCursor: fresh.objCursor } : {}),
-        } as State;
-      },
+      migrate: (o, v) => migrateSave(o, v) as State & Actions,
     },
   ),
 );

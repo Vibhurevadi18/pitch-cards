@@ -8798,3 +8798,46 @@ button.brand {
   outline: 3px solid #fff;
   outline-offset: -8px;
 }
+
+/* Account / login */
+.acctbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--dim);
+  border-bottom: 1px solid var(--line);
+}
+.acctbar button {
+  color: var(--teal);
+  font-weight: 700;
+}
+.acctmodal {
+  width: min(380px, calc(100vw - 24px));
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+.oauth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  border-radius: 12px;
+  background: #fff;
+  color: #1f1f1f;
+  font-weight: 700;
+}
+
+@media (max-width: 420px) {
+  .wallet .acctbtn.guest {
+    display: none; /* the guest bar under the header offers login instead */
+  }
+  .wallet .acctbtn {
+    padding: 4px;
+  }
+}
