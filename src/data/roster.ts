@@ -669,7 +669,7 @@ Michel Salgado|Icons|Spain|RB|FBd|85|27|R|3|2|Jockey,Relentless
    base or Icon card, so the auction never puts both versions of one player up in the same game. */
 export const GOATS = `
 Lionel Messi|Barcelona|Argentina|RW/CF|AM|98|24|L|4|5|Finesse Shot+,Dead Ball+,Technical+,Incisive Pass+,Trickster
-Cristiano Ronaldo|Manchester United|Portugal|LW/ST|STp|98|23|R|4|5|Power Shot+,Aerial+,Rapid+,Dead Ball+,Acrobatic
+Cristiano Ronaldo|Manchester United|Portugal|LW/ST|STp|100|23|R|4|5|Power Shot+,Aerial+,Rapid+,Dead Ball+,Acrobatic
 Neymar|Barcelona|Brazil|LW|Wi|94|23|R|5|5|Trickster+,Technical+,Rapid+,Finesse Shot
 Ronaldo Nazário|Inter|Brazil|ST|STs|97|21|R|4|5|Rapid+,Finesse Shot+,Trickster+,First Touch
 Diego Maradona|Napoli|Argentina|CAM|AM|97|26|L|3|5|Technical+,Trickster+,Incisive Pass+,Dead Ball+
