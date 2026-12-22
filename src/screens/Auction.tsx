@@ -1584,7 +1584,7 @@ function FinalResult({
         </div>
       </motion.section>
       <section className="panel" style={{ display: "grid", gap: 12, justifyItems: "center" }}>
-        <h2 style={{ margin: 0 }}>{n[w].name} wins! 🏆</h2>
+        <h2 style={{ margin: 0 }}>{n[w].name === "You" ? "You win" : `${n[w].name} wins`}! 🏆</h2>
         <AuctionReward key={st.wins.join("-")} won={me.includes(w)} />
         <div className="row center">
           {local || me.includes(0) ? (

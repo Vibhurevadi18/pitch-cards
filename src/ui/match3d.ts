@@ -556,7 +556,7 @@ export async function makeMatch(el: HTMLElement, calm: boolean) {
       look.set(0, 2.6, 0);
     } else if (v.mine) {
       eye.set(0.35, tall ? 2.3 : 2, SPOT.mine + (tall ? 5.4 : 7));
-      look.set(0, tall ? 1.5 : 1.75, 0);
+      look.set(0, tall ? 0.75 : 1.75, 0);
     } else {
       eye.set(0, 4.3, -8.6); // high enough to see their striker over the bar
       look.set(0, tall ? 2.1 : 1.9, 0);
