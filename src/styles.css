@@ -1889,7 +1889,7 @@ kbd {
   height: 100%;
   background: var(--lime);
   transform-origin: 0 50%;
-  transition: transform 0.05s linear;
+  transition: transform 0.1s linear;
 }
 .clock i.hot {
   background: var(--coral);
@@ -5531,34 +5531,20 @@ img.crestimg {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  animation: orbit 40s linear infinite;
 }
-.stage3d:hover .orbit {
-  animation-duration: 90s;
-}
+/* each card travels the ring but always faces you: no back side, so nothing turns blank or mirrored in Safari */
 .slot {
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
-  transform: rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(275px);
-}
-.slot .sface {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-.slot .sface {
   display: grid;
   place-items: center;
+  animation: orbit 40s linear infinite;
+  animation-delay: calc(var(--i) * -40s / var(--n));
 }
-.slot .sface .card {
+.slot .card {
   filter: none;
   pointer-events: none;
 }
-.slot .sback {
-  transform: rotateY(180deg);
-} /* the same card on both sides: never a blank back */
 .floor3d {
   position: absolute;
   left: 50%;
@@ -5577,8 +5563,11 @@ img.crestimg {
   mask: radial-gradient(closest-side, #000 40%, transparent);
 }
 @keyframes orbit {
+  from {
+    transform: rotateY(0deg) translateZ(275px) rotateY(0deg);
+  }
   to {
-    transform: rotateY(-360deg);
+    transform: rotateY(-360deg) translateZ(275px) rotateY(360deg);
   }
 }
 @media (max-width: 900px) {
@@ -5592,8 +5581,8 @@ img.crestimg {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orbit {
-    animation: none;
+  .slot {
+    animation-play-state: paused;
   }
 }
 
@@ -9281,7 +9270,7 @@ button.brand {
 }
 
 /* revolving cards: each face is one flat picture, so the phone only moves it and never redraws it */
-.slot .sface {
+.slot {
   will-change: transform;
 }
 .slot .cf {
@@ -9432,5 +9421,348 @@ button.brand {
   }
   .wallet .acctbtn {
     padding: 4px;
+  }
+}
+
+/* manager ID fixes: empty-card title fits, sticky actions never cover the list */
+.mp-none b {
+  font-size: 19px;
+  line-height: 1.05;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+.pm-edit {
+  padding-bottom: 64px;
+}
+.pm-mgrs button {
+  scroll-margin-bottom: 72px;
+}
+
+.barinfo {
+  display: none;
+}
+/* phones: tabs keep their full width and the row scrolls */
+@media (max-width: 900px) {
+  .tabs {
+    justify-content: flex-start;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  .tabs .tab {
+    flex: none;
+    min-height: 44px;
+    padding: 12px 11px;
+  }
+  .tabs .tab:last-of-type {
+    margin-right: 24px;
+  }
+}
+/* phones, live auction: card beside the clock and bid, both budgets in the bid bar, all on one screen */
+@media (max-width: 620px) {
+  .shell:has(.auc) :is(.tabs, .acctbar, .foot) {
+    display: none;
+  }
+  .shell:has(.auc) .top {
+    padding-bottom: 8px;
+  }
+  .aucmid:has(.gavel) {
+    grid-template-columns: 132px minmax(0, 1fr);
+    padding: 40px 10px 10px !important;
+    align-items: center;
+    gap: 12px;
+  }
+  .aucmid .lotcard {
+    filter: none;
+    text-align: center;
+  }
+  .aucmid .lotcard .card {
+    --w: 128px !important;
+  }
+  .aucmid .lotcard {
+    gap: 6px;
+  }
+  .aucmid .hype {
+    padding: 4px 8px;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .aucmid .lotpos {
+    font-size: 12px;
+  }
+  .aucmid .curbid {
+    font-size: 32px;
+  }
+  .aucmid .curbid svg {
+    width: 22px;
+    height: 22px;
+  }
+  .aucmid .call {
+    font-size: 16px;
+    text-align: center;
+    min-height: 40px;
+  }
+  .aucmid .soldbang {
+    padding: 10px 18px;
+    font-size: 38px;
+    text-align: center;
+    max-width: 94%;
+    width: max-content;
+  }
+  .barinfo {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--dim);
+  }
+  .barinfo b {
+    font-size: 15px;
+    color: var(--gold);
+  }
+  .auc.one {
+    padding-bottom: calc(190px + env(safe-area-inset-bottom));
+  }
+  /* your squad first, also when you joined as the second player */
+  .auc.one .aucroom .bidder:not(.mine) {
+    order: 3;
+  }
+  /* two players on one phone: panels side by side so both can bid */
+  .auc:not(.one) .aucroom {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .auc:not(.one) .aucmid {
+    grid-column: 1 / -1;
+  }
+  .auc:not(.one) .bidder {
+    padding: 8px;
+  }
+  .auc:not(.one) .bbtns {
+    grid-template-columns: 1fr;
+  }
+  .auc:not(.one) .bidbtn {
+    min-height: 46px;
+  }
+  .auc:not(.one) kbd,
+  .auc:not(.one) .bmeta {
+    display: none;
+  }
+  .auc:not(.one) .bslots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* manager profile: broadcast name plate */
+.bc {
+  --fc: "Saira Condensed", sans-serif;
+  --on: #b6f24a;
+  width: min(1000px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 48px;
+  align-items: end;
+  padding: 24px 32px 32px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 62px, transparent 62px 124px),
+    radial-gradient(80% 60% at 40% 0, #0f2140, transparent), #05080f;
+  border: 1px solid var(--line);
+}
+.bc-top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bc-top button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line2);
+  border-radius: 99px;
+  background: none;
+  color: var(--text);
+  font: 600 14px var(--ff);
+  white-space: nowrap;
+}
+.bc-air {
+  margin-right: auto;
+  font: 600 13px var(--fc);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.bc-air b {
+  color: #fff;
+}
+.bc-air::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #ff5f6d;
+}
+.bc-id {
+  min-width: 0;
+}
+.bc-num {
+  display: block;
+  font: 800 220px / 0.8 var(--fc);
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(182, 242, 74, 0.3);
+}
+.bc-plate {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  color: #05080f;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.bc-plate i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 70px;
+  background: #0a1120;
+}
+.bc-plate svg {
+  height: 58px;
+}
+.bc-plate h2 {
+  margin: 0;
+  padding: 6px 34px 6px 16px;
+  font: 800 clamp(38px, 6vw, 64px) / 1 var(--fc);
+  text-transform: uppercase;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.bc-sub {
+  display: flex;
+  margin: 0;
+  font: 700 16px/1 var(--fc);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.bc-sub > * {
+  padding: 8px 12px;
+  background: #16233f;
+}
+.bc-sub b {
+  background: var(--on);
+  color: #0b1500;
+}
+.bc-xp {
+  display: flex;
+  justify-content: space-between;
+  margin: 24px 0 8px;
+  font: 600 14px var(--fc);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.bc-bar {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.bc-bar i {
+  display: block;
+  height: 100%;
+  background: var(--on);
+}
+.bc-table {
+  background: rgba(12, 22, 44, 0.8);
+  border-top: 3px solid var(--on);
+}
+.bc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+}
+.bc-hd {
+  font: 700 15px var(--fc);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.bc-hd em {
+  font-style: normal;
+  color: var(--on);
+}
+.bc-row strong {
+  font: 800 34px/1 var(--fc);
+  color: #fff;
+}
+.bc-row strong small {
+  font-size: 18px;
+  color: var(--dim);
+}
+.bc-wl {
+  flex: 1 0 100%;
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.bc-wl i {
+  flex: 0 1 0;
+  background: var(--on);
+}
+.bc-wl i + i {
+  background: #ff5f6d;
+}
+.bc-who {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+.bc-who > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 58px;
+  font: 800 26px var(--fc);
+}
+.bc-ovr {
+  border: 1px solid #f5cf72;
+  border-radius: 6px;
+  color: #f5cf72;
+  background: #1a1712;
+}
+.bc-mono {
+  border: 2px solid #fff;
+  color: #fff;
+  transform: skewX(-8deg);
+}
+.bc-who b {
+  display: block;
+  font: 700 24px/1.1 var(--fc);
+  text-transform: uppercase;
+  color: #fff;
+}
+@media (max-width: 760px) {
+  .bc {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 16px 20px;
+  }
+  .bc-air {
+    font-size: 0;
+  }
+  .bc-air b {
+    font-size: 13px;
+  }
+  .profmodal.editing .pm-stage,
+  .profmodal.editing::after {
+    display: none;
+  }
+  .bc-num {
+    font-size: 110px;
   }
 }

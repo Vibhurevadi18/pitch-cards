@@ -308,6 +308,12 @@ function Showcase() {
         .slice(0, matchMedia("(max-width: 900px)").matches ? 6 : 8),
     [],
   ); // only cards with real player art; fewer on phones
+  // Safari skips lazy pictures on moving 3D cards, which left empty cards in the ring
+  useEffect(() => {
+    ref.current?.querySelectorAll("img").forEach((i) => {
+      i.loading = "eager";
+    });
+  }, []);
   const move = (e: React.PointerEvent) => {
     const el = ref.current;
     if (!el) return;
@@ -331,12 +337,7 @@ function Showcase() {
         <div className="orbit" style={{ "--n": cards.length } as React.CSSProperties}>
           {cards.map((c, i) => (
             <div key={c.id} className="slot" style={{ "--i": i } as React.CSSProperties}>
-              <div className="sface">
-                <CardView card={c} size="md" tilt={false} />
-              </div>
-              <div className="sface sback">
-                <CardView card={c} size="md" tilt={false} />
-              </div>
+              <CardView card={c} size="md" tilt={false} />
             </div>
           ))}
         </div>
@@ -347,7 +348,8 @@ function Showcase() {
 
 /* ── the four ways to run a game ── */
 const RIVALS = ["Marco Vella", "Lena Okafor", "Ivo Brandt", "Rui Tavares", "Sofia Lind", "Kenji Mori"];
-const AI_REACT = 0.06; // chance per 50ms tick that the AI acts: about 0.8s reaction time
+const TICK = 100; // ms: the clock bar glides between ticks, so phones redraw half as often as at 50
+const AI_REACT = 0.12; // chance per tick that the AI acts: about 0.8s reaction time
 
 function SoloGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void }) {
   const [st, dispatch] = useDriver(
@@ -361,11 +363,17 @@ function SoloGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void
       return n;
     },
     { type: "tick" } as AAction,
+    TICK,
   );
   return <AuctionView st={st} me={[0]} send={dispatch} onLeave={onLeave} />;
 }
 function LocalGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void }) {
-  const [st, dispatch] = useDriver(() => newAuction(setup, Date.now()), auctionReducer, { type: "tick" } as AAction);
+  const [st, dispatch] = useDriver(
+    () => newAuction(setup, Date.now()),
+    auctionReducer,
+    { type: "tick" } as AAction,
+    TICK,
+  );
   return <AuctionView st={st} me={[0, 1]} send={dispatch} onLeave={onLeave} local />;
 }
 
@@ -379,6 +387,7 @@ function HostGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void
     () => null,
     (s, a, now) => (s ? auctionReducer(s, a, now) : s),
     { type: "tick" },
+    TICK,
   );
   const stRef = useRef(st);
   stRef.current = st;
@@ -467,7 +476,7 @@ function GuestGame({ code, name, onLeave }: { code: string; name: string; onLeav
   const [, frame] = useState(0);
   useEffect(() => {
     if (!st) return;
-    const id = setInterval(() => frame((x) => x + 1), 50);
+    const id = setInterval(() => frame((x) => x + 1), TICK);
     return () => clearInterval(id);
   }, [!!st]);
   // keep saying hello until the host starts the game, in case the first one got lost
@@ -1208,6 +1217,19 @@ function BidderPanel({
       </div>
       {mine && st.setup.bidding === "live" && (
         <div className="bbtns">
+          {!local && (
+            <div className="barinfo num">
+              <span>
+                You <b>{b.budget.toLocaleString()}</b>
+              </span>
+              <span>
+                Max bid <b>{maxBid(b, f).toLocaleString()}</b>
+              </span>
+              <span>
+                Rival <b>{st.bidders[side ? 0 : 1].budget.toLocaleString()}</b>
+              </span>
+            </div>
+          )}
           {INCS.map((inc, i) => (
             <button
               key={inc}

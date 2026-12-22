@@ -1,4 +1,4 @@
-/* Manager profile: a FUT-style manager ID. Your best card is the hero; name, club and crest sit beside it.
+/* Manager profile: a TV broadcast name plate with the season's numbers; editing uses the manager ID form.
    Shown in the header, used as your name in every auction (online too). Opens by itself on a first visit. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -246,6 +246,103 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
   }, [q]);
   const shownName = name.trim() || "Your name",
     shownClub = cname.trim() || "Your club";
+  if (!editing) {
+    const mgr = getManager(cur?.fav);
+    return (
+      <div
+        className="modal"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profname"
+        ref={dlg}
+        onKeyDown={trap}
+      >
+        <div className="bc" onClick={(e) => e.stopPropagation()}>
+          <div className="bc-top">
+            <span className="bc-air">
+              Transfer Window · <b>Manager profile</b>
+            </span>
+            <button type="button" onClick={() => setEditing(true)}>
+              Edit profile
+            </button>
+            <button type="button" onClick={onClose} aria-label="Close">
+              ✕
+            </button>
+          </div>
+          <div className="bc-id">
+            <span className="bc-num" aria-hidden="true">
+              {lv.level}
+            </span>
+            <div className="bc-plate">
+              <i>
+                <ManagerCrest badge={badge} text={cname || name} />
+              </i>
+              <h2 id="profname">{shownName}</h2>
+            </div>
+            <p className="bc-sub">
+              <b>Manager</b>
+              <span>{shownClub}</span>
+            </p>
+            <div className="bc-xp">
+              <span>Level {lv.level}</span>
+              <span>
+                {lv.into.toLocaleString()} / {lv.need.toLocaleString()} XP
+              </span>
+            </div>
+            <div
+              className="bc-bar"
+              role="progressbar"
+              aria-label="Level progress"
+              aria-valuemin={0}
+              aria-valuemax={lv.need}
+              aria-valuenow={lv.into}
+            >
+              <i style={{ width: `${Math.min(100, (lv.into / lv.need) * 100)}%` }} />
+            </div>
+          </div>
+          <div className="bc-table">
+            <div className="bc-row bc-hd">
+              <span>Season so far</span>
+              <em>LVL {lv.level}</em>
+            </div>
+            <div className="bc-row">
+              <span>Auction record</span>
+              <strong>
+                {counts.auctionWins}-{losses} <small>W-L</small>
+              </strong>
+              {counts.auctions > 0 && (
+                <div className="bc-wl" aria-hidden="true">
+                  <i style={{ flexGrow: counts.auctionWins }} />
+                  <i style={{ flexGrow: losses }} />
+                </div>
+              )}
+            </div>
+            <div className="bc-row">
+              <span>Cards in club</span>
+              <strong>{club.length.toLocaleString()}</strong>
+            </div>
+            <div className="bc-row bc-who">
+              <i className="bc-ovr">{top ? top.overall : "-"}</i>
+              <div>
+                <b>{top ? top.name : "No cards yet"}</b>
+                <small>{top ? `Top card · ${top.positions[0]}` : "Open a pack to sign your first star"}</small>
+              </div>
+            </div>
+            <div className="bc-row bc-who">
+              <i className="bc-mono">
+                <span>{mgr ? monogram(mgr.name) : "?"}</span>
+              </i>
+              <div>
+                <b>{mgr ? mgr.name : "No favourite yet"}</b>
+                <small>{mgr ? `Favourite manager · ${mgr.style}` : "Pick a favourite manager in Edit profile"}</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       className="modal"
@@ -257,7 +354,7 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
       onKeyDown={trap}
     >
       <form
-        className={`profmodal ${editing ? "editing" : ""}`}
+        className="profmodal editing"
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
@@ -296,23 +393,6 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
                 <i style={{ width: `${Math.min(100, (lv.into / lv.need) * 100)}%` }} />
               </div>
             </div>
-            <dl className="pm-stats">
-              <div>
-                <dd>
-                  {counts.auctionWins}-{losses}
-                </dd>
-                <dt>Auctions</dt>
-              </div>
-              <div>
-                <dd>{club.length}</dd>
-                <dt>Cards</dt>
-              </div>
-              <div>
-                <dd>{top ? top.overall : "-"}</dd>
-                <dt>{top ? `Top: ${top.short}` : "Top rated"}</dt>
-              </div>
-            </dl>
-            {editing ? (
               <div className="pm-edit">
                 <label>
                   Manager name
@@ -386,27 +466,13 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
                   ))}
                 </div>
               </div>
-            ) : null}
             <div className="pm-actions">
-              {editing ? (
-                <button className="btn go big" type="submit">
-                  Save
-                </button>
-              ) : (
-                <>
-                  <button className="btn go big" type="button" onClick={() => setEditing(true)} aria-expanded={false}>
-                    Edit ID
-                  </button>
-                  <button className="btn big" type="button" onClick={onClose}>
-                    Close
-                  </button>
-                </>
-              )}
-              {editing && (
-                <button className="btn big" type="button" onClick={onClose}>
-                  Later
-                </button>
-              )}
+              <button className="btn go big" type="submit">
+                Save
+              </button>
+              <button className="btn big" type="button" onClick={onClose}>
+                Later
+              </button>
             </div>
           </div>
         </div>

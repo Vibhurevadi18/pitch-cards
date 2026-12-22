@@ -62,6 +62,10 @@ export function App() {
   // a My XI match left mid-broadcast (another tab picked) pays out now, not whenever you come back
   useEffect(() => {
     if (tab !== "xi") useGame.getState().xiSettle();
+    // phones: the tab row scrolls, so bring the open tab to the middle
+    const el = document.querySelector<HTMLElement>('.tab[aria-selected="true"]'),
+      row = el?.parentElement;
+    if (el && row) row.scrollLeft = el.offsetLeft - row.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
   }, [tab]);
   const go = (t: TabId) => {
     setTab(t);
