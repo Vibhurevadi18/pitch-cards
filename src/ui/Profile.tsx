@@ -73,7 +73,8 @@ export function ManagerCrest({ badge, text, className = "" }: { badge?: string; 
 
 export function ProfileButton() {
   const p = useGame((s) => s.profile);
-  const [open, setOpen] = useState(!p?.name);
+  // someone opening a friend's invite goes straight into the game
+  const [open, setOpen] = useState(!p?.name && !location.hash);
   return (
     <>
       <button

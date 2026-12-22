@@ -10,6 +10,8 @@ export interface Kit {
   shorts: string;
   socks: string;
   boots: string;
+  skin: string;
+  hair: string;
   gloves?: string; // a keeper: long sleeves and gloves
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -75,6 +77,13 @@ function smooth(src: THREE.BufferGeometry) {
   return o;
 }
 
+/** Three flat tones instead of smooth shading: the drawn look. */
+export function ramp(keep: Keep) {
+  const steps = keep(new THREE.DataTexture(new Uint8Array([120, 190, 255]), 3, 1, THREE.RedFormat));
+  steps.minFilter = steps.magFilter = THREE.NearestFilter;
+  steps.needsUpdate = true;
+  return steps;
+}
 /** Name and number for the back of the shirt. */
 function print(t: THREE.CanvasTexture, name: string, no: string, ink: string) {
   const c = t.image as HTMLCanvasElement,
@@ -92,7 +101,7 @@ function print(t: THREE.CanvasTexture, name: string, no: string, ink: string) {
 }
 
 function cloth(keep: Keep, kit: Kit, back: THREE.Texture) {
-  const m = keep(new THREE.MeshStandardMaterial({ roughness: 0.78 })),
+  const m = keep(new THREE.MeshToonMaterial({ gradientMap: ramp(keep) })),
     col = (c: string) => ({ value: new THREE.Color(c) });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
@@ -100,7 +109,9 @@ function cloth(keep: Keep, kit: Kit, back: THREE.Texture) {
       uShorts: col(kit.shorts),
       uSocks: col(kit.socks),
       uBoots: col(kit.boots),
-      uGloves: col(kit.gloves ?? "#c08a68"),
+      uGloves: col(kit.gloves ?? kit.skin),
+      uSkin: col(kit.skin),
+      uHair: col(kit.hair),
       uKeeper: { value: kit.gloves ? 1 : 0 },
       uBack: { value: back },
     });
@@ -109,20 +120,24 @@ function cloth(keep: Keep, kit: Kit, back: THREE.Texture) {
       "#include <begin_vertex>\nvR = aRest; vBack = -normal.x;",
     );
     s.fragmentShader =
-      `varying vec3 vR; varying float vBack; uniform vec3 uShirt,uShorts,uSocks,uBoots,uGloves; uniform float uKeeper; uniform sampler2D uBack;\n${s.fragmentShader}`
-        .replace(
-          "#include <color_fragment>",
-          `#include <color_fragment>
-        vec3 skin = vec3(.50,.27,.17), hair = vec3(.022,.016,.012), k = skin;
+      `varying vec3 vR; varying float vBack; uniform vec3 uShirt,uShorts,uSocks,uBoots,uGloves,uSkin,uHair; uniform float uKeeper; uniform sampler2D uBack;\n${s.fragmentShader}`.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        vec3 skin = uSkin, hair = uHair, k = skin;
         float side = abs(vR.z), y = vR.y, along = dot(vec2(side,y) - vec2(.2,.58), vec2(.555,-.832)); // down the arm
         bool arm = (side > .2 && y > .02 || side > .33) && y < .66;
-        float gloss = .78;
         if (arm) {
           if (along > .53) { k = uKeeper > .5 ? uGloves : skin; }
           else if (along < (uKeeper > .5 ? .53 : .2)) { k = uShirt; if (along > (uKeeper > .5 ? .505 : .182)) k = uShorts; }
         } else if (y > .665 + .03 * smoothstep(-.02, .1, vR.x)) {
           if (y > .87 - .1 * smoothstep(.06, -.08, vR.x) - .06 * smoothstep(.05,-.05,vR.x)) { k = hair * (1. + .9 * sin(vR.z * 210.) * sin(vR.x * 160. + y * 90.)); }
-          if (vR.x > .1 && abs(y - .815) < .009 && abs(side - .035) < .016) k = vec3(.02);
+          if (vR.x > .05) {
+            vec2 e = vec2(side - .036, y - .812);
+            if (length(e / vec2(.021,.017)) < 1.) k = vec3(.98);
+            if (length(e / vec2(.0105,.0145)) < 1.) k = vec3(.03);
+            if (abs(e.x) < .023 && abs(e.y - .03 + e.x*e.x*9.) < .0055) k = hair * .6;
+            if (abs(y - .737 - side*side*7.) < .0045 && side < .027) k = skin * .4;
+          }
         } else if (y > -.03) {
           k = uShirt;
           if (y > .635) k = uShorts;
@@ -131,13 +146,12 @@ function cloth(keep: Keep, kit: Kit, back: THREE.Texture) {
         } else if (y > -.33) { k = uShorts; }
         else if (y > -.5) { }
         else if (y > -.9) { k = uSocks; if (y > -.54) k = uShirt; }
-        else { k = uBoots; gloss = .35; if (y < -.975) k = vec3(.7); }
+        else { k = uBoots; if (y < -.975) k = vec3(.7); }
         // soft folds so the cloth is not one flat colour
         float fold = sin(y * 46. + sin(vR.z * 31. + vR.x * 17.) * 2.2) * sin(vR.z * 38. + y * 13.);
         if (k == uShirt || k == uShorts) k *= 1. + fold * .09;
         diffuseColor.rgb = k;`,
-        )
-        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = gloss;");
+      );
   };
   return m;
 }
@@ -199,6 +213,14 @@ export class Footballer {
     o.position.y = 0.05; // pelvis at the origin
     this.root.add(o);
     this.root.rotation.order = "YXZ";
+    const skins: THREE.SkinnedMesh[] = [],
+      ink = keep(new THREE.MeshBasicMaterial({ color: "#1c1a2b", side: THREE.BackSide }));
+    ink.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace(
+        "#include <begin_vertex>",
+        "vec3 transformed = position + normal * .014;",
+      );
+    };
     const names = new Map(Object.entries(BONES).map(([k, v]) => [v.replace(/[._]/g, ""), k as B]));
     o.traverse((x) => {
       const m = x as THREE.SkinnedMesh,
@@ -211,8 +233,21 @@ export class Footballer {
         m.castShadow = true;
         m.frustumCulled = false;
         keep(m.skeleton);
+        skins.push(m);
       }
     });
+    // an ink line: the same body, a touch bigger, seen from the inside
+    for (const m of skins) {
+      const line = new THREE.SkinnedMesh(geo, ink);
+      line.frustumCulled = false;
+      m.parent!.add(line);
+      line.bind(m.skeleton, m.bindMatrix);
+    }
+    this.bones.head.scale.setScalar(1.32);
+    this.bones.handL.scale.setScalar(1.2);
+    this.bones.handR.scale.setScalar(1.2);
+    this.bones.footL.scale.setScalar(1.2);
+    this.bones.footR.scale.setScalar(1.2);
   }
   name(name: string, no: string, ink: string) {
     print(this.back, name, no, ink);

@@ -83,7 +83,7 @@ const defaultSetup = (): AuctionSetup => {
 };
 
 type Mode =
-  | { kind: "solo"; setup: AuctionSetup }
+  | { kind: "solo"; setup: AuctionSetup; auto?: boolean }
   | { kind: "local"; setup: AuctionSetup }
   | { kind: "host"; setup: AuctionSetup }
   | { kind: "guest"; code: string; name: string };
@@ -96,7 +96,7 @@ export default function Auction() {
   }, [mode]); // a focused button lower down must not scroll phones past the top
   if (!mode) return <Lobby onGo={setMode} />;
   const leave = () => setMode(null);
-  if (mode.kind === "solo") return <SoloGame setup={mode.setup} onLeave={leave} />;
+  if (mode.kind === "solo") return <SoloGame setup={mode.setup} auto={mode.auto} onLeave={leave} />;
   if (mode.kind === "local") return <LocalGame setup={mode.setup} onLeave={leave} />;
   if (mode.kind === "host") return <HostGame setup={mode.setup} onLeave={leave} />;
   return <GuestGame code={mode.code} name={mode.name} onLeave={leave} />;
@@ -130,9 +130,10 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
     localStorage.setItem(SETUP_KEY, JSON.stringify(n));
     return { ...n, recent: loadRecent() };
   };
-  const solo = () =>
+  const solo = (auto = false) =>
     onGo({
       kind: "solo",
+      auto,
       setup: {
         ...clean(),
         names: [myName("You"), RIVALS[Math.floor(Math.random() * RIVALS.length)]],
@@ -154,8 +155,11 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
           clock. Fill 11 slots before the money runs out, then take them into the match.
         </p>
         <div className="heroctas">
-          <button className="btn go big pulse" onClick={solo} autoFocus>
+          <button className="btn go big pulse" onClick={() => solo()} autoFocus>
             Play vs AI
+          </button>
+          <button className="btn big" onClick={() => solo(true)}>
+            ⚡ Auto bid
           </button>
           <button className="btn big hot" onClick={() => onGo({ kind: "host", setup: clean() })}>
             Challenge a friend
@@ -352,23 +356,47 @@ function Showcase() {
 /* ── the four ways to run a game ── */
 const RIVALS = ["Marco Vella", "Lena Okafor", "Ivo Brandt", "Rui Tavares", "Sofia Lind", "Kenji Mori"];
 const TICK = 100; // ms: the clock bar glides between ticks, so phones redraw half as often as at 50
+const AUTO_SPEED = 20;
 const AI_REACT = 0.12; // chance per tick that the AI acts: about 0.8s reaction time
 
-function SoloGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void }) {
+function SoloGame({ setup, auto = false, onLeave }: { setup: AuctionSetup; auto?: boolean; onLeave: () => void }) {
+  // auto bid: both sides are the AI, so the clock runs AUTO_SPEED times faster and you are at the match in seconds
+  const fast = useRef(auto),
+    skew = useRef(0);
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (fast.current) skew.current += TICK * (AUTO_SPEED - 1);
+    }, TICK);
+    return () => clearInterval(id);
+  }, []);
   const [st, dispatch] = useDriver(
     () => newAuction(setup, Date.now()),
-    (s: AState, a: AAction, now) => {
+    (s: AState, a: AAction, real) => {
+      const now = real + skew.current;
       let n = auctionReducer(s, forceSide(a, 0), now);
-      if (a.type === "tick" && Math.random() < AI_REACT) {
-        const m = aiMove(n, 1);
-        if (m) n = auctionReducer(n, m, now);
-      }
+      if (a.type !== "tick") return n;
+      for (const side of fast.current ? ([0, 1] as const) : ([1] as const))
+        if (Math.random() < (fast.current ? 0.6 : AI_REACT)) {
+          const m = aiMove(n, side);
+          if (m) n = auctionReducer(n, m, now);
+        }
       return n;
     },
     { type: "tick" } as AAction,
     TICK,
   );
-  return <AuctionView st={st} me={[0]} send={dispatch} onLeave={onLeave} />;
+  return (
+    <AuctionView
+      st={st}
+      me={[0]}
+      send={dispatch}
+      onLeave={onLeave}
+      startAuto={auto}
+      onAuto={(on) => {
+        fast.current = on;
+      }}
+    />
+  );
 }
 function LocalGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void }) {
   const [st, dispatch] = useDriver(
@@ -601,14 +629,38 @@ function AuctionView({
   send,
   onLeave,
   local = false,
+  startAuto = false,
+  onAuto,
 }: {
   st: AState;
   me: (0 | 1)[];
   send: (a: AAction) => void;
   onLeave: () => void;
   local?: boolean;
+  startAuto?: boolean;
+  /** vs AI the game bids for you itself, at high speed; online this screen does it at normal speed */
+  onAuto?: (on: boolean) => void;
 }) {
-  useAuctionSounds(st);
+  const [auto, setAuto] = useState(startAuto);
+  const now = useRef({ st, send });
+  now.current = { st, send };
+  const side = me[0];
+  useEffect(() => {
+    if (!auto || onAuto) return;
+    const id = setInterval(() => {
+      const m = Math.random() < 0.3 && aiMove(now.current.st, side);
+      if (m) now.current.send(m);
+    }, 200);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, side]);
+  const toggle = local
+    ? undefined
+    : () => {
+        onAuto?.(!auto);
+        setAuto(!auto);
+      };
+  useAuctionSounds(st, auto && !!onAuto);
   // remember every player put up, lot by lot (not just at the end: people often leave mid-auction)
   useEffect(() => {
     if (st.setup.recent) localStorage.setItem(RECENT_KEY, JSON.stringify(recentAfter(st)));
@@ -617,7 +669,8 @@ function AuctionView({
   useEffect(() => {
     document.documentElement.scrollTop = 0;
   }, [st.stage]);
-  if (st.stage === "auction") return <AuctionRoom st={st} me={me} send={send} onLeave={onLeave} local={local} />;
+  if (st.stage === "auction")
+    return <AuctionRoom st={st} me={me} send={send} onLeave={onLeave} local={local} auto={auto} onAuto={toggle} />;
   return <Result st={st} me={me} send={send} onLeave={onLeave} local={local} />;
 }
 
@@ -663,10 +716,16 @@ function AuctionReward({ won }: { won: boolean }) {
   );
 }
 
-function useAuctionSounds(st: AState) {
+/** `quiet`: fast auto bid, only big signings make a noise. */
+function useAuctionSounds(st: AState, quiet: boolean) {
   const prev = useRef({ phase: st.phase, lot: st.lotNo, bid: st.bid?.amount, sec: 0, dip: st.dip?.at });
   useEffect(() => {
     const p = prev.current;
+    if (quiet) {
+      if (st.phase === "sold" && p.phase !== "sold" && st.lot && card(st.lot.cardId).overall >= 87) sfx("coin");
+      prev.current = { phase: st.phase, lot: st.lotNo, bid: st.bid?.amount, sec: 0, dip: st.dip?.at };
+      return;
+    }
     if (st.lotNo !== p.lot && st.lot) {
       const b = bandOf(card(st.lot.cardId));
       sfx(b === "legend" || b === "star" ? "walkout" : "flip");
@@ -694,12 +753,16 @@ function AuctionRoom({
   send,
   onLeave,
   local,
+  auto,
+  onAuto,
 }: {
   st: AState;
   me: (0 | 1)[];
   send: (a: AAction) => void;
   onLeave: () => void;
   local: boolean;
+  auto: boolean;
+  onAuto?: () => void;
 }) {
   const f = st.setup.formation;
   const sendRef = useRef(send);
@@ -786,6 +849,11 @@ function AuctionRoom({
           Lot {st.lotNo} · {filled}/{total} signed · {st.setup.bidding === "sealed" ? "Sealed bids" : "Live"}
           {st.setup.ai ? " · vs AI" : local ? "" : " · Online"}
         </span>
+        {onAuto && (
+          <button className="btn autobid" aria-pressed={auto} onClick={onAuto}>
+            ⚡ Auto{auto ? " on" : ""}
+          </button>
+        )}
         <button
           className="btn danger"
           onClick={() => {

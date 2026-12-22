@@ -56,6 +56,7 @@ export function makeStage(
   el: HTMLElement,
   onSize: (tall: boolean) => void,
   frame: (dt: number) => boolean | undefined,
+  glow = true,
 ) {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia("(pointer: fine)").matches ? 2 : 1.5));
@@ -74,7 +75,7 @@ export function makeStage(
   const target = keep(new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })),
     comp = keep(new EffectComposer(renderer, target));
   comp.addPass(new RenderPass(scene, cam));
-  comp.addPass(keep(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.7, 1)));
+  if (glow) comp.addPass(keep(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.7, 1)));
   comp.addPass(keep(new OutputPass()));
   let dirty = true;
   const size = () => {

@@ -9247,73 +9247,7 @@ button.brand {
   margin: 0;
 }
 
-/* the match you play yourself */
-.pm2 {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  background: #05080f;
-  overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.pm2 header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 10px;
-  padding: calc(8px + env(safe-area-inset-top)) max(12px, calc(50% - 450px)) 8px;
-}
-.pm2 header b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--pc);
-}
-.pm2 header b.p0 {
-  text-align: right;
-}
-.pm2 header strong {
-  font-size: 30px;
-}
-.pm2 header span {
-  font-size: 13px;
-  color: var(--gold);
-}
-.pm2 header .btn {
-  min-height: 44px;
-  padding: 0 12px;
-  font-size: 12px;
-}
-.pm2-view::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(3, 6, 14, 0.6));
-}
-.pm2-view {
-  position: absolute;
-  inset: 0;
-  touch-action: none;
-  cursor: crosshair;
-}
-.pm2 > :is(header, footer) {
-  z-index: 1;
-  pointer-events: none;
-}
-.pm2 > header .btn {
-  pointer-events: auto;
-}
-.pm2 > footer {
-  grid-row: 3;
-  background: linear-gradient(transparent, rgba(5, 8, 15, 0.85));
-}
-.pm2 > header {
-  background: linear-gradient(rgba(5, 8, 15, 0.85), transparent);
-}
+/* the match you play yourself: paper, ink and sunshine */
 .pm2-hero {
   position: absolute;
   inset: 30% 0 auto;
@@ -9327,63 +9261,6 @@ button.brand {
     transform: translateY(60px) rotate(-14deg) scale(0.4);
     opacity: 0;
   }
-}
-.pm2 canvas {
-  display: block;
-}
-.pm2 footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
-}
-.pm2 footer .card {
-  --w: 56px;
-}
-.pm2 footer p {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-}
-.pm2 footer b {
-  font-size: 18px;
-}
-.pm2 footer span {
-  color: var(--dim);
-}
-.pm2-call {
-  position: absolute;
-  inset: 16% 0 auto;
-  margin: 0;
-  text-align: center;
-  font: 900 clamp(40px, 12vw, 110px) / 1 var(--ff);
-  color: #fff;
-  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.55);
-  pointer-events: none;
-  opacity: 0;
-  scale: 1.8;
-}
-.pm2-call.on {
-  opacity: 1;
-  scale: 1;
-  transition:
-    scale 0.22s cubic-bezier(0.2, 1.6, 0.4, 1),
-    opacity 0.1s;
-}
-.pm2-how {
-  z-index: 1;
-  background: rgba(5, 8, 15, 0.78);
-  grid-row: 2 / 4;
-  align-self: center;
-  justify-self: center;
-  display: grid;
-  gap: 14px;
-  width: min(440px, 100%);
-  padding: 20px;
-}
-.pm2-how :is(h2, p) {
-  margin: 0;
 }
 .streak {
   display: flex;
@@ -9402,19 +9279,11 @@ button.brand {
   color: var(--dim);
 }
 @media (prefers-reduced-motion: reduce) {
-  .pm2-call.on {
+  .pm3-call.on {
     transition: none;
   }
   .pm2-hero {
     animation: none;
-  }
-}
-@media (min-width: 900px) {
-  .pm2 > footer {
-    justify-content: flex-start;
-    padding-left: 32px;
-    background: none;
-    text-shadow: 0 1px 6px #000;
   }
 }
 
@@ -9512,4 +9381,363 @@ a.btn {
   .aucmid:has(.gavel) {
     padding: 30px 8px 6px !important;
   }
+}
+
+.pm3 {
+  --ink: #23263f;
+  --paper: #fff8e6;
+  --sun: #ffd23f;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: #a9d8f0;
+  color: var(--ink);
+  font-family: "Saira Condensed", var(--ff);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pm3-view,
+.pm3-pad {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.pm3-view canvas {
+  display: block;
+}
+.pm3 header {
+  position: absolute;
+  inset: calc(10px + env(safe-area-inset-top)) 12px auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.pm3 header button {
+  margin-left: auto;
+  pointer-events: auto;
+}
+.pm3-score {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font:
+    italic 800 17px / 1 "Saira Condensed",
+    var(--ff);
+}
+.pm3-score span {
+  max-width: 24vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 4px;
+  color: #fff;
+  text-shadow:
+    0 1.5px 0 var(--ink),
+    0 0 6px rgba(20, 24, 50, 0.7);
+}
+.pm3-score b {
+  min-width: 40px;
+  padding: 6px 8px;
+  border: 2.5px solid var(--ink);
+  border-radius: 9px;
+  background: #1f9e8c;
+  color: #fff;
+  font-size: 28px;
+  line-height: 1;
+  text-align: center;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.pm3-score b.us {
+  rotate: -3deg;
+}
+.pm3-score b.them {
+  background: #e2523a;
+  rotate: 3deg;
+}
+.pm3-clock,
+.pm3-paper {
+  flex: none;
+  padding: 7px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 99px;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    italic 800 17px / 1 "Saira Condensed",
+    var(--ff);
+  box-shadow: 0 3px 0 var(--ink);
+}
+.pm3-paper {
+  min-height: 40px;
+  cursor: pointer;
+}
+.pm3-stick {
+  position: absolute;
+  left: 86px;
+  top: calc(100% - 104px - env(safe-area-inset-bottom));
+  width: 112px;
+  height: 112px;
+  translate: -50% -50%;
+  border: 3px solid rgba(255, 248, 230, 0.75);
+  border-radius: 50%;
+  background: rgba(35, 38, 63, 0.18);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.pm3-stick b {
+  position: absolute;
+  inset: 28px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.pm3-btns {
+  position: absolute;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.pm3-btns button {
+  display: grid;
+  place-content: center;
+  width: 78px;
+  height: 78px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    italic 800 19px / 1 "Saira Condensed",
+    var(--ff);
+  box-shadow: 0 5px 0 var(--ink);
+  touch-action: none;
+  cursor: pointer;
+}
+.pm3-btns .shoot {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 26px;
+  background: conic-gradient(#e2523a calc(var(--c) * 1turn), var(--sun) 0);
+  font-size: 23px;
+}
+.pm3-btns button:active {
+  translate: 0 4px;
+  box-shadow: 0 1px 0 var(--ink);
+}
+.pm3 kbd {
+  padding: 2px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font:
+    800 14px / 1.1 "Saira Condensed",
+    var(--ff);
+}
+.pm3-btns kbd {
+  display: none;
+}
+.pm3-who {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  translate: -50%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.pm3-who .card {
+  --w: 50px;
+}
+.pm3-who b {
+  padding: 3px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: var(--sun);
+  font:
+    italic 800 16px / 1.1 "Saira Condensed",
+    var(--ff);
+  white-space: nowrap;
+}
+.pm3-call {
+  position: absolute;
+  inset: 15% 0 auto;
+  margin: 0;
+  color: var(--sun);
+  font:
+    italic 900 clamp(54px, 13vw, 140px) / 0.95 "Saira Condensed",
+    var(--ff);
+  text-align: center;
+  -webkit-text-stroke: 10px var(--ink);
+  paint-order: stroke fill;
+  pointer-events: none;
+  opacity: 0;
+  scale: 1.9;
+  rotate: -3deg;
+}
+.pm3-call.on {
+  opacity: 1;
+  scale: 1;
+  transition:
+    scale 0.24s cubic-bezier(0.2, 1.7, 0.4, 1),
+    opacity 0.08s;
+}
+.pm3-hero {
+  inset: auto 0 calc(120px + env(safe-area-inset-bottom));
+}
+.pm3-how {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(400px, calc(100% - 28px));
+  height: fit-content;
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px 22px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 7px 0 var(--ink);
+}
+.pm3-how :is(h2, p, ul) {
+  margin: 0;
+}
+.pm3-how h2 {
+  color: var(--ink);
+  font:
+    italic 900 46px / 0.9 "Saira Condensed",
+    var(--ff);
+}
+.pm3-how :is(p, li) {
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.35;
+}
+.pm3-how ul {
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  list-style: none;
+}
+.pm3-team {
+  display: flex;
+  gap: 8px;
+}
+.pm3-team .card {
+  --w: 72px;
+}
+.pm3-go {
+  min-height: 56px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: var(--sun);
+  color: var(--ink);
+  font:
+    italic 900 27px / 1 "Saira Condensed",
+    var(--ff);
+  box-shadow: 0 5px 0 var(--ink);
+  cursor: pointer;
+}
+.pm3-go:disabled {
+  opacity: 0.6;
+}
+.pm3-how .keys {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pm3-stick,
+  .pm3-how .touch {
+    display: none;
+  }
+  .pm3-how .keys {
+    display: grid;
+  }
+  .pm3-btns kbd {
+    display: block;
+    justify-self: center;
+    margin-top: 5px;
+  }
+}
+@media (max-height: 480px) {
+  .pm3-how {
+    width: min(620px, calc(100% - 28px));
+    gap: 6px;
+    padding: 10px 18px 14px;
+  }
+  .pm3-team .card {
+    --w: 46px;
+  }
+  .pm3-how :is(p, li) {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .pm3-go {
+    min-height: 44px;
+  }
+  .pm3-hero .card {
+    --w: 90px;
+  }
+  .pm3-hero {
+    inset: auto 0 100px;
+  }
+}
+.btn.autobid[aria-pressed="true"] {
+  background: var(--gold);
+  color: #14100a;
+}
+@media (max-width: 620px) {
+  .tvbar {
+    grid-template-columns: minmax(0, 1fr) auto auto !important;
+  }
+  .tvbar .onair {
+    display: none;
+  }
+  .tvbar :is(.wclock, .eyebrow) {
+    grid-column: 1 !important;
+  }
+  .tvbar .autobid {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 700px) {
+  .pm3-who {
+    left: 12px;
+    bottom: auto;
+    top: calc(62px + env(safe-area-inset-top));
+    translate: none;
+  }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .pm3 header {
+    inset: 18px 22px auto;
+  }
+  .pm3-score {
+    font-size: 24px;
+  }
+  .pm3-score b {
+    min-width: 56px;
+    font-size: 42px;
+  }
+  .pm3-clock,
+  .pm3-paper {
+    font-size: 22px;
+  }
+  .pm3-who .card {
+    --w: 72px;
+  }
+}
+.pm3-who[hidden] {
+  display: none;
 }
