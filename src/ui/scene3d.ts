@@ -113,6 +113,7 @@ export function makeStage(
       timer.dispose();
       ro.disconnect();
       bin.reverse().forEach((x) => x.dispose());
+      renderer.forceContextLoss(); // Safari keeps the GPU memory of every opened pack otherwise
       renderer.domElement.remove();
     },
   };

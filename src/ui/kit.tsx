@@ -7,6 +7,18 @@ import { TIER_INFO, type Card } from "../engine/catalog";
 import { CardView } from "./CardView";
 import { useGame } from "../store";
 
+/** Bring a screen to the top when it opens and whenever `when` changes: the page keeps the last screen's scroll. */
+export function useScrollTo<T extends HTMLElement>(when: unknown) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: "start" });
+  }, [when]);
+  return ref;
+}
+
+/** autoFocus without the scroll: Safari drags the page down to an autofocused button after useScrollTo has run. */
+export const focusStill = (b: HTMLElement | null) => b?.focus({ preventScroll: true });
+
 /* toasts */
 const useToasts = create<{ list: { id: number; msg: string }[] }>(() => ({ list: [] }));
 let tid = 0;

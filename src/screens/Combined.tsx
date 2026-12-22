@@ -19,7 +19,7 @@ import {
 } from "../engine/combined";
 import { CLUBS } from "../data/clubs";
 import { CardView, Crest, Face, cutUrl } from "../ui/CardView";
-import { sfx } from "../ui/kit";
+import { sfx, useScrollTo } from "../ui/kit";
 import { useRoom } from "../net/room";
 import { useGame } from "../store";
 import { Banner, NetBadge, shareOut } from "./Auction";
@@ -247,9 +247,11 @@ function Game({
   useEffect(() => {
     if (over) sfx("win");
   }, [over]);
+  const top = useScrollTo<HTMLElement>(over);
   const lead = pts[0] === pts[1] ? "Dead level" : `${d.clubs[pts[0] > pts[1] ? 0 : 1]} win it`;
   return (
     <section
+      ref={top}
       className="panel cx"
       style={{ "--a": colour(d.clubs[0]), "--b": colour(d.clubs[1]) } as React.CSSProperties}
     >

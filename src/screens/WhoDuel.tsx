@@ -20,7 +20,7 @@ import {
 import { DUEL_PRIZE } from "../engine/showdown";
 import { CareerBoard, GuessBox } from "../ui/CareerBoard";
 import { Confetti } from "../ui/PackOpening";
-import { sfx, toast } from "../ui/kit";
+import { sfx, toast, useScrollTo } from "../ui/kit";
 import { useRoom } from "../net/room";
 import { useGame } from "../store";
 import { Banner, NetBadge } from "./Auction";
@@ -183,9 +183,10 @@ function Game({
     sfx(win === me ? "win" : "lose");
     if (win === me) toast(useGame.getState().grant({ kind: "coins", n: DUEL_PRIZE.online }));
   }, [over]);
+  const top = useScrollTo<HTMLElement>(seen);
   const clock = Math.max(0, ROUND_SECONDS - t);
   return (
-    <section className="panel quiz">
+    <section className="panel quiz" ref={top}>
       <header className="sd-head">
         {([0, 1] as const).map((s) => (
           <div key={s} className={`sd-tot p${s} ${score(r, s, shown) > score(r, s ? 0 : 1, shown) ? "lead" : ""}`}>

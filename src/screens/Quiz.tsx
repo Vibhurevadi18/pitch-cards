@@ -1,6 +1,6 @@
 /* Crest Quiz: a player's career as a board of club crests and years. Guess who.
    The nation is free; more hints cost coins. Wrong guesses lower the fee. Each player pays the fee once. */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useGame } from "../store";
 import { CAREERS, hiddenLetters, isRight, type Career } from "../data/careers";
 import { CareerBoard, GuessBox } from "../ui/CareerBoard";
@@ -105,6 +105,7 @@ function WhoQuiz() {
     [over, setOver] = useState<"won" | "lost" | null>(null);
   // not on arrival: a focused input swallows the Q/E tab shortcuts, trapping keyboard users on this tab
   const [round, setRound] = useState(0);
+  const top = useRef<HTMLElement>(null);
   const paid = useMemo(() => done.includes(p.name), [done, p]);
   const left = QUIZ_PAY.length - wrong.length;
 
@@ -130,6 +131,7 @@ function WhoQuiz() {
     setWrong([]);
     setOver(null);
     setHint({ initials: false, clubs: false, letters: [] });
+    top.current?.scrollIntoView?.();
   };
   const hidden = hiddenLetters(p.name, hint.initials, hint.letters);
   const buy = (k: keyof typeof HINT_COST) => {
@@ -149,7 +151,7 @@ function WhoQuiz() {
   };
 
   return (
-    <section className="panel quiz">
+    <section className="panel quiz" ref={top}>
       <header className="qhead">
         <div>
           <h2>Who's this?</h2>
@@ -225,7 +227,11 @@ function WhoQuiz() {
           </button>
         </div>
       ) : (
-        <GuessBox onGuess={check} left={left} focus={round > 0}>
+        <GuessBox
+          onGuess={check}
+          left={left}
+          focus={round > 0 && matchMedia("(pointer: fine)").matches /* a phone keyboard would cover the clues */}
+        >
           <button type="button" className="btn ghost" onClick={() => setOver("lost")}>
             Give up
           </button>

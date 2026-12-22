@@ -264,11 +264,16 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
   const [Foil, setFoil] = useState<typeof import("./FoilPack").default | null>(null),
     [flat, setFlat] = useState(() => !can3d());
   useEffect(() => {
-    if (!flat)
-      loadFoil().then(
-        (m) => setFoil(() => m.default),
-        () => setFlat(true),
-      );
+    if (flat) return;
+    const slow = setTimeout(() => setFlat(true), 4000); // weak signal: the simple pack instead of a blank screen
+    loadFoil().then(
+      (m) => {
+        clearTimeout(slow);
+        setFoil(() => m.default);
+      },
+      () => setFlat(true),
+    );
+    return () => clearTimeout(slow);
   }, [flat]);
   const [flare, setFlare] = useState(false); // beams flash to the card colour: a walkout is coming
 
@@ -402,8 +407,8 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
       )}
 
       {/* the tunnel: stays as the backdrop through the walkout */}
-      {walks.map((c) => (
-        <Prefetch key={c.id} card={c} />
+      {walks.map((c, i) => (
+        <Prefetch key={i} card={c} />
       ))}
       {(step === "tunnel" || inWalk || step === "reveal") && (
         <>
@@ -666,8 +671,8 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
             >
               {walks.length > 0 && (
                 <div className="row center walkrow">
-                  {walks.map((w) => (
-                    <span key={w.id} className="tag new">
+                  {walks.map((w, i) => (
+                    <span key={i} className="tag new">
                       Walkout · {w.short} {w.overall}
                     </span>
                   ))}
