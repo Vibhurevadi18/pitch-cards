@@ -5,7 +5,6 @@ import { corridor, halo, makeStage, neon } from "../ui/scene3d";
 import { useGame } from "../store";
 import { sfx } from "../ui/kit";
 import type { TabId } from "../App";
-import "./home.css";
 
 type Stop = {
   tab: TabId;

@@ -55,6 +55,8 @@ interface State {
   // a match whose result is known but not yet shown: paid when its result screen shows (or you leave), once per id
   xiPending: { id: string; won: boolean; online: boolean } | null;
   xiLast: string;
+  aucStreak: number; // auctions won in a row, and the best run
+  aucBest: number;
 }
 interface Actions {
   buyPack: (
@@ -95,6 +97,8 @@ export const initial = (): State => ({
   xiBest: 0,
   xiPending: null,
   xiLast: "",
+  aucStreak: 0,
+  aucBest: 0,
 });
 
 export const STORE_VERSION = 5;
@@ -117,6 +121,8 @@ const PERSISTED = [
   "xiBest",
   "xiPending",
   "xiLast",
+  "aucStreak",
+  "aucBest",
 ] as const;
 /** The fields that are saved (locally and to the cloud). */
 export const persistedOf = (s: State & Actions) =>

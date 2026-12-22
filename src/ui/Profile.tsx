@@ -112,14 +112,16 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
     opener = useRef<Element | null>(null);
   useEffect(() => {
     opener.current = document.activeElement;
-    dlg.current?.querySelector<HTMLElement>(editing ? "input" : "button")?.focus();
     return () => (opener.current as HTMLElement | null)?.focus?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // switching to the form removes the button that had focus: move it, or Escape and Tab stop working
+  useEffect(() => dlg.current?.querySelector<HTMLElement>(editing ? "input" : "button")?.focus(), [editing]);
   const trap = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") return onClose();
     if (e.key !== "Tab" || !dlg.current) return;
-    const f = [...dlg.current.querySelectorAll<HTMLElement>("button,input,select")].filter((x) => !x.hasAttribute("disabled"));
+    const f = [...dlg.current.querySelectorAll<HTMLElement>("button,input,select")].filter(
+      (x) => !x.hasAttribute("disabled"),
+    );
     if (!f.length) return;
     const first = f[0],
       last = f[f.length - 1];

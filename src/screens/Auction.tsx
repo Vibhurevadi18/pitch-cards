@@ -41,7 +41,8 @@ import { Confetti, glowOf } from "../ui/PackOpening";
 import { ask, Coin, openDetail, sfx, toast } from "../ui/kit";
 import { useDriver } from "../ui/useDriver";
 import { FullTime, Highlights } from "../ui/Highlights";
-import { useRoom } from "../net/room";
+import { PlayMatch } from "../ui/PlayMatch";
+import { preloadRoom, useRoom } from "../net/room";
 import { useGame } from "../store";
 
 const KEYS = [
@@ -121,6 +122,8 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
     history.replaceState(null, "", location.pathname);
     onGo({ kind: "guest", code: m[1].toUpperCase(), name: myName("Player 2") });
   }, []);
+  // fetch the online code while you read the lobby, so a room opens the moment you tap
+  useEffect(() => preloadRoom(), []);
   const up = (p: Partial<AuctionSetup>) => setS({ ...s, ...p });
   const clean = (): AuctionSetup => {
     const n = { ...s, names: [s.names[0].trim() || "Player 1", s.names[1].trim() || "Player 2"] as [string, string] };
@@ -148,7 +151,7 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
         </h1>
         <p className="lead">
           Players go under the hammer one at a time: prime Messi, CR7, Maradona and 500 more. Every bid resets the
-          clock. Fill 11 slots before the money runs out, then the match plays itself.
+          clock. Fill 11 slots before the money runs out, then take them into the match.
         </p>
         <div className="heroctas">
           <button className="btn go big pulse" onClick={solo} autoFocus>
@@ -610,23 +613,54 @@ function AuctionView({
   useEffect(() => {
     if (st.setup.recent) localStorage.setItem(RECENT_KEY, JSON.stringify(recentAfter(st)));
   }, [st.used.length]);
+  // a rematch starts at the top, not where the result page was scrolled to
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [st.stage]);
   if (st.stage === "auction") return <AuctionRoom st={st} me={me} send={send} onLeave={onLeave} local={local} />;
   return <Result st={st} me={me} send={send} onLeave={onLeave} local={local} />;
 }
 
 export const WIN_COINS = 3000,
   LOSS_COINS = 1000;
+/** Each win in a row adds 1,000 more, up to 5,000. */
+const streakBonus = (streak: number) => Math.min(5, Math.max(0, streak - 1)) * 1000;
 /** Every finished auction pays coins and counts towards objectives on this device. */
 function AuctionReward({ won }: { won: boolean }) {
   const done = useRef(false);
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    const g = useGame.getState();
-    toast(g.grant({ kind: "coins", n: won ? WIN_COINS : LOSS_COINS }));
+    const g = useGame.getState(),
+      streak = won ? g.aucStreak + 1 : 0;
+    g.set({ aucStreak: streak, aucBest: Math.max(g.aucBest, streak) });
+    toast(g.grant({ kind: "coins", n: won ? WIN_COINS + streakBonus(streak) : LOSS_COINS }));
     g.progress({ auctions: 1, auctionWins: won ? 1 : 0 }).forEach(toast);
   }, [won]);
-  return <p className="muted">{won ? `+${WIN_COINS.toLocaleString()}` : `+${LOSS_COINS.toLocaleString()}`} coins</p>;
+  const streak = useGame((g) => g.aucStreak),
+    best = useGame((g) => g.aucBest);
+  return (
+    <div className="streak">
+      {won ? (
+        <>
+          <b className="num">{streak}</b>
+          <span>
+            win{streak === 1 ? "" : "s"} in a row
+            {streak > 1 && streak === best ? " · your best ever" : ` · best ${best}`}
+            <small>
+              +{(WIN_COINS + streakBonus(streak)).toLocaleString()} coins. Win the next one for +
+              {(WIN_COINS + streakBonus(streak + 1)).toLocaleString()}
+            </small>
+          </span>
+        </>
+      ) : (
+        <span>
+          Streak over. Best run: {best}
+          <small>+{LOSS_COINS.toLocaleString()} coins. Next win starts a new one</small>
+        </span>
+      )}
+    </div>
+  );
 }
 
 function useAuctionSounds(st: AState) {
@@ -742,7 +776,7 @@ function AuctionRoom({
 
   return (
     <div
-      className={`auc ${me.length === 1 ? "one" : ""} ${danger ? "danger" : ""} ${st.phase === "sold" && st.sold?.side != null && star ? "glitch" : ""}`}
+      className={`auc ${me.length === 1 ? "one" : ""} ${st.phase === "nominate" ? "nom" : ""} ${danger ? "danger" : ""} ${st.phase === "sold" && st.sold?.side != null && star ? "glitch" : ""}`}
     >
       <div className="auchead tvbar">
         <span className="onair">● LIVE</span>
@@ -1336,6 +1370,7 @@ function SealBox({ st, side, send, hidden }: { st: AState; side: 0 | 1; send: (a
       >
         <Coin />
         {show ? amt.toLocaleString() : "● ● ● ●"}
+        {!hidden && <em>of {max.toLocaleString()}</em>}
         {hidden && !peek && <small>hold to peek</small>}
       </div>
       <div className="bbtns">
@@ -1435,6 +1470,20 @@ function Result(props: { st: AState; me: (0 | 1)[]; send: (a: AAction) => void; 
   const { st, me } = props;
   // highlights first (each device watches or skips on its own); the result is already decided
   const [watching, setWatching] = useState(true);
+  const streak = useGame((g) => g.aucStreak);
+  if (watching && st.setup.ai?.[1])
+    return (
+      <PlayMatch
+        bs={st.bidders}
+        formation={st.setup.formation}
+        streak={streak}
+        onDone={(result) => {
+          props.send({ type: "played", result });
+          setWatching(false);
+        }}
+        onSkip={() => setWatching(false)}
+      />
+    );
   if (watching)
     return (
       <Highlights
@@ -1540,7 +1589,7 @@ function FinalResult({
         <div className="row center">
           {local || me.includes(0) ? (
             <button className="btn go big" onClick={() => send({ type: "rematch" })} autoFocus>
-              Rematch
+              {st.setup.ai ? "Play again" : "Rematch"}
             </button>
           ) : (
             <span className="muted">The host can start a rematch</span>

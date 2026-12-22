@@ -5,6 +5,7 @@ import { useGame } from "./store";
 import { AskModal, Coin, DetailModal, Toasts, sfx } from "./ui/kit";
 import { Radio } from "./ui/Radio";
 import Auction from "./screens/Auction";
+import "./screens/home.css"; // the site theme: needed by every screen, also when an invite link skips Home
 import { OBJECTIVES, levelOf } from "./engine/progress";
 
 const Club = lazy(() => import("./screens/Club"));

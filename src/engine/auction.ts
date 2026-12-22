@@ -66,6 +66,9 @@ export interface MatchResult {
   pens?: [number, number];
   winner: 0 | 1;
   strength: [number, number];
+  /** only when the match was played by hand */
+  shots?: [number, number];
+  onTarget?: [number, number];
 }
 export interface AState {
   setup: AuctionSetup;
@@ -97,7 +100,9 @@ export type AAction =
   | { type: "pass"; side: 0 | 1 }
   | { type: "seal"; side: 0 | 1; amount: number }
   | { type: "nominate"; side: 0 | 1; idx: number }
-  | { type: "rematch" };
+  | { type: "rematch" }
+  /** the match was played by hand (vs AI): its result replaces the simulated one. Never accepted from the network. */
+  | { type: "played"; result: MatchResult };
 
 const card = (id: string) => getCard(id)!;
 export const openSlots = (b: Bidder, formation: string) => FORMATIONS[formation].filter((s) => !b.team[s.id]);
@@ -471,6 +476,13 @@ function sealedResult(st: AState, now: number, rand: () => number): AState {
 
 export function auctionReducer(st: AState, act: AAction, now: number, rand: () => number = Math.random): AState {
   const f = st.setup.formation;
+  if (act.type === "played") {
+    if (!st.result) return st;
+    const wins = [...st.wins] as [number, number];
+    wins[st.result.winner]--;
+    wins[act.result.winner]++;
+    return { ...st, result: act.result, wins };
+  }
   if (act.type === "rematch") return newAuction({ ...st.setup, recent: recentAfter(st) }, now, st.wins, rand);
   if (act.type === "tick") {
     st = { ...st, now };

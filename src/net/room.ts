@@ -31,23 +31,16 @@ const ICE: RTCIceServer[] = [
 const BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 const JOIN_WAIT = 25000,
   RELAY_EVERY = 50;
-type Ctl = { __: "ping" | "pong" | "bye" };
+/** Both sides say "here" this often; after GONE ms of silence the other one is shown as disconnected. */
+const HERE_EVERY = 4000,
+  GONE = 14000;
+type Ctl = { __: "ping" | "pong" | "bye" | "here" };
 const isCtl = (d: unknown): d is Ctl => typeof d === "object" && d !== null && "__" in d;
 
-/** Connect to the first public broker that answers. */
-async function relay(): Promise<MqttClient> {
-  const { default: mqtt } = await import("mqtt");
-  for (const url of BROKERS) {
-    const c = mqtt.connect(url, { connectTimeout: 8000, reconnectPeriod: 2000, clean: true });
-    const ok = await new Promise<boolean>((res) => {
-      c.once("connect", () => res(true));
-      c.once("error", () => res(false));
-      setTimeout(() => res(c.connected), 9000);
-    });
-    if (ok) return c;
-    c.end(true);
-  }
-  throw new Error("relay unreachable");
+/** Download the online code ahead of time. */
+export function preloadRoom() {
+  void import("mqtt").catch(() => {});
+  void import("peerjs").catch(() => {});
 }
 
 /** role "host": open a room and wait for one friend. role "guest": join `code`. */
@@ -74,7 +67,8 @@ export function useRoom<M>(
       active: "direct" | "relay" | null = null;
     let peer: PeerT | null = null,
       dc: DataConnection | null = null,
-      mq: MqttClient | null = null,
+      mq: MqttClient | null = null, // the relay both players met on
+      relays: MqttClient[] = [],
       flush: ReturnType<typeof setInterval> | undefined;
     const roomCode = role === "host" ? newCode() : joinCode.toUpperCase();
     const topic = `deadline-day/${PREFIX}${roomCode}`,
@@ -94,13 +88,32 @@ export function useRoom<M>(
       connected.current?.();
       return true;
     };
+    // a closed tab or a dead phone often never says goodbye. 0 until they say "here" once: older versions never do
+    let heard = 0;
     const deliver = (d: unknown) => {
-      if (!dead && !isCtl(d)) handler.current(d as M);
+      if (dead) return;
+      if (heard) heard = Date.now();
+      if (!isCtl(d)) handler.current(d as M);
+      else if (d.__ === "here") {
+        heard = Date.now();
+        setStatus((s) => (s === "closed" ? "connected" : s)); // back from a locked screen or a lost signal
+      } else if (d.__ === "bye") setStatus("closed");
     };
+    const ctl = (m: Ctl) => {
+      if (active === "direct") {
+        if (dc?.open) dc.send(m);
+      } else if (active === "relay") pub(role === "host" ? down : up, m);
+    };
+    const here = setInterval(() => {
+      ctl({ __: "here" });
+      if (heard && Date.now() - heard > GONE) setStatus((s) => (s === "connected" ? "closed" : s));
+    }, HERE_EVERY);
+    const bye = () => ctl({ __: "bye" });
+    addEventListener("pagehide", bye);
 
     // relay sends: the host only ever sends whole game states, so keeping just the newest one per tick is safe
     let pending: M | null = null;
-    const pub = (t: string, m: unknown) => mq?.publish(t, JSON.stringify(m));
+    const pub = (t: string, m: unknown, c = mq) => c?.publish(t, JSON.stringify(m));
     sendRef.current = (m: M) => {
       if (active === "direct") {
         if (dc?.open) dc.send(m);
@@ -159,54 +172,49 @@ export function useRoom<M>(
     })();
 
     (async () => {
-      try {
-        mq = await relay();
-      } catch {
-        if (role === "host") fail("Couldn't open a room");
-        else fail("Couldn't reach the game server");
-        return;
-      }
-      if (dead) {
-        mq.end(true);
-        return;
-      }
-      mq.subscribe(role === "host" ? up : down);
-      mq.on("message", (_t, buf) => {
-        let d: unknown;
-        try {
-          d = JSON.parse(buf.toString());
-        } catch {
-          return;
-        }
-        if (role === "host") {
-          if (isCtl(d) && d.__ === "ping") {
-            if (!active) go("relay");
-            if (active === "relay") pub(down, { __: "pong" });
+      const { default: mqtt } = await import("mqtt");
+      if (dead) return;
+      // every relay at once: the two players meet on whichever answers first, so one slow server costs nothing
+      relays = BROKERS.map((url) => mqtt.connect(url, { connectTimeout: 8000, reconnectPeriod: 2000, clean: true }));
+      const meet = (c: MqttClient) => {
+        if (active || !go("relay")) return;
+        mq = c;
+        for (const x of relays) if (x !== c) x.end(true);
+      };
+      for (const c of relays) {
+        c.on("error", () => {
+          /* another relay or the direct link may still work */
+        });
+        c.on("connect", () => {
+          if (dead) return;
+          c.subscribe(role === "host" ? up : down);
+          setStatus((s) => (s === "opening" ? (role === "host" ? "waiting" : "connecting") : s));
+        });
+        c.on("message", (_t, buf) => {
+          let d: unknown;
+          try {
+            d = JSON.parse(buf.toString());
+          } catch {
             return;
           }
-          if (isCtl(d) && d.__ === "bye") {
-            if (active === "relay") setStatus("closed");
-            return;
-          }
-          deliver(d);
-        } else {
-          if (isCtl(d) && d.__ === "pong") {
-            if (!active) go("relay");
-            return;
-          }
-          if (isCtl(d) && d.__ === "bye") {
-            if (active === "relay") setStatus("closed");
+          if (mq && c !== mq) return;
+          if (isCtl(d)) {
+            if (role === "host" && d.__ === "ping") {
+              meet(c);
+              if (active === "relay") pub(down, { __: "pong" });
+            } else if (role === "guest" && d.__ === "pong") meet(c);
+            else if (active === "relay") deliver(d);
             return;
           }
           deliver(d);
-        }
-      });
-      if (role === "host") {
-        if (!dead) setStatus((s) => (s === "opening" ? "waiting" : s));
-        return;
+        });
       }
-      setStatus((s) => (s === "opening" ? "connecting" : s));
-      // knock on the relay until the host answers (the direct link races alongside)
+      setTimeout(() => {
+        if (!relays.some((c) => c.connected))
+          fail(role === "host" ? "Couldn't open a room" : "Couldn't reach the game server");
+      }, 9000);
+      if (role === "host") return;
+      // knock on every relay until the host answers (the direct link races alongside)
       const start = Date.now();
       const knock = () => {
         if (dead || active) return;
@@ -214,22 +222,24 @@ export function useRoom<M>(
           fail("No room with that code, or the host closed it");
           return;
         }
-        pub(up, { __: "ping" });
-        setTimeout(knock, 1000);
+        for (const c of relays) if (c.connected) pub(up, { __: "ping" }, c);
+        setTimeout(knock, 400);
       };
       knock();
     })();
 
     closeRef.current = () => {
-      if (active === "relay") pub(role === "host" ? down : up, { __: "bye" });
+      bye();
       dc?.close();
       peer?.destroy();
-      mq?.end();
+      for (const c of relays) c.end(c !== mq);
     };
     return () => {
       closeRef.current();
       dead = true;
       clearInterval(flush);
+      clearInterval(here);
+      removeEventListener("pagehide", bye);
       setStatus("idle");
       setVia("");
     };

@@ -117,7 +117,9 @@ export function SaveLine() {
   if (user)
     return (
       <p className="saveline">
-        {error ? "Offline: saved on this device, will sync when you are back." : "Saved to your account on every device."}
+        {error
+          ? "Offline: saved on this device, will sync when you are back."
+          : "Saved to your account on every device."}
       </p>
     );
   return (

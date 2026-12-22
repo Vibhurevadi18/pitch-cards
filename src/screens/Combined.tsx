@@ -40,6 +40,7 @@ export default function Combined() {
     const m = location.hash.match(/^#cxi=([A-Z0-9]{4})$/i);
     return m ? { kind: "guest", code: m[1].toUpperCase() } : null;
   });
+  const [code, setCode] = useState("");
   const [clubs, setClubs] = useState<[string, string]>(["Arsenal", "Real Madrid"]);
   useEffect(() => {
     if (location.hash.startsWith("#cxi=")) history.replaceState(null, "", location.pathname);
@@ -77,6 +78,21 @@ export default function Combined() {
         </button>
         <button className="btn big" onClick={() => setMode({ kind: "ai" })}>
           Play the AI
+        </button>
+      </div>
+      <div className="herojoin">
+        <span>Got a code?</span>
+        <input
+          className="codein"
+          placeholder="CODE"
+          aria-label="Combined XI room code"
+          maxLength={4}
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+          onKeyDown={(e) => e.key === "Enter" && code.length === 4 && setMode({ kind: "guest", code })}
+        />
+        <button className="btn go" disabled={code.length !== 4} onClick={() => setMode({ kind: "guest", code })}>
+          Join
         </button>
       </div>
     </section>

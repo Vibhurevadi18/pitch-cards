@@ -455,10 +455,11 @@ export function FullTime({ bs, formation, result }: { bs: [Bidder, Bidder]; form
   const rs = useMemo(() => playerRatings(bs, formation, result, tl), [bs, formation, result, tl]);
   const motm = manOfTheMatch(rs);
   const stat = (side: 0 | 1, kinds: string[]) => tl.filter((e) => e.side === side && kinds.includes(e.kind)).length;
+  const both = (kinds: string[]): [number, number] => [stat(0, kinds), stat(1, kinds)];
   const rows: [string, number, number][] = [
-    ["Shots", stat(0, ["goal", "save", "miss", "stop"]), stat(1, ["goal", "save", "miss", "stop"])],
-    ["On target", stat(0, ["goal", "save"]), stat(1, ["goal", "save"])],
-    ["Yellow cards", stat(0, ["card"]), stat(1, ["card"])],
+    ["Shots", ...(result.shots ?? both(["goal", "save", "miss", "stop"]))],
+    ["On target", ...(result.onTarget ?? both(["goal", "save"]))],
+    ...(result.shots ? [] : [["Yellow cards", ...both(["card"])] as [string, number, number]]),
   ];
   return (
     <section className="panel lm-ft">

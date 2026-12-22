@@ -4914,8 +4914,9 @@ img.crestimg {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .slot {
-    animation-play-state: paused;
+  .stage3d .slot {
+    animation-play-state: paused !important;
+    animation-duration: 40s !important; /* the global 0.01ms rule would stack all the cards in one spot */
   }
 }
 
@@ -8984,7 +8985,7 @@ button.brand {
 .bc-sub {
   display: flex;
   margin: 0;
-  font: 700 16px/1 var(--fc);
+  font: 700 16px / 1 var(--fc);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -9038,7 +9039,7 @@ button.brand {
   color: var(--on);
 }
 .bc-row strong {
-  font: 800 34px/1 var(--fc);
+  font: 800 34px / 1 var(--fc);
   color: #fff;
 }
 .bc-row strong small {
@@ -9083,7 +9084,7 @@ button.brand {
 }
 .bc-who b {
   display: block;
-  font: 700 24px/1.1 var(--fc);
+  font: 700 24px / 1.1 var(--fc);
   text-transform: uppercase;
   color: #fff;
 }
@@ -9244,4 +9245,271 @@ button.brand {
 }
 .bc-edit .saveline {
   margin: 0;
+}
+
+/* the match you play yourself */
+.pm2 {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #05080f;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pm2 header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top)) max(12px, calc(50% - 450px)) 8px;
+}
+.pm2 header b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--pc);
+}
+.pm2 header b.p0 {
+  text-align: right;
+}
+.pm2 header strong {
+  font-size: 30px;
+}
+.pm2 header span {
+  font-size: 13px;
+  color: var(--gold);
+}
+.pm2 header .btn {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.pm2-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(3, 6, 14, 0.6));
+}
+.pm2-view {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: crosshair;
+}
+.pm2 > :is(header, footer) {
+  z-index: 1;
+  pointer-events: none;
+}
+.pm2 > header .btn {
+  pointer-events: auto;
+}
+.pm2 > footer {
+  grid-row: 3;
+  background: linear-gradient(transparent, rgba(5, 8, 15, 0.85));
+}
+.pm2 > header {
+  background: linear-gradient(rgba(5, 8, 15, 0.85), transparent);
+}
+.pm2-hero {
+  position: absolute;
+  inset: 30% 0 auto;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+  animation: pm2pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes pm2pop {
+  from {
+    transform: translateY(60px) rotate(-14deg) scale(0.4);
+    opacity: 0;
+  }
+}
+.pm2 canvas {
+  display: block;
+}
+.pm2 footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+}
+.pm2 footer .card {
+  --w: 56px;
+}
+.pm2 footer p {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.pm2 footer b {
+  font-size: 18px;
+}
+.pm2 footer span {
+  color: var(--dim);
+}
+.pm2-call {
+  position: absolute;
+  inset: 16% 0 auto;
+  margin: 0;
+  text-align: center;
+  font: 900 clamp(40px, 12vw, 110px) / 1 var(--ff);
+  color: #fff;
+  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  opacity: 0;
+  scale: 1.8;
+}
+.pm2-call.on {
+  opacity: 1;
+  scale: 1;
+  transition:
+    scale 0.22s cubic-bezier(0.2, 1.6, 0.4, 1),
+    opacity 0.1s;
+}
+.pm2-how {
+  z-index: 1;
+  background: rgba(5, 8, 15, 0.78);
+  grid-row: 2 / 4;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  gap: 14px;
+  width: min(440px, 100%);
+  padding: 20px;
+}
+.pm2-how :is(h2, p) {
+  margin: 0;
+}
+.streak {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 700;
+}
+.streak b {
+  font-size: 56px;
+  line-height: 1;
+  color: var(--gold);
+}
+.streak small {
+  display: block;
+  font-weight: 400;
+  color: var(--dim);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm2-call.on {
+    transition: none;
+  }
+  .pm2-hero {
+    animation: none;
+  }
+}
+@media (min-width: 900px) {
+  .pm2 > footer {
+    justify-content: flex-start;
+    padding-left: 32px;
+    background: none;
+    text-shadow: 0 1px 6px #000;
+  }
+}
+
+a.btn {
+  color: inherit;
+  text-decoration: none;
+}
+.acctbar button {
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.sealamt em {
+  font: 600 13px var(--ff);
+  color: var(--dim);
+}
+/* phones: every auction kind keeps the card, the money and the buttons on one screen */
+@media (max-width: 620px) {
+  .auc.one .bidder.mine .sealbox {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 25;
+    gap: 4px;
+    padding: 6px 10px calc(10px + env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-top: 1px solid var(--line2);
+  }
+  .auc.one .bidder.mine .sealbox .bbtns {
+    position: static;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .auc.one .bidder.mine .sealbox .btn {
+    min-height: 46px;
+    padding: 6px 2px;
+    font-size: 13px;
+  }
+  .auc.one .bidder.mine .sealbox .bbtns > :nth-child(7) {
+    grid-column: 1 / 5 !important;
+  }
+  .auc.one .bidder.mine .sealbox .bbtns > :nth-child(8) {
+    grid-column: 5 / -1;
+  }
+  .sealbox .sealamt {
+    padding: 2px;
+    font-size: 26px;
+  }
+  .shell:has(.auc) .netbadge {
+    display: none;
+  }
+  .auc.nom .bidder.mine .bbtns {
+    display: none !important;
+  }
+  .nomopts {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .nomopt {
+    min-width: 0;
+    flex: 1;
+    text-align: center;
+  }
+  .nomopt .card {
+    --w: min(104px, 28vw) !important;
+  }
+  .auc:not(.one) .aucmid .lotcard .card {
+    --w: 100px !important;
+  }
+  .auc:not(.one) .bbtns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .auc:not(.one) .bbtns .btn {
+    min-height: 46px;
+    padding: 4px 2px;
+    font-size: 13px;
+  }
+  .auc:not(.one) .typedbid {
+    grid-column: 1 / -1;
+  }
+  .auc:not(.one) .bidder .passbtn {
+    grid-column: auto;
+  }
+  .auc:not(.one) .bbudget {
+    font-size: 18px;
+  }
+}
+@media (max-width: 620px) and (max-height: 600px) {
+  .auc.one .aucmid .lotcard .card {
+    --w: 100px !important;
+  }
+  .aucmid:has(.gavel) {
+    padding: 30px 8px 6px !important;
+  }
 }
