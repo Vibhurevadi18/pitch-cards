@@ -221,7 +221,9 @@ function Play({
   const star = (s: 0 | 1) => packs[s].flat().sort((a, b) => b.overall - a.overall)[0];
   return (
     <section className="panel cx" ref={top}>
-      <h2 aria-live="polite">{w === -1 ? "Dead level" : `${deal.names[w]} ${deal.names[w] === "You" ? "win" : "wins"}!`}</h2>
+      <h2 aria-live="polite">
+        {w === -1 ? "Dead level" : `${deal.names[w]} ${deal.names[w] === "You" ? "win" : "wins"}!`}
+      </h2>
       <div className="bt-grid">
         {([0, 1] as const).map((s) => (
           <div key={s} className={`bt-side${w === s ? " win" : ""}`}>
