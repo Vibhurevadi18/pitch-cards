@@ -48,7 +48,7 @@ export function sfx(
     if (!ac) {
       ac = new AudioContext();
       const lp = ac.createBiquadFilter();
-      lp.frequency.value = 700;
+      lp.frequency.value = 1100;
       out = ac.createGain();
       out.gain.value = 0.5; // master volume
       out.connect(lp).connect(ac.destination);
@@ -79,8 +79,9 @@ export function sfx(
   };
   const tone = (f: number, to: number, d: number, g: number, at = 0, attack = 0.012) => {
     const o = ac!.createOscillator();
-    o.frequency.setValueAtTime(f, t + at);
-    o.frequency.exponentialRampToValueAtTime(to, t + at + d);
+    // 1.7x: phone speakers barely play anything under 300 Hz
+    o.frequency.setValueAtTime(f * 1.7, t + at);
+    o.frequency.exponentialRampToValueAtTime(to * 1.7, t + at + d);
     play(o, d, g, at, attack);
   };
   const noise = (d: number, g: number, at = 0, attack = d / 3) => {
@@ -91,7 +92,7 @@ export function sfx(
       a[i] = Math.random() * 2 - 1;
     });
     src.buffer = buf;
-    lp.frequency.value = 350;
+    lp.frequency.value = 600;
     src.connect(lp);
     play(src, d, g, at, attack, lp);
   };
