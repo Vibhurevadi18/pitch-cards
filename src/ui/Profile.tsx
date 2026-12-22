@@ -9,6 +9,7 @@ import { MANAGERS, getManager } from "../data/managers";
 import { Flag } from "./CardView";
 import { usePhoto } from "./photos";
 import { sfx } from "./kit";
+import { SaveLine } from "./Account";
 
 const INK: Record<string, string> = {
   lime: "#b6f24a",
@@ -300,6 +301,7 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
             >
               <i style={{ width: `${Math.min(100, (lv.into / lv.need) * 100)}%` }} />
             </div>
+            <SaveLine />
           </div>
           <div className="bc-table">
             <div className="bc-row bc-hd">
@@ -393,6 +395,7 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
                 <i style={{ width: `${Math.min(100, (lv.into / lv.need) * 100)}%` }} />
               </div>
             </div>
+              <SaveLine />
               <div className="pm-edit">
                 <label>
                   Manager name

@@ -23,12 +23,24 @@ export const useAuth = create<{ user: User | null; ready: boolean; error: boolea
 let sb: SupabaseClient | null = null;
 export const logIn = (provider: Provider) =>
   sb?.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } });
-export async function logOut() {
-  if (dirty() && hasProgress()) backup(); // unsynced progress must survive the wipe below
+/** Uploads the last changes, then logs out. Returns false (still logged in) if they could not be saved, unless forced. */
+export async function logOut(force = false): Promise<boolean> {
+  if (dirty() && hasProgress()) {
+    for (let i = 0; i < 20 && dirty(); i++) {
+      if (inflight) await new Promise((r) => setTimeout(r, 250));
+      else {
+        await flush();
+        if (useAuth.getState().error) break;
+      }
+    }
+    if (dirty() && !force) return false;
+    if (dirty()) backup();
+  }
   await sb?.auth.signOut();
   useGame.setState(initial());
   for (const k of [REV, DIRTY, OWNER]) localStorage.removeItem(k);
   synced = false;
+  return true;
 }
 
 const REV = "tw-rev", // cloud revision this device's save is based on
@@ -36,9 +48,14 @@ const REV = "tw-rev", // cloud revision this device's save is based on
   OWNER = "tw-synced-uid"; // whose cloud save this device's local save last synced with
 const num = (k: string) => Number(localStorage.getItem(k)) || 0;
 const dirty = () => localStorage.getItem(DIRTY) === "1";
-const progress = (s: { club?: unknown; xp?: unknown } | null | undefined) =>
-  !!s && ((Array.isArray(s.club) && s.club.length > 0) || (typeof s.xp === "number" && s.xp > 0));
-const hasProgress = () => progress(useGame.getState());
+type Saved = Record<string, unknown> | null;
+const some = (x: unknown) => Array.isArray(x) && x.length > 0;
+const played = (s: Saved) =>
+  !!s && (some(s.club) || some(s.managers) || some(s.quizDone) || (typeof s.xp === "number" && s.xp > 0));
+/** A name and team alone are worth saving too. */
+const progress = (s: Saved) => played(s) || !!(s?.profile as { name?: string } | undefined)?.name;
+const local = () => persistedOf(useGame.getState()) as Record<string, unknown>;
+const hasProgress = () => progress(local());
 const json = () => JSON.stringify(persistedOf(useGame.getState()));
 const backup = () => localStorage.setItem(`tw-backup-${Date.now()}`, json());
 
@@ -92,7 +109,8 @@ async function pull(user: User) {
   const owner = localStorage.getItem(OWNER);
   const pick: Pick = pickSave(
     {
-      hasProgress: hasProgress(),
+      // a name typed on a new device must not compete with the club already in the account
+      hasProgress: played(local()) || (hasProgress() && (owner === user.id || !progress(save))),
       dirty: dirty(),
       baseRev: num(REV),
       owner: owner === user.id ? "same" : owner ? "other" : "guest",
@@ -180,7 +198,10 @@ export async function initCloud() {
     localStorage.setItem(DIRTY, "1");
     if (useAuth.getState().user) schedule();
   });
-  addEventListener("visibilitychange", () => document.visibilityState === "hidden" && void flush());
+  addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") synced = false; // back again: another device may have saved meanwhile
+    void flush();
+  });
   addEventListener("pagehide", () => void flush());
   sb.auth.onAuthStateChange((_e, session) => {
     const user = session?.user ?? null;
