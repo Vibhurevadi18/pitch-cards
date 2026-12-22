@@ -11,8 +11,9 @@ import {
   dealPacks,
   newSeed,
 } from "../engine/battle";
-import { PackOpening } from "../ui/PackOpening";
+import { loadFoil, PackOpening } from "../ui/PackOpening";
 import { CardView } from "../ui/CardView";
+import { useScrollTo } from "../ui/kit";
 import { useRoom } from "../net/room";
 import { useGame } from "../store";
 import { Banner, NetBadge } from "./Auction";
@@ -34,6 +35,9 @@ export default function Battle() {
   useEffect(() => {
     if (location.hash.startsWith("#pb=")) history.replaceState(null, "", location.pathname);
   }, []);
+  useEffect(() => {
+    if (import.meta.env.MODE !== "test") loadFoil().catch(() => {});
+  }, []); // so the first pack opens without a wait
   const me = (useGame((s) => s.profile.name) || "You").slice(0, 14);
   const [code, setCode] = useState("");
   const leave = () => setMode(null);
@@ -192,6 +196,7 @@ function Play({
   const packs = useMemo(() => [dealPacks(seed, 0), dealPacks(seed, 1)], [seed]);
   const xi = useMemo(() => packs.map((p) => bestBattleXI(p.flat())), [packs]);
   const finished = i >= BATTLE_PACKS;
+  const top = useScrollTo<HTMLElement>(finished);
   useEffect(() => {
     if (!finished || !onFinished) return;
     onFinished();
@@ -213,16 +218,16 @@ function Play({
       />
     );
   const w = battleWinner(xi[0].rating, xi[1].rating);
-  const top = (s: 0 | 1) => packs[s].flat().sort((a, b) => b.overall - a.overall)[0];
+  const star = (s: 0 | 1) => packs[s].flat().sort((a, b) => b.overall - a.overall)[0];
   return (
-    <section className="panel cx">
-      <h2 aria-live="polite">{w === -1 ? "Dead level" : `${deal.names[w]} wins!`}</h2>
+    <section className="panel cx" ref={top}>
+      <h2 aria-live="polite">{w === -1 ? "Dead level" : `${deal.names[w]} ${deal.names[w] === "You" ? "win" : "wins"}!`}</h2>
       <div className="bt-grid">
         {([0, 1] as const).map((s) => (
           <div key={s} className={`bt-side${w === s ? " win" : ""}`}>
             <h3>{deal.names[s]}</h3>
             <b className="num bt-rating">{xi[s].rating}</b>
-            <CardView card={top(s)} size="xs" tilt={false} />
+            <CardView card={star(s)} size="xs" tilt={false} />
             <ol>
               {xi[s].slots.map((sl, k) => (
                 <li key={k}>

@@ -196,6 +196,7 @@
 }
 
 .bt-grid {
+  margin-block: 12px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
