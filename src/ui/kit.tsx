@@ -36,85 +36,86 @@ export function Toasts() {
   );
 }
 
-/* sound: tiny Web Audio synth, no files */
+/* sound: tiny Web Audio synth, no files. Everything is a sine or filtered noise behind one low-pass: soft and low. */
 let ac: AudioContext | null = null;
+let out: GainNode;
+const busy: Record<string, number> = {};
 export function sfx(
   kind: "tap" | "flip" | "win" | "lose" | "goal" | "walkout" | "coin" | "bid" | "beat" | "boom" | "whistle" | "crowd",
 ) {
   if (!useGame.getState().sound || typeof AudioContext === "undefined") return;
   try {
-    ac ??= new AudioContext();
+    if (!ac) {
+      ac = new AudioContext();
+      const lp = ac.createBiquadFilter();
+      lp.frequency.value = 700;
+      out = ac.createGain();
+      out.gain.value = 0.5; // master volume
+      out.connect(lp).connect(ac.destination);
+    }
     if (ac.state === "suspended") ac.resume();
   } catch {
     return;
   }
   const t = ac.currentTime;
-  const tone = (f: number, d: number, type: OscillatorType, g: number, at = 0, slide = 0) => {
-    const o = ac!.createOscillator(),
-      e = ac!.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f, t + at);
-    if (slide) o.frequency.exponentialRampToValueAtTime(f + slide, t + at + d);
+  if (t < (busy[kind] ?? 0)) return; // a sound never overlaps itself
+  busy[kind] = t + 0.12;
+  const play = (
+    src: AudioScheduledSourceNode,
+    d: number,
+    g: number,
+    at: number,
+    attack: number,
+    from: AudioNode = src,
+  ) => {
+    const e = ac!.createGain();
     e.gain.setValueAtTime(0, t + at);
-    e.gain.linearRampToValueAtTime(g, t + at + 0.01);
-    e.gain.exponentialRampToValueAtTime(0.001, t + at + d);
-    o.connect(e).connect(ac!.destination);
-    o.start(t + at);
-    o.stop(t + at + d + 0.05);
+    e.gain.linearRampToValueAtTime(g, t + at + attack);
+    e.gain.exponentialRampToValueAtTime(0.0001, t + at + d);
+    from.connect(e).connect(out);
+    src.start(t + at);
+    src.stop(t + at + d);
+    busy[kind] = Math.max(busy[kind], t + at + d);
   };
-  if (kind === "tap") tone(520, 0.05, "triangle", 0.05);
-  if (kind === "flip") tone(300, 0.16, "triangle", 0.08, 0, 500);
+  const tone = (f: number, to: number, d: number, g: number, at = 0, attack = 0.012) => {
+    const o = ac!.createOscillator();
+    o.frequency.setValueAtTime(f, t + at);
+    o.frequency.exponentialRampToValueAtTime(to, t + at + d);
+    play(o, d, g, at, attack);
+  };
+  const noise = (d: number, g: number, at = 0, attack = d / 3) => {
+    const buf = ac!.createBuffer(1, ac!.sampleRate * d, ac!.sampleRate),
+      src = ac!.createBufferSource(),
+      lp = ac!.createBiquadFilter();
+    buf.getChannelData(0).forEach((_, i, a) => {
+      a[i] = Math.random() * 2 - 1;
+    });
+    src.buffer = buf;
+    lp.frequency.value = 350;
+    src.connect(lp);
+    play(src, d, g, at, attack, lp);
+  };
+  if (kind === "tap") tone(230, 170, 0.05, 0.03);
+  if (kind === "flip") noise(0.14, 0.14);
   if (kind === "coin") {
-    tone(988, 0.08, "square", 0.04);
-    tone(1319, 0.2, "square", 0.04, 0.07);
+    tone(210, 170, 0.08, 0.06);
+    tone(260, 210, 0.1, 0.05, 0.08);
   }
-  if (kind === "win") [523, 659, 784].forEach((f, i) => tone(f, 0.22, "square", 0.05, i * 0.08));
-  if (kind === "lose") tone(220, 0.35, "sawtooth", 0.05, 0, -90);
+  if (kind === "bid") tone(190, 130, 0.08, 0.08);
+  if (kind === "beat") tone(150, 110, 0.09, 0.08);
+  if (kind === "lose") tone(170, 110, 0.35, 0.05, 0, 0.04);
+  if (kind === "win") [196, 247, 294].forEach((f, i) => tone(f, f, 0.8, 0.05, i * 0.09, 0.12));
   if (kind === "goal") {
-    [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, "square", 0.05, i * 0.07));
-    tone(80, 0.6, "sine", 0.2);
-  }
-  if (kind === "bid") {
-    tone(140, 0.12, "square", 0.07, 0, -60);
-    tone(880, 0.06, "triangle", 0.05, 0.01, 440);
-  }
-  if (kind === "beat") {
-    tone(62, 0.14, "sine", 0.35);
-    tone(55, 0.16, "sine", 0.28, 0.18);
+    tone(120, 60, 0.4, 0.16);
+    [196, 247, 294].forEach((f) => tone(f, f, 1.1, 0.05, 0.05, 0.2));
   }
   if (kind === "boom") {
-    tone(70, 0.9, "sine", 0.4, 0, -40);
-    tone(1400, 0.5, "triangle", 0.03, 0.05, -900);
+    tone(110, 50, 0.4, 0.18);
+    noise(0.45, 0.12, 0, 0.03);
   }
-  if (kind === "whistle")
-    [0, 0.28].forEach((at) => {
-      tone(2900, 0.22, "sine", 0.05, at, 120);
-      tone(3050, 0.22, "sine", 0.03, at);
-    });
-  if (kind === "crowd") {
-    // stadium roar: band-passed noise that swells and fades
-    const n = ac.sampleRate * 2.4,
-      buf = ac.createBuffer(1, n, ac.sampleRate),
-      d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    const src = ac.createBufferSource(),
-      f = ac.createBiquadFilter(),
-      g = ac.createGain();
-    src.buffer = buf;
-    f.type = "bandpass";
-    f.frequency.value = 900;
-    f.Q.value = 0.6;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.16, t + 0.25);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 2.3);
-    src.connect(f).connect(g).connect(ac.destination);
-    src.start(t);
-    src.stop(t + 2.4);
-  }
-  if (kind === "walkout") {
-    tone(110, 1.4, "sawtooth", 0.06, 0, 330);
-    [659, 880, 1175].forEach((f, i) => tone(f, 0.6, "sine", 0.05, 0.9 + i * 0.12));
-  }
+  if (kind === "whistle") noise(0.35, 0.16);
+  if (kind === "crowd") noise(2.2, 0.2, 0, 0.5);
+  if (kind === "walkout") [110, 165, 220].forEach((f) => tone(f, f * 1.12, 1.4, 0.04, 0, 0.5));
 }
 
 /* "are you sure?" in the game's own style. A native <dialog>: it traps focus and closes on Escape by itself. */
