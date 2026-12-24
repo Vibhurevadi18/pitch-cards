@@ -205,7 +205,7 @@ function touches(f: Footballer, m: Man, act: Air, ball: THREE.Vector3, dir: numb
     him easing up under the drop and turning to face it, so the wind-up suits the hit. */
 export function soon(m: Man, k: Kick) {
   const b = k.ball;
-  if (!m.armed || m.stun || k.owner >= 0 || k.phase !== "play") return;
+  if (!(m.armed || m.y > 0) || m.stun || k.owner >= 0 || k.phase !== "play") return;
   const land = (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 2 * G * (b.y - 1.15)))) / G,
     top = Math.max(5, Math.hypot(m.vx, m.vz)),
     at = V(m.x, 0, m.z),
@@ -232,6 +232,10 @@ export function soon(m: Man, k: Kick) {
         big,
       );
     if (act) return { t, p, act, at };
+    if (y > 0) {
+      at.addScaledVector(v, dt); // nobody steers in the air
+      continue;
+    }
     const to = V(b.x + b.vx * land - at.x, 0, b.z + b.vz * land - at.z),
       d = to.length();
     v.lerp(to.multiplyScalar(d < 0.3 ? 0 : (top * Math.min(1, d / 1.8)) / d), 1 - Math.exp(-9 * dt));
@@ -517,7 +521,8 @@ function act(f: Footballer, m: Man, k: Kick, time: number): string {
     stand(f, m, SLIDE);
     return "slide";
   }
-  if (!over && m.kick > 0 && !flying(m.act)) {
+  // a rainbow lets go of the ball like a kick, but it is still a trick
+  if (!over && m.kick > 0 && !flying(m.act) && m.trick !== "rainbow") {
     kick(f, m, k, run);
     return "kick";
   }
@@ -567,7 +572,22 @@ const FROZEN = P("0 1 0.3, 0.8 -0.5 0.35, 0.5 0.2 0.8, -0.8 -0.5 -0.2, -0.6 0.3 
         [t, yaw] = head.split(" ").map(Number);
       return [t, P(pose), 0, yaw];
     });
-/** Shots and tricks, timed as a share of what the rules give them. The ball has gone by the first frame of a shot. */
+/** The same move off the other foot. */
+const mirror = (p: Pose): Pose => {
+  const flip = (v?: THREE.Vector3) => v!.clone().setX(-v!.x);
+  return {
+    spine: flip(p.spine),
+    armL: flip(p.armR),
+    foreL: flip(p.foreR),
+    armR: flip(p.armL),
+    foreR: flip(p.foreL),
+    thighL: flip(p.thighR),
+    shinL: flip(p.shinR),
+    thighR: flip(p.thighL),
+    shinR: flip(p.shinL),
+  };
+};
+/** Shots and tricks, for a right foot, timed as a share of what the rules give them. The ball has gone by the first frame of a shot. */
 const KICKS: Record<Strike | "shot" | "pass", Frame[]> = {
   shot: frames(`0.09 -0.3 : 0.15 1 -0.2, 1 0.35 -0.35, 0.8 0.5 -0.5, -0.8 -0.3 0.5, -0.5 0.1 0.8, 0.12 -1 0.25, 0.02 -1 -0.15, -0.15 -0.8 -0.9, -0.05 -0.1 -1
 0.25 0 : 0.12 1 0.2, 0.95 0.1 0.3, 0.6 0.3 0.6, -0.9 -0.2 -0.3, -0.7 0 -0.4, 0.1 -1 0.05, 0.02 -1 -0.25, -0.05 -1 0.3, -0.02 -1 0.4
@@ -653,10 +673,13 @@ const FEINTS: Record<Trick, Frame[]> = {
 /** Only the drawing turns, hops and steps aside: the rules keep him running. */
 function trick(f: Footballer, m: Man, how: Trick, run: Pose) {
   const u = 1 - m.tricking / TRICKS[how],
-    [p, , yaw] = play(u, FEINTS[how]),
+    [right, , turned] = play(u, FEINTS[how]),
+    left = m.card.foot === "L",
+    p = left ? mirror(right) : right,
+    yaw = left ? -turned : turned,
     arc = (a: number, b: number) => Math.sin(clamp((u - a) / (b - a), 0, 1) * Math.PI),
     on = how === "roulette" ? arc(0, 1) * 0.35 : 0, // over the ball
-    aside = how === "nutmeg" ? arc(0.3, 1) * 0.3 : 0;
+    aside = how === "nutmeg" ? arc(0.3, 1) * (left ? -0.3 : 0.3) : 0;
   place(f, m, m.dir);
   f.root.rotation.y += yaw;
   f.root.position.x += Math.cos(m.dir) * on + Math.sin(m.dir) * aside;
@@ -665,22 +688,25 @@ function trick(f: Footballer, m: Man, how: Trick, run: Pose) {
   if (how === "rainbow") f.root.position.y += Math.max(0, arc(0.25, 0.88) * 0.45 - (air(m).y ?? 0));
 }
 
-/** Ball struck: which way it went, whether it was only a pass, or a foot poked in at somebody else's (a shorter clock). */
-const swings = new WeakMap<Man, { left: number; dir: number; pass: boolean; poke: boolean }>();
+/** Ball struck: which way it went, off which foot, whether it was only a pass, or a foot poked in at somebody else's (a shorter clock). */
+const swings = new WeakMap<Man, { clock: number; dir: number; left: boolean; pass: boolean; poke: boolean }>();
 function kick(f: Footballer, m: Man, k: Kick, run: Pose) {
   let s = swings.get(m);
-  if (!s || m.kick > s.left) {
+  if (!s || m.kick > s.clock) {
     const b = k.ball;
-    s = { left: 0, dir: Math.atan2(b.vz, b.vx), pass: k.beats.includes("pass"), poke: !m.act && m.kick < 0.26 };
+    // the bend gives the foot away: inside of the right curls to his left, outside of it to his right
+    const left =
+      b.spin && m.act === "curler" ? b.spin < 0 : b.spin && m.act === "trivela" ? b.spin > 0 : m.card.foot === "L";
+    s = { clock: 0, dir: Math.atan2(b.vz, b.vx), left, pass: k.beats.includes("pass"), poke: !m.act && m.kick < 0.26 };
     swings.set(m, s);
   }
-  s.left = m.kick;
+  s.clock = m.kick;
   place(f, m, m.dir);
   if (s.poke) return stand(f, m, mix(run, POKE, ease(Math.min((0.25 - m.kick) / 0.07, m.kick / 0.12))));
   const how = m.act as Strike | undefined,
     [p, , yaw] = play(1 - m.kick / (how ? SWING[how] : 0.3), KICKS[how ?? (s.pass ? "pass" : "shot")]);
-  f.root.rotation.y = Math.PI / 2 - (how === "backheel" ? s.dir + Math.PI : m.dir) + yaw;
-  stand(f, m, p);
+  f.root.rotation.y = Math.PI / 2 - (how === "backheel" ? s.dir + Math.PI : m.dir) + (s.left ? -yaw : yaw);
+  stand(f, m, s.left ? mirror(p) : p);
 }
 function keeper(f: Footballer, m: Man, k: Kick, g: Gait, has: boolean) {
   place(f, m, m.dir);

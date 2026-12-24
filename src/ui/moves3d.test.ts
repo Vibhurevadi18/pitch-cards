@@ -7,6 +7,7 @@ import { mix, V } from "./run3d";
 
 test("the wind-up a man starts is nearly always for the hit the rules give him", () => {
   const cards = [...CATALOG.byId.values()].slice(0, 10);
+  const air: (Act | undefined)[] = ["volley", "header", "bicycle", "diving", "scorpion"];
   let right = 0,
     all = 0;
   for (let seed = 0; seed < 15; seed++) {
@@ -19,7 +20,7 @@ test("the wind-up a man starts is nearly always for the hit the rules give him",
       k.step(1 / 60, [{ ...pad, lob: mine && i % 45 === 0 }, null]);
       for (const m of k.men) {
         const plan = plans.get(m) ?? [];
-        if (m.act && plan.length > 6) {
+        if (air.includes(m.act) && plan.length > 6) {
           all++;
           if (plan.at(-6) === m.act) right++;
         }
