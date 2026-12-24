@@ -168,7 +168,7 @@ function Face({ step }: { step: number }) {
 const paint = (step: number) => ({ "--a": RIVALS[step].kit[0], "--b": RIVALS[step].kit[1] }) as CSSProperties;
 
 /** Covers its parent for two seconds, then goes; a tap sends it off early. */
-export function RivalIntro({ streak }: { streak: number }) {
+export function RivalIntro({ streak, onGone }: { streak: number; onGone?: () => void }) {
   const [on, setOn] = useState(true),
     r = rivalFor(streak),
     step = streak % RIVALS.length,
@@ -177,6 +177,10 @@ export function RivalIntro({ streak }: { streak: number }) {
     const t = setTimeout(() => setOn(false), 2000);
     return () => clearTimeout(t);
   }, []);
+  useEffect(() => {
+    if (!on) onGone?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on]);
   if (!on) return null;
   return (
     <div className="rv-intro" style={paint(step)} role="status" onClick={() => setOn(false)}>

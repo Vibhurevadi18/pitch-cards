@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { squadOf, type Bidder, type MatchResult } from "../engine/auction";
 import type { Card } from "../engine/catalog";
 import { rivalFor } from "../engine/rivals";
-import { FIRE, five, FULL, GOLD, Kick, POWERS, rival, type Beat, type Power } from "../engine/kick";
+import { FIRE, five, FULL, GOLD, Kick, POWERS, rival, type Beat, type Power, type Trick } from "../engine/kick";
 import { CardView } from "./CardView";
 import { makeMatchSound } from "./matchSound";
 import { RivalIntro } from "./Rivals";
@@ -38,6 +38,13 @@ const POWER: Record<Power, { name: string; icon: string }> = {
   giant: { name: "GIANTS", icon: "M12 2l7 8h-4v5H9v-5H5zM5 18h14v3H5z" },
   magnet: { name: "MAGNET", icon: "M4 3h5v9a3 3 0 0 0 6 0V3h5v9a8 8 0 0 1-16 0zM4 6v2h5V6zM15 6v2h5V6z" },
   wide: { name: "WIDE GOAL", icon: "M3 6h18v13h-2V8H5v11H3zM7 13l3-3v2h4v-2l3 3-3 3v-2h-4v2z" },
+};
+const TRICK: Record<Trick, string> = {
+  stepover: "STEPOVER!",
+  roulette: "ROULETTE!",
+  elastico: "ELASTICO!",
+  rainbow: "RAINBOW FLICK!",
+  nutmeg: "NUTMEG!",
 };
 type By = "touch" | "keys" | "pad";
 const KEYS: Record<string, Btn> = {
@@ -113,12 +120,15 @@ export function PlayMatch({
   bs,
   formation,
   streak,
+  quick,
   onDone,
   onSkip,
 }: {
   bs: [Bidder, Bidder];
   formation: string;
   streak: number;
+  /** he has pressed Kick off already: straight in after the rival's face */
+  quick?: boolean;
   onDone: (r: MatchResult) => void;
   /** `started`: he walked off a live match */
   onSkip: (started: boolean) => void;
@@ -149,6 +159,10 @@ export function PlayMatch({
   };
   const go = useRef(start);
   go.current = start;
+  const [met, setMet] = useState(false);
+  useEffect(() => {
+    if (quick && ready && met) go.current();
+  }, [quick, ready, met]);
   // the full set of keys shows for a moment, again after a change of device
   useEffect(() => {
     if (!on) return;
@@ -241,7 +255,9 @@ export function PlayMatch({
             navigator.vibrate?.([30, 40, 80]);
           }
         } else if (b === "save") say({ text: "SAVED!" }, 0.9);
-        else if (b === "post") say({ text: "OFF THE POST!" }, 0.9);
+        else if (b in TRICK) {
+          if (match.men[match.active[0]].trick === b) say({ text: TRICK[b as Trick] }, 0.8);
+        } else if (b === "post") say({ text: "OFF THE POST!" }, 0.9);
         else if (b === "power" && match.got) {
           const { side, kind } = match.got;
           say({ text: side ? `THEY GOT ${POWER[kind].name}` : `${POWER[kind].name}!`, them: !!side }, 1.4);
@@ -527,7 +543,7 @@ export function PlayMatch({
           )}
         </div>
       )}
-      {!on && (
+      {!on && (!quick || (met && !ready)) && (
         <div className="pm3-how">
           <h2>5 v 5</h2>
           <div className="pm3-team">
@@ -542,7 +558,7 @@ export function PlayMatch({
           </button>
         </div>
       )}
-      {!on && <RivalIntro streak={streak} />}
+      {!on && <RivalIntro streak={streak} onGone={() => setMet(true)} />}
     </section>
   );
 }

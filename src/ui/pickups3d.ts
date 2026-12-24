@@ -7,7 +7,7 @@ import { ramp } from "./body3d";
 import type { Keep } from "./scene3d";
 
 /** Must match the rules: seconds a pickup lies there, how much a goal widens, how big a giant is drawn. */
-const STAY = 10,
+const STAY = 9,
   WIDER = 1.4,
   BIG = 1.35;
 const FALL = 0.45;
@@ -345,7 +345,8 @@ export function makePickups(scene: THREE.Scene, keep: Keep, calm: boolean) {
         y * size,
         m.z - Math.sin(m.dir) * back * size + Math.cos(m.dir) * side * size,
       ];
-      if (theirs.freeze) {
+      // a keeper is only slowed
+      if (theirs.freeze && m.role) {
         const up = calm ? 1 : Math.min(1, 0.6 + theirs.freeze * 2);
         put(ice, [m.x, 0, m.z], [size, size * up, size], yaw, "#7fdcff");
       }
