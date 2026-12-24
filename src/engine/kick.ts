@@ -83,14 +83,17 @@ const STRIKES: Record<Exclude<Strike, "panenka">, { stat: string; wild: number; 
 const WINDUP = 0.08,
   DINK = 0.12;
 const WOBBLE = 0.45; // the last seconds of a knuckle ball
-const LEAD = 0.6,
-  FORM = 0.5,
-  TOP = 1;
-const WISE = 0.08,
+/* The match's temper. Change these with the bots in kick.balance.test.ts running. */
+const LEAD = 0.6, // a rival's skill for every goal he is behind
+  FORM = 0.8, // and for good play by the person he faces
+  TOP = 1.2, // the most it comes to
+  SAME = 0.06, // and for each shot of a kind he has just seen
+  WISE = 0.08, // seconds sooner the keeper goes for one of those
   WISE_MAX = 0.3,
-  SAME = 0.06,
-  QUICK = 0.5;
-const HELP = 0.7; // how much of a crooked run at the ball he puts right himself
+  READS = 0.12, // seconds sooner a skilful keeper goes at all
+  BLINK = 0.04, // nobody goes sooner than this
+  QUICK = 0.3, // how much faster his hands are
+  HELP = 0.7; // how much of a crooked run at the ball a man puts right himself
 /** let go in here and the shot is a clean one */
 export const GOLD = [0.6, 0.82] as const;
 /** seconds a lit star burns */
@@ -178,7 +181,7 @@ export function five(b: Bidder, formation: string): Card[] {
 }
 
 /** The rival gets a little better with every win in a row. */
-export const rival = (streak: number) => Math.min(0.55, 0.15 + streak * 0.045);
+export const rival = (streak: number) => Math.min(0.68, 0.15 + streak * 0.045);
 
 /** metres: a rival this close and he takes it early, off his head. */
 export const MARK = 1.5;
@@ -214,7 +217,8 @@ export function under(
     past = s * (m.x - x),
     off = Math.abs(m.z - z);
   // a step too far on, and facing goal: he does not turn back, he lets it fall to his heels
-  if (m.armed && past > 0.3 && past < 1 && off < 0.6 && s * Math.cos(m.dir) > 0.5) return { x: m.x + s * 0.38, z: m.z };
+  if (m.armed && past > 0.45 && past < 0.9 && off < 0.4 && s * Math.cos(m.dir) > 0.8)
+    return { x: m.x + s * 0.38, z: m.z };
   // coming from deep at a cross: he holds his run, then goes through the ball
   if (past < -0.4 && s * x > LX - 9 && off < 1.5) return { x: x + s * (t > 0.38 ? -2.6 : 1.5), z };
   return { x, z };
@@ -364,7 +368,7 @@ export class Kick {
       ? clamp(
           this.skill[side] +
             (this.score[side ? 0 : 1] - this.score[side]) * LEAD +
-            Math.max(0, this.form[side ? 0 : 1] - 0.4) * FORM,
+            Math.max(0, this.form[side ? 0 : 1] - 0.5) * FORM,
           -0.6,
           TOP,
         )
@@ -423,7 +427,7 @@ export class Kick {
   }
   private pace(m: Man) {
     return (
-      (4.85 + n01(stat(m.card, "sprintSpeed")) * 1.5) *
+      (5.2 + n01(stat(m.card, "sprintSpeed")) * 1.5) *
       (m.fast ? 1.5 : 1) *
       (m.land > 0 ? 0.55 : 1) *
       (1 - this.soft(m.side) * 0.26) *
@@ -678,8 +682,8 @@ export class Kick {
     if (st.jump && !(has && this.rainbow(m, i))) this.jump(m);
     if (st.burst) this.dash(m, i, st.x, st.z);
     if (m.trick === "roulette") this.move(m, m.wx, m.wz, dt);
-    else if (!has && this.to === i && (still || m.armed)) {
-      // hands off the stick: he goes to meet the pass himself
+    else if (!has && this.to === i && (still || m.armed || this.last === i)) {
+      // hands off the stick, or his own flick: he goes to meet it himself
       this.meet(m);
       this.move(m, m.wx, m.wz, dt);
     } else {
@@ -773,7 +777,7 @@ export class Kick {
       const d = Math.hypot(o.x - m.x, o.z - m.z);
       if (o.side === m.side || !o.role || o.stun || this.on(o.side, "giant") || d > 1.7) continue;
       if (this.fools(m, o, d, t)) this.beaten(m, o, 0.6);
-      else if (t && d < 1.4 && this.rand() < 0.5) return this.rob(j, m, 0.45);
+      else if (t && d < 1.6 && this.rand() < 0.5) return this.rob(j, m, 0.45);
     }
   }
   private show(m: Man, t: Trick) {
@@ -826,11 +830,11 @@ export class Kick {
     m.cool = 2.2;
     this.show(m, "rainbow");
     if (!this.fools(m, foe.o, foe.d, "rainbow")) {
-      if (foe.d < 1.7) this.rob(this.men.indexOf(foe.o), m, 0.45);
+      if (foe.d < 1.7 && this.rand() < 0.6) this.rob(this.men.indexOf(foe.o), m, 0.45);
       return true;
     }
     const t = 1.05, // long enough to clear his head
-      v = clamp(sp * 0.85, 4.6, 6.5);
+      v = clamp(sp * 1.05, 5.5, 8);
     this.release(i, Math.cos(run) * v, (G * t) / 2, Math.sin(run) * v);
     this.to = i;
     this.lock = 0.5;
@@ -1170,7 +1174,7 @@ export class Kick {
       return this.hit(i, 0.35 + this.rand() * 0.4, aim, false, bold ? this.shape(m, aim, m.vz, false) : undefined);
     }
     if (d > 14 && d < 18 && press > 3 && this.rand() < n01(stat(m.card, "longShots")) * (0.02 + sk * 0.06))
-      return this.hit(i, 0.7, this.gap(m.side) * 0.85, true, "knuckle");
+      return this.hit(i, 0.7, this.gap(m.side) * 0.85, false, "knuckle");
     if (press < 1.9 && m.cool <= 0 && this.rand() < 0.05 + sk * 0.13 + (m.card.sm - 3) * 0.03) {
       const go = this.rand(),
         side = this.rand() < 0.5 ? 1 : -1;
@@ -1305,7 +1309,8 @@ export class Kick {
     let a = Math.atan2(tz - this.ball.z, gx - this.ball.x);
     // start it wide enough that the bend brings it to where he meant
     if (spin) for (let n = 0; n < 4; n++) a += ((tz - lands(this.ball, gx, a, v, spin)) / v / t) * s;
-    this.release(i, Math.cos(a) * v, (ty - this.ball.y + 0.5 * G * t * t) / t, Math.sin(a) * v);
+    // from right under the bar there is no time to lift it: not up into the clouds
+    this.release(i, Math.cos(a) * v, Math.min(9, (ty - this.ball.y + 0.5 * G * t * t) / t), Math.sin(a) * v);
     this.ball.spin = spin;
     this.wobble = act === "knuckle" ? t : 0;
     this.shotAt = this.clock;
@@ -1314,11 +1319,11 @@ export class Kick {
     this.how = lit ? "star" : gold ? "gold" : undefined;
     this.hot = lit;
     // now and then he guesses right, so no spot on the pitch is a sure goal
-    this.late = this.rand() * 0.3 - (lit ? 0.02 : gold ? 0.06 : 0.12);
+    this.late = this.rand() * 0.38 - (lit ? 0.06 : gold ? 0.1 : 0.16);
     // the same kind of shot again and again, and the keeper is waiting for it
     const kind = this.hot ? "star" : (act ?? this.how),
       hab = this.habit[m.side];
-    hab.n = kind === hab.how ? hab.n + 1 : 0;
+    hab.n = kind === hab.how ? hab.n + (act ? 2 : 1) : 0; // the fancy ones are remembered
     hab.how = kind;
     this.late -= Math.min(WISE_MAX, hab.n * WISE);
     this.form[m.side] += Math.min(4, hab.n) * SAME; // and so are his team-mates
@@ -1402,11 +1407,11 @@ export class Kick {
         0.17 +
         this.late +
         (1 - n01(stat(m.card, "gkReflexes"))) * 0.2 -
-        (st ? 0.05 : this.wit(m.side) * 0.25) +
+        (st ? 0.05 : this.wit(m.side) * READS) +
         this.soft(m.side) * 0.09 +
         (this.hot ? 0.12 : 0) -
         (this.how && this.how !== "star" && this.how !== "gold" && !(this.how in STRIKES) ? 0.08 : 0); // he saw the cross coming
-      if (!m.dive && this.clock - this.shotAt > wait) {
+      if (!m.dive && this.clock - this.shotAt > Math.max(BLINK, wait)) {
         const y = b.y + b.vy * eta - 0.5 * G * eta * eta,
           // he allows for some of the bend, the good ones for most of it
           read = 0.3 + n01(stat(m.card, "gkReflexes")) * 0.5,
@@ -1569,7 +1574,7 @@ export class Kick {
     if (this.wobble > 0) {
       // one full sway, so it ends up where it was going
       this.wobble -= dt;
-      b.spin = this.wobble > 0 && this.wobble < WOBBLE ? 55 * Math.cos((this.wobble / WOBBLE) * Math.PI * 2) : 0;
+      b.spin = this.wobble > 0 && this.wobble < WOBBLE ? 38 * Math.cos((this.wobble / WOBBLE) * Math.PI * 2) : 0;
     }
     if (b.spin) [b.vx, b.vz, b.spin] = bent(b.vx, b.vz, b.spin, dt);
     b.vy -= G * dt;
