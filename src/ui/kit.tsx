@@ -52,9 +52,8 @@ export function Toasts() {
 let ac: AudioContext | null = null;
 let out: GainNode;
 const busy: Record<string, number> = {};
-export function sfx(
-  kind: "tap" | "flip" | "win" | "lose" | "goal" | "walkout" | "coin" | "bid" | "beat" | "boom" | "whistle" | "crowd",
-) {
+/** The one audio context and its soft master; nothing while muted. */
+export function audio() {
   if (!useGame.getState().sound || typeof AudioContext === "undefined") return;
   try {
     if (!ac) {
@@ -65,10 +64,16 @@ export function sfx(
       out.gain.value = 0.5; // master volume
       out.connect(lp).connect(ac.destination);
     }
-    if (ac.state === "suspended") ac.resume();
+    if (ac.state === "suspended") ac.resume().catch(() => {});
+    return { ac, out };
   } catch {
     return;
   }
+}
+export function sfx(
+  kind: "tap" | "flip" | "win" | "lose" | "goal" | "walkout" | "coin" | "bid" | "beat" | "boom" | "whistle" | "crowd",
+) {
+  if (!audio() || !ac) return;
   const t = ac.currentTime;
   if (t < (busy[kind] ?? 0)) return; // a sound never overlaps itself
   busy[kind] = t + 0.12;
