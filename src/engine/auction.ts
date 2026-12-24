@@ -610,6 +610,8 @@ export function validAuction(x: unknown): x is AState {
     (s.stage === "auction" ||
       (!!s.result &&
         pair(s.result.score, isNum) &&
+        pair(s.result.strength, isNum) &&
+        [s.result.pens, s.result.shots, s.result.onTarget].every((p) => p == null || pair(p, isNum)) &&
         isSide(s.result.winner) &&
         Array.isArray(s.result.goals) &&
         s.result.goals.every((g) => !!g && isCard(g.cardId) && isSide(g.side) && isNum(g.min))))

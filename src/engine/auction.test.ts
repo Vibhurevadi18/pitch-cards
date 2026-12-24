@@ -244,6 +244,8 @@ describe("auction", () => {
           { ...st, bidders: [st.bidders[0]] },
           { ...st, deadline: "soon" },
           { ...st, result: undefined },
+          { ...st, result: { ...st.result, strength: undefined } },
+          { ...st, result: { ...st.result, shots: 5 } },
         ])
           expect(validAuction(bad)).toBe(false);
       }
