@@ -5,6 +5,7 @@ import type { Card } from "../engine/catalog";
 import { BALL, BAR, GOAL, LX, type Kick, type Man } from "../engine/kick";
 import { loadBodies, ramp, type Footballer, type Pose } from "./body3d";
 import { cutUrl } from "./CardView";
+import { makePickups } from "./pickups3d";
 import { makeStage, type Keep } from "./scene3d";
 import { stadium } from "./stadium3d";
 
@@ -170,7 +171,8 @@ export async function makeKick(el: HTMLElement, teams: [Card[], Card[]], calm: b
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const ground = stadium(scene, keep, phone, { home: "#1f9e8c", away: "#e2523a", names: ["YOU", "RIVALS"], calm }),
-    nets = [goal(scene, keep, 1), goal(scene, keep, -1)];
+    nets = [goal(scene, keep, 1), goal(scene, keep, -1)],
+    pickups = makePickups(scene, keep, calm);
 
   // the ball: big enough to follow
   const ball = new THREE.Mesh(
@@ -370,6 +372,7 @@ export async function makeKick(el: HTMLElement, teams: [Card[], Card[]], calm: b
     const b = k.ball,
       party = k.phase === "goal" || k.phase === "over";
     k.men.forEach((m, i) => body(men[i], m, k));
+    pickups.tick(dt, k, k.active[0]);
     if (k.beats.includes("goal")) {
       hit = 0;
       hitAt = [b.y, b.z, b.x > 0 ? 0 : 1];
