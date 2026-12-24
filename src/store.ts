@@ -294,6 +294,11 @@ export const useGame = create<State & Actions>()(
   ),
 );
 
+// two tabs share one save: take over what the other one wrote, or this one's next change would undo it
+globalThis.addEventListener?.("storage", (e) => {
+  if (e.key === useGame.persist.getOptions().name) void useGame.persist.rehydrate();
+});
+
 export const cardOf = (id: string) => getCard(id) ?? CATALOG.base[0];
 
 /** Coins you get for selling these cards. */

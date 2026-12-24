@@ -190,3 +190,18 @@ it("switching devices does not pile up backups of saves the account already has"
   await a.refocus();
   expect(backups(a.store)).toHaveLength(0);
 });
+
+it("a second tab takes over what the first one played instead of overwriting it", async () => {
+  const a = await device();
+  a.game.setState({ profile: me, xp: 10 });
+  await a.logIn();
+  const b = await device(a.store);
+  await b.logIn();
+  b.game.setState({ xp: 900 });
+  await b.refocus();
+  expect(row!.save.xp).toBe(900);
+  a.events.get("storage")!({ key: "pitch-cards-v2" });
+  a.game.setState({ coins: 5 });
+  await a.refocus();
+  expect(row!.save).toMatchObject({ xp: 900, coins: 5 });
+});
