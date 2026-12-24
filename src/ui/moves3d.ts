@@ -7,6 +7,7 @@ import {
   LX,
   SWING,
   TRICKS,
+  under,
   type Act,
   type Air,
   type Kick,
@@ -206,8 +207,7 @@ function touches(f: Footballer, m: Man, act: Air, ball: THREE.Vector3, dir: numb
 export function soon(m: Man, k: Kick) {
   const b = k.ball;
   if (!(m.armed || m.y > 0) || m.stun || k.owner >= 0 || k.phase !== "play") return;
-  const land = (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 2 * G * (b.y - 1.15)))) / G,
-    top = Math.max(5, Math.hypot(m.vx, m.vz)),
+  const top = Math.max(5, Math.hypot(m.vx, m.vz)),
     at = V(m.x, 0, m.z),
     v = V(m.vx, 0, m.vz),
     // where everybody will be: with a rival near he goes up for it, left alone he lets it drop
@@ -236,7 +236,8 @@ export function soon(m: Man, k: Kick) {
       at.addScaledVector(v, dt); // nobody steers in the air
       continue;
     }
-    const to = V(b.x + b.vx * land - at.x, 0, b.z + b.vz * land - at.z),
+    const go = under({ ...p, vx: b.vx, vy: b.vy - G * t, vz: b.vz }, { ...m, x: at.x, z: at.z, dir }),
+      to = V(go.x - at.x, 0, go.z - at.z),
       d = to.length();
     v.lerp(to.multiplyScalar(d < 0.3 ? 0 : (top * Math.min(1, d / 1.8)) / d), 1 - Math.exp(-9 * dt));
     at.addScaledVector(v, dt);

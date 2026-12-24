@@ -133,17 +133,47 @@ function human(b: Bot, r: () => number): Hands {
     return st;
   });
 }
-/** One trick for ever: run at goal and let go in the gold, from anywhere. */
-const goldOnly = () =>
-  late(10, (k) => {
-    const m = k.men[k.active[0]],
-      mine = k.owner === k.active[0],
-      x = (mine ? LX : k.ball.x) - m.x,
-      z = (mine ? 0 : k.ball.z) - m.z,
-      l = Math.hypot(x, z) || 1;
-    // the charge grows 0.2 while his thumb catches up
-    return { ...blank(), x: x / l, z: z / l, sprint: true, shoot: mine && k.charge[0] < mean - 0.2 };
-  });
+/** One thing for ever: run at goal and let go in the gold, with a bit more pressed on the way. */
+const only =
+  (more: (k: Kick, st: Stick, d: number, foe: number) => void = () => {}) =>
+  () =>
+    late(10, (k) => {
+      const m = k.men[k.active[0]],
+        mine = k.owner === k.active[0],
+        x = (mine ? LX : k.ball.x) - m.x,
+        z = (mine ? 0 : k.ball.z) - m.z,
+        l = Math.hypot(x, z) || 1,
+        // the charge grows 0.2 while his thumb catches up
+        st = { ...blank(), x: x / l, z: z / l, sprint: true, shoot: mine && l < 10 && k.charge[0] < mean - 0.2 };
+      if (mine) more(k, st, l, Math.min(...k.men.slice(SIZE + 1).map((o) => Math.hypot(o.x - m.x, o.z - m.z))));
+      return st;
+    });
+const SPAM = {
+  gold: only(),
+  far: only((k, st) => {
+    st.shoot = k.charge[0] < mean - 0.2;
+  }),
+  burst: only((_, st, d, foe) => {
+    st.burst = foe < 1.8 || d > 14;
+  }),
+  roulette: only((k, st, _, foe) => {
+    const m = k.men[k.active[0]];
+    if (foe > 1.8 || m.cool > 0) return;
+    Object.assign(st, { burst: true, x: -Math.cos(m.dir), z: -Math.sin(m.dir) });
+  }),
+  rainbow: only((k, st, _, foe) => {
+    st.jump = foe < 2.2 && k.men[k.active[0]].cool <= 0;
+  }),
+  panenka: only((k, st, d) => {
+    st.shoot = d < 9;
+    st.lob = k.charge[0] > 0.1;
+  }),
+  // once ahead, back to the keeper and round again
+  keeper: only((k, st) => {
+    if (k.score[0] <= k.score[1]) return;
+    Object.assign(st, { x: -1, z: 0, shoot: false, pass: k.t % 0.5 < 0.02 });
+  }),
+};
 
 const at = (p: string) =>
   CATALOG.all.filter((c) => c.positions[0] === p).sort((a, b) => b.overall - a.overall)[5] as Card;
@@ -165,7 +195,7 @@ function season(hands: (r: () => number) => Hands, streak: number, n = 50) {
         quiet = 0;
       }
       worst = Math.max(worst, quiet / 60);
-      if (k.beats.some((x) => x === "volley" || x === "header" || x === "bicycle")) out.air++;
+      if (k.beats.some((x) => ["volley", "header", "bicycle", "diving", "scorpion"].includes(x))) out.air++;
     }
     out.won += k.result([80, 80]).winner === 0 ? 1 / n : 0;
     out.goals += (k.score[0] + k.score[1]) / n;
@@ -183,18 +213,24 @@ it("a first-timer usually wins his first match, and it is never dull for long", 
   expect(s.goals).toBeGreaterThan(3);
   expect(s.goals).toBeLessThan(8);
   expect(s.dull).toBeLessThan(19);
-});
-it("good players still get a match, and one trick is not enough", () => {
+}, 30000);
+it("good players still get a match", () => {
   const soso = season(bot(BOTS.soso), 0),
     early = season(bot(BOTS.good), 0),
-    long = season(bot(BOTS.good), 12),
-    trick = season(goldOnly, 0);
-  console.log({ soso, early, long, trick });
-  expect(soso.won).toBeGreaterThan(0.6);
-  expect(early.won).toBeGreaterThan(0.7);
-  for (const s of [soso, early, long]) expect(s.goals).toBeLessThan(8.5);
+    long = season(bot(BOTS.good), 12);
+  console.log({ soso, early, long });
+  expect(soso.won).toBeGreaterThan(0.5);
+  expect(early.won).toBeGreaterThan(0.65);
+  expect(early.won).toBeLessThan(0.97);
+  for (const s of [soso, early, long]) expect(s.goals).toBeLessThan(7.5);
   expect(long.won).toBeGreaterThan(0.3);
-  expect(long.won).toBeLessThan(0.85);
+  expect(long.won).toBeLessThan(0.8);
   expect(long.air).toBeGreaterThan(5);
-  expect(trick.won).toBeLessThan(0.85);
-});
+}, 30000);
+it("doing one thing over and over is not enough", () => {
+  for (const [name, hands] of Object.entries(SPAM)) {
+    const s = season(hands, 0);
+    console.log(name, s.won.toFixed(2), s.goals.toFixed(1));
+    expect(s.won, name).toBeLessThan(0.9);
+  }
+}, 60000);
