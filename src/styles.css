@@ -6572,7 +6572,7 @@ button.brand {
   margin: 0 auto;
 }
 .xi-pitch .pslot .card {
-  --w: clamp(56px, min(7vw, 9vh), 92px);
+  --w: clamp(56px, min(7vw, 8.4vh), 92px);
 }
 /* wide screens: a wider pitch and cards sized by its height, so lines of players never sit on each other */
 @media (min-width: 900px) {
@@ -6580,7 +6580,7 @@ button.brand {
     aspect-ratio: 0.98;
   }
   .xi-pitch .pslot {
-    transform: translate(-50%, -55%);
+    transform: translate(-50%, -57%);
   }
 }
 .xi-pitch .slotbtn {
