@@ -55,6 +55,10 @@ interface State {
   // a match whose result is known but not yet shown: paid when its result screen shows (or you leave), once per id
   xiPending: { id: string; won: boolean; online: boolean } | null;
   xiLast: string;
+  aucStreak: number; // auctions won in a row, and the best run
+  aucBest: number;
+  luckyStreak: number; // lucky draw matches won in a row: its own run, so quick games never feed the auction's bonus
+  luckyBest: number;
 }
 interface Actions {
   buyPack: (
@@ -95,6 +99,10 @@ export const initial = (): State => ({
   xiBest: 0,
   xiPending: null,
   xiLast: "",
+  aucStreak: 0,
+  aucBest: 0,
+  luckyStreak: 0,
+  luckyBest: 0,
 });
 
 export const STORE_VERSION = 5;
@@ -117,6 +125,10 @@ const PERSISTED = [
   "xiBest",
   "xiPending",
   "xiLast",
+  "aucStreak",
+  "aucBest",
+  "luckyStreak",
+  "luckyBest",
 ] as const;
 /** The fields that are saved (locally and to the cloud). */
 export const persistedOf = (s: State & Actions) =>
@@ -281,6 +293,11 @@ export const useGame = create<State & Actions>()(
     },
   ),
 );
+
+// two tabs share one save: take over what the other one wrote, or this one's next change would undo it
+globalThis.addEventListener?.("storage", (e) => {
+  if (e.key === useGame.persist.getOptions().name) void useGame.persist.rehydrate();
+});
 
 export const cardOf = (id: string) => getCard(id) ?? CATALOG.base[0];
 

@@ -33,7 +33,7 @@ import { getManager } from "../data/managers";
 import { CardView } from "../ui/CardView";
 import { Confetti } from "../ui/PackOpening";
 import { FullTime, Highlights } from "../ui/Highlights";
-import { Coin, openDetail, sfx } from "../ui/kit";
+import { Coin, openDetail, sfx, useScrollTo } from "../ui/kit";
 import { useRoom } from "../net/room";
 import { useGame } from "../store";
 import { Banner, NetBadge, shareOut } from "./Auction";
@@ -415,6 +415,7 @@ interface MatchProps {
 function Match(p: MatchProps) {
   const [{ bs, result }] = useState(() => playXI(p.names, p.teams, p.seed));
   const [phase, setPhase] = useState<"faceoff" | "live" | "final">("faceoff");
+  const top = useScrollTo<HTMLDivElement>(phase);
   useEffect(() => {
     useGame.getState().xiStart(p.id, result.winner === p.me, p.online);
   }, [p.id]);
@@ -434,7 +435,7 @@ function Match(p: MatchProps) {
     them = (1 - p.me) as 0 | 1,
     r = result;
   return (
-    <div className="xi-end">
+    <div className="xi-end" ref={top}>
       <Final won={won} prize={prizeFor(p.online, won)} />
       <section className={`panel xi-result ${won ? "win" : "lose"}`}>
         <div className="xi-score num">
@@ -522,6 +523,7 @@ function FaceOff({ names, teams, onDone }: { names: [string, string]; teams: [Te
     [teams],
   );
   const [step, setStep] = useState(0); // duels revealed so far
+  const top = useScrollTo<HTMLElement>(0);
   const done = step >= duels.length;
   useEffect(() => {
     const t = setTimeout(
@@ -540,7 +542,7 @@ function FaceOff({ names, teams, onDone }: { names: [string, string]; teams: [Te
   const tally = [0, 1].map((s) => duels.slice(0, step).filter((d) => d.w === s).length);
   const cur = duels[step - 1];
   return (
-    <section className="panel xi-faceoff">
+    <section className="panel xi-faceoff" ref={top}>
       <span className="eyebrow">Line-up face-off</span>
       <div className="xi-fohead">
         <b className="p0">{names[0]}</b>

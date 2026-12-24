@@ -27,7 +27,7 @@ import {
 import { suggest } from "../data/careers";
 import { CardView, Flag, cutUrl } from "../ui/CardView";
 import { Confetti } from "../ui/PackOpening";
-import { Coin, sfx, toast } from "../ui/kit";
+import { Coin, sfx, toast, useScrollTo } from "../ui/kit";
 import { useRoom } from "../net/room";
 import { useGame } from "../store";
 import { Banner, NetBadge, shareOut } from "./Auction";
@@ -315,6 +315,7 @@ function Board({ d, mine, prize, onPick, onAgain, onLeave }: BoardProps) {
     const t = setTimeout(() => setSeen((x) => x + 1), REVEAL_MS);
     return () => clearTimeout(t);
   }, [revealing, seen]);
+  const top = useScrollTo<HTMLElement>(seen);
   const iWon = mine.length === 1 && win === mine[0],
     paid = useRef(false);
   useEffect(() => {
@@ -324,7 +325,7 @@ function Board({ d, mine, prize, onPick, onAgain, onLeave }: BoardProps) {
     if (iWon && prize) toast(useGame.getState().grant({ kind: "coins", n: prize }));
   }, [over]);
   return (
-    <section className="sd">
+    <section className="sd" ref={top}>
       <header className="sd-head">
         {([0, 1] as const).map((s) => (
           <div key={s} className={`sd-tot p${s} ${shown && tot[s] > tot[1 - s] ? "lead" : ""}`}>

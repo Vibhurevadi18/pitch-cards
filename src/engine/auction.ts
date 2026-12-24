@@ -66,6 +66,9 @@ export interface MatchResult {
   pens?: [number, number];
   winner: 0 | 1;
   strength: [number, number];
+  /** only when the match was played by hand */
+  shots?: [number, number];
+  onTarget?: [number, number];
 }
 export interface AState {
   setup: AuctionSetup;
@@ -97,7 +100,9 @@ export type AAction =
   | { type: "pass"; side: 0 | 1 }
   | { type: "seal"; side: 0 | 1; amount: number }
   | { type: "nominate"; side: 0 | 1; idx: number }
-  | { type: "rematch" };
+  | { type: "rematch" }
+  /** the match was played by hand (vs AI): its result replaces the simulated one. Never accepted from the network. */
+  | { type: "played"; result: MatchResult };
 
 const card = (id: string) => getCard(id)!;
 export const openSlots = (b: Bidder, formation: string) => FORMATIONS[formation].filter((s) => !b.team[s.id]);
@@ -197,7 +202,7 @@ export const FAMOUS_LEGENDS = new Set([
   "Gareth Bale",
   "Mesut Özil",
 ]);
-const fame = (c: Card) =>
+export const fame = (c: Card) =>
   bandOf(c) === "legend" ? (FAMOUS_LEGENDS.has(c.name) ? 1.5 : 0) : (FAME[c.club] ?? 1) * (c.overall >= 85 ? 1.3 : 1);
 
 /** Next player up: a position at least one bidder still needs (shared needs come up more). */
@@ -471,6 +476,13 @@ function sealedResult(st: AState, now: number, rand: () => number): AState {
 
 export function auctionReducer(st: AState, act: AAction, now: number, rand: () => number = Math.random): AState {
   const f = st.setup.formation;
+  if (act.type === "played") {
+    if (!st.result) return st;
+    const wins = [...st.wins] as [number, number];
+    wins[st.result.winner]--;
+    wins[act.result.winner]++;
+    return { ...st, result: act.result, wins };
+  }
   if (act.type === "rematch") return newAuction({ ...st.setup, recent: recentAfter(st) }, now, st.wins, rand);
   if (act.type === "tick") {
     st = { ...st, now };
@@ -598,6 +610,8 @@ export function validAuction(x: unknown): x is AState {
     (s.stage === "auction" ||
       (!!s.result &&
         pair(s.result.score, isNum) &&
+        pair(s.result.strength, isNum) &&
+        [s.result.pens, s.result.shots, s.result.onTarget].every((p) => p == null || pair(p, isNum)) &&
         isSide(s.result.winner) &&
         Array.isArray(s.result.goals) &&
         s.result.goals.every((g) => !!g && isCard(g.cardId) && isSide(g.side) && isNum(g.min))))

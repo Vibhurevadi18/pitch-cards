@@ -90,3 +90,4 @@ Thomas Müller: Michael Kranewitter, CC BY 3.0 at, https://commons.wikimedia.org
 Petr Čech: Warrenfish, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Petr_%C4%8Cech_Chelsea_2013.jpg
 
 More photo credits (Home and packs): /stars/CREDITS.txt
+Match player body: "3D Male Base (Rigged)" by orange-juice-games.itch.io / BoQsc, https://github.com/BoQsc/Godot-Male-Base-Mesh (CC0)

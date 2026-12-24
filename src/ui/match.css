@@ -1,0 +1,710 @@
+/* The match you play yourself: big-screen lights over a floodlit pitch. Black glass, amber bulbs, no chrome. */
+.pm3 {
+  --amber: #ffb52e;
+  --us: #35e0c4;
+  --them: #ff6a50;
+  --glass: rgba(7, 10, 20, 0.72);
+  --edge: rgba(255, 255, 255, 0.2);
+  --sat: env(safe-area-inset-top);
+  --sab: env(safe-area-inset-bottom);
+  --sal: env(safe-area-inset-left);
+  --sar: env(safe-area-inset-right);
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: #0a1020;
+  color: #fff;
+  font:
+    700 16px / 1.2 "Saira Condensed",
+    var(--ff);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pm3-view,
+.pm3-pad {
+  position: absolute;
+  inset: 0;
+}
+.pm3-view canvas {
+  display: block;
+}
+/* the right thumb's near misses must not grab the stick */
+.by-touch .pm3-pad {
+  right: 46%;
+}
+.pm3-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* the board */
+.pm3 header {
+  position: absolute;
+  z-index: 1;
+  inset: calc(8px + var(--sat)) calc(10px + var(--sar)) auto calc(10px + var(--sal));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.pm3-led {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  max-width: 520px;
+  height: 46px;
+  border: 2px solid #2a3042;
+  border-radius: 6px;
+  background: #05070d;
+  box-shadow:
+    inset 0 0 14px rgba(255, 181, 46, 0.1),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.pm3-score {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 0 10px;
+}
+.pm3-score.them {
+  justify-content: flex-start;
+}
+.pm3-score span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+/* bulbs: a fine black grid over bright digits */
+.pm3-led b {
+  position: relative;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 42px;
+  font-variant-numeric: tabular-nums;
+}
+.pm3-led b::after {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+  background:
+    repeating-linear-gradient(rgba(5, 7, 13, 0.6) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(5, 7, 13, 0.6) 0 1px, transparent 1px 3px);
+}
+.pm3-led .us {
+  color: var(--us);
+  text-shadow: 0 0 12px var(--us);
+}
+.pm3-led .them b,
+.pm3-led b.them {
+  color: var(--them);
+  text-shadow: 0 0 12px var(--them);
+}
+.pm3-clock {
+  min-width: 64px;
+  padding: 0 8px;
+  border: solid #2a3042;
+  border-width: 0 2px;
+  color: var(--amber);
+  text-align: center;
+  text-shadow: 0 0 12px rgba(255, 181, 46, 0.8);
+}
+.pm3-clock.late {
+  color: #ff4a3d;
+  text-shadow: 0 0 12px #ff4a3d;
+}
+.pm3-skip {
+  min-width: 52px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1.5px solid var(--edge);
+  border-radius: 6px;
+  background: var(--glass);
+  font: inherit;
+  touch-action: manipulation;
+}
+
+/* your man, and the star filling round him */
+.pm3-who {
+  position: absolute;
+  left: calc(10px + var(--sal));
+  top: calc(64px + var(--sat));
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.pm3-who[hidden] {
+  display: none;
+}
+.pm3-who > i {
+  padding: 4px;
+  border-radius: 9px;
+  background: conic-gradient(var(--amber) calc(var(--star, 0) * 1turn), rgba(5, 7, 13, 0.75) 0);
+}
+.pm3-who.full > i {
+  background: #ffe27a;
+  box-shadow: 0 0 18px 3px var(--amber);
+}
+.pm3-who.fire > i {
+  background: conic-gradient(#ff5a1f calc(var(--star, 0) * 1turn), rgba(5, 7, 13, 0.75) 0);
+  box-shadow: 0 0 18px 4px #ff5a1f;
+}
+.pm3-who .card {
+  --w: 46px;
+}
+.pm3-who > b {
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--glass);
+  font-size: 15px;
+}
+
+/* power-ups running */
+.pm3-powers {
+  position: absolute;
+  top: calc(64px + var(--sat));
+  display: flex;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pm3-powers.us {
+  left: calc(76px + var(--sal));
+}
+.pm3-powers.them {
+  right: calc(10px + var(--sar));
+  flex-direction: row-reverse;
+}
+.pm3-powers li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--us);
+  border-radius: 8px;
+  background: var(--glass);
+}
+.pm3-powers.them li {
+  border-color: var(--them);
+}
+.pm3-powers svg {
+  width: 20px;
+  fill: #fff;
+}
+.pm3-powers b {
+  position: absolute;
+  right: -4px;
+  bottom: -6px;
+  min-width: 17px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #05070d;
+  color: var(--amber);
+  font-size: 14px;
+  line-height: 17px;
+  text-align: center;
+}
+
+/* thumbs */
+.pm3-stick {
+  position: absolute;
+  left: calc(82px + var(--sal));
+  top: calc(100% - 96px - var(--sab));
+  width: 112px;
+  height: 112px;
+  translate: -50% -50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: rgba(7, 10, 20, 0.28);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.pm3-stick b {
+  position: absolute;
+  inset: 28px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.pm3-btns button {
+  position: absolute;
+  right: calc(var(--x) - 33px + var(--sar));
+  bottom: calc(var(--y) - 33px + var(--sab));
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 66px;
+  height: 66px;
+  padding: 0;
+  border: 2.5px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  background: var(--glass);
+  color: #fff;
+  font:
+    800 18px / 1 "Saira Condensed",
+    var(--ff);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+/* an arc round the thumb that rests on Shoot */
+.pm3-btns .shoot {
+  --x: 50px;
+  --y: 54px;
+  width: 92px;
+  height: 92px;
+  border-color: #fff3cf;
+  background: var(--amber);
+  color: #1b1204;
+  font-size: 23px;
+}
+.pm3-btns .pass {
+  --x: 157px;
+  --y: 44px;
+}
+.pm3-btns .lob {
+  --x: 132px;
+  --y: 117px;
+}
+.pm3-btns .burst {
+  --x: 60px;
+  --y: 153px;
+}
+/* small, and outside the arc: a long way from Shoot */
+.pm3-btns .jump {
+  --x: 122px;
+  --y: 183px;
+  width: 54px;
+  height: 54px;
+  font-size: 16px;
+}
+.pm3-btns .star {
+  --x: 64px;
+  --y: 236px;
+  width: 82px;
+  height: 82px;
+  border: 0;
+  background: none;
+  color: #3a2200;
+  animation: pm3-pulse 0.7s ease-in-out infinite alternate;
+}
+.star svg {
+  position: absolute;
+  inset: 0;
+  fill: #ffd84a;
+  stroke: #fff;
+  stroke-width: 0.8;
+  filter: drop-shadow(0 0 10px var(--amber));
+}
+.pm3-btns .star span {
+  position: relative;
+  width: 40px;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 0.95;
+}
+@keyframes pm3-pulse {
+  to {
+    scale: 1.14;
+  }
+}
+.pm3-btns.off .shoot {
+  border-color: #ffd9d0;
+  background: #f0503a;
+  color: #fff;
+}
+.pm3-btns.volley .shoot {
+  border-color: #fff;
+  background: #c8ff3d;
+  box-shadow: 0 0 22px #c8ff3d;
+  animation: pm3-pulse 0.25s ease-in-out infinite alternate;
+}
+.pm3-btns .lit {
+  border-color: var(--us);
+  background: #0c5e53;
+}
+.pm3-btns .down {
+  scale: 0.92;
+  border-color: var(--amber);
+}
+/* Burst coming back */
+.pm3-btns .cool {
+  border-color: transparent;
+  background:
+    linear-gradient(#10141f, #10141f) padding-box,
+    conic-gradient(rgba(255, 255, 255, 0.18) calc(var(--cool) * 1turn), var(--amber) 0) border-box;
+  border-width: 5px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* the shot: where it is going, and how hard */
+.pm3-meter {
+  position: absolute;
+  left: 50%;
+  bottom: calc(262px + var(--sab));
+  translate: -50%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.pm3-meter .goal {
+  position: relative;
+  width: 84px;
+  height: 30px;
+  border: solid #fff;
+  border-width: 3px 3px 0;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.28) 0 25%, rgba(7, 10, 20, 0.45) 0 50%) 0 0 / 8px 8px;
+}
+.pm3-meter .goal::after {
+  content: "";
+  position: absolute;
+  left: calc(50% + var(--aim) * 32px);
+  bottom: 3px;
+  width: 16px;
+  height: 16px;
+  translate: -50%;
+  border: 2px solid #05070d;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.pm3-meter div {
+  position: relative;
+  width: 176px;
+  height: 18px;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 5px;
+  background: #05070d;
+}
+.pm3-meter em {
+  position: absolute;
+  inset: 0 auto;
+  background: rgba(255, 200, 40, 0.3);
+  box-shadow: inset 0 0 0 2px #ffd84a;
+}
+.pm3-meter u {
+  position: absolute;
+  inset: 2px auto 2px 0;
+  width: calc(var(--charge) * 100%);
+  background: #fff;
+}
+.pm3-meter.gold div {
+  border-color: #ffd84a;
+  box-shadow: 0 0 18px #ffd84a;
+}
+.pm3-meter.gold u {
+  background: #ffd84a;
+}
+
+/* words: small on the ticker while the ball is live, big only when it is dead */
+.pm3-say p {
+  position: absolute;
+  left: 50%;
+  top: calc(112px + var(--sat));
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100% - 150px);
+  margin: 0;
+  padding: 5px 12px;
+  border: 2px solid #2a3042;
+  border-radius: 6px;
+  background: #05070d;
+  color: var(--amber);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  text-shadow: 0 0 10px rgba(255, 181, 46, 0.6);
+  animation: pm3-in 0.18s ease-out;
+}
+.pm3-say .them {
+  color: var(--them);
+  text-shadow: none;
+}
+.pm3-say .tip {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-shadow: none;
+}
+.pm3-say .big {
+  width: 100%;
+  max-width: none;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #ffd84a;
+  font-size: clamp(58px, 15vw, 132px);
+  font-weight: 800;
+  line-height: 0.9;
+  -webkit-text-stroke: 8px #05070d;
+  paint-order: stroke fill;
+  text-shadow: none;
+  animation: pm3-slam 0.26s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.pm3-say .big.them {
+  color: var(--them);
+}
+.pm3-say small {
+  display: block;
+  color: #fff;
+  font-size: 0.4em;
+}
+@keyframes pm3-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pm3-slam {
+  from {
+    opacity: 0;
+    scale: 1.8;
+  }
+}
+.pm3-hero {
+  position: absolute;
+  inset: auto 0 calc(230px + var(--sab));
+  display: grid;
+  justify-items: center;
+  animation: pm3-rise 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes pm3-rise {
+  from {
+    transform: translateY(60px) rotate(-14deg) scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* before kick-off */
+.pm3-how {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(420px, calc(100% - 24px));
+  height: fit-content;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 22px 16px 16px;
+  border: 2px solid #2a3042;
+  border-radius: 12px;
+  background: rgba(5, 7, 13, 0.92);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.pm3-how h2 {
+  color: var(--amber);
+  font:
+    800 54px / 0.9 "Saira Condensed",
+    var(--ff);
+  text-shadow: 0 0 22px rgba(255, 181, 46, 0.55);
+}
+.pm3-how p {
+  margin: 0;
+  font-size: 18px;
+  text-align: center;
+}
+.pm3-team {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.pm3-team .card {
+  --w: min(84px, 16vw);
+}
+.pm3-go {
+  width: 100%;
+  min-height: 60px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--amber);
+  color: #1b1204;
+  font:
+    800 28px / 1 "Saira Condensed",
+    var(--ff);
+  touch-action: manipulation;
+}
+.pm3-go:disabled {
+  opacity: 0.6;
+}
+
+/* keys and gamepad: a strip of hints that bows out, bar whatever matters right now */
+.pm3:not(.by-touch) .pm3-stick {
+  display: none;
+}
+.pm3:not(.by-touch) .pm3-btns {
+  position: absolute;
+  inset: auto 0 22px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.pm3:not(.by-touch) .pm3-btns button {
+  position: relative;
+  inset: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: 44px;
+  padding: 0 14px 0 8px;
+  border-width: 2px;
+  border-radius: 8px;
+  font-size: 19px;
+  transition: opacity 0.4s;
+}
+.pm3:not(.by-touch) .quiet button:not(.keep) {
+  opacity: 0;
+  pointer-events: none;
+}
+.pm3:not(.by-touch) .star {
+  order: -1;
+  background: #ffd84a;
+}
+.pm3:not(.by-touch) .star svg {
+  position: static;
+  width: 24px;
+  fill: #3a2200;
+  stroke: none;
+  filter: none;
+}
+.pm3:not(.by-touch) .star span {
+  width: auto;
+  margin: 0;
+  font-size: 19px;
+}
+.pm3 kbd {
+  min-width: 28px;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 5px;
+  background: #fff;
+  color: #05070d;
+  font:
+    800 16px / 1.1 "Saira Condensed",
+    var(--ff);
+  text-align: center;
+}
+.pm3:not(.by-touch) .pm3-meter {
+  bottom: 84px;
+}
+.pm3:not(.by-touch) .pm3-who {
+  left: 22px;
+  top: auto;
+  bottom: 22px;
+}
+.pm3:not(.by-touch) .pm3-who .card {
+  --w: 76px;
+}
+.pm3:not(.by-touch) .pm3-powers.us {
+  left: calc(10px + var(--sal));
+}
+
+/* phone on its side */
+@media (max-height: 480px) {
+  .pm3-meter {
+    bottom: calc(14px + var(--sab));
+  }
+  .pm3-btns .star {
+    --x: 238px;
+    --y: 60px;
+  }
+  .pm3-say p {
+    top: calc(64px + var(--sat));
+  }
+  .pm3-say .big {
+    font-size: 64px;
+  }
+  .pm3-hero {
+    inset: auto 0 14px;
+  }
+  .pm3-hero .card {
+    --w: 100px;
+  }
+  .pm3-how {
+    inset: 58px 0 6px;
+    width: min(560px, calc(100% - 24px));
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .pm3-how h2 {
+    font-size: 38px;
+  }
+}
+@media (min-width: 740px) {
+  .pm3 header {
+    grid-template-columns: 1fr minmax(0, 520px) 1fr;
+  }
+  .pm3-led {
+    grid-column: 2;
+  }
+  .pm3-skip {
+    justify-self: end;
+  }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .pm3 header {
+    inset: 18px 22px auto;
+  }
+  .pm3-led {
+    height: 58px;
+    font-size: 20px;
+  }
+  .pm3-led b {
+    font-size: 44px;
+    line-height: 54px;
+  }
+  .pm3-powers {
+    top: 22px;
+    gap: 9px;
+  }
+  .pm3-powers li {
+    width: 46px;
+    height: 46px;
+  }
+  .pm3-powers svg {
+    width: 28px;
+  }
+  .pm3-powers.us {
+    left: 22px !important;
+  }
+  .pm3-powers.them {
+    right: 100px;
+  }
+  .pm3-say p {
+    top: 92px;
+    font-size: 28px;
+  }
+  .pm3-say .tip {
+    font-size: 24px;
+  }
+  .pm3-hero {
+    inset: auto 40px 40px auto;
+  }
+  .pm3-how {
+    width: 560px;
+    padding: 30px 28px 28px;
+  }
+  .pm3-team .card {
+    --w: 100px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm3 *,
+  .pm3-btns button {
+    animation: none !important;
+    transition: none !important;
+  }
+}

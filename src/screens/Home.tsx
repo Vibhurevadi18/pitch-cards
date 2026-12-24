@@ -5,7 +5,6 @@ import { corridor, halo, makeStage, neon } from "../ui/scene3d";
 import { useGame } from "../store";
 import { sfx } from "../ui/kit";
 import type { TabId } from "../App";
-import "./home.css";
 
 type Stop = {
   tab: TabId;
@@ -148,7 +147,8 @@ function build(el: HTMLElement, STOPS: Stop[], at: { current: number }, still: b
     p = still ? at.current : at.current - 0.55,
     t = 0,
     sway = 0,
-    nod = 0;
+    nod = 0,
+    loading = 0;
   const ptr = { x: 0, y: 0 },
     move = (e: PointerEvent) => {
       if (e.pointerType === "mouse") {
@@ -178,6 +178,12 @@ function build(el: HTMLElement, STOPS: Stop[], at: { current: number }, still: b
       hall.key.color.copy(tint);
       hall.key.position.set(side, 3.6, -p * GAP - 1.6);
       hall.fill.position.set(-2.5, 3.4, -p * GAP + 4);
+      // the face on screen gets the whole connection; the rest follow one at a time, nearest first
+      people[at.current].load();
+      for (let d = 1; !loading && d < STOPS.length; d++) {
+        people[at.current + d]?.load();
+        if (!loading) people[at.current - d]?.load();
+      }
       people.forEach(({ g, mats, back: b, lit }, i) => {
         const d = cam.position.z + i * GAP;
         g.position.x = side - sway * 0.5;
@@ -218,6 +224,7 @@ function build(el: HTMLElement, STOPS: Stop[], at: { current: number }, still: b
     glow.position.set(0, 2.4, -0.4);
     glow.renderOrder = 4;
     g.add(glow);
+    const todo: (() => void)[] = [];
     const mats = s.art.map((a, k) => {
       const m = keep(
         new THREE.MeshBasicMaterial({
@@ -232,23 +239,32 @@ function build(el: HTMLElement, STOPS: Stop[], at: { current: number }, still: b
       mesh.visible = false;
       mesh.renderOrder = 5 + k;
       g.add(mesh);
-      keep(
-        loader.load(`/${s.dark ? "cutouts" : "stars"}/${a}.webp`, (tex) => {
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.anisotropy = 8;
-          m.map = tex;
-          m.needsUpdate = true;
-          const r = tex.image.width / tex.image.height,
-            two = s.art.length > 1,
-            h = two ? 4.2 : s.dark ? 5 : Math.min(5, 4.7 / r);
-          mesh.scale.set(h * r, h, 1);
-          mesh.position.set(two ? (k ? 1 : -1) : 0, h / 2 - (s.dark ? 0.1 : 0.7), k * 0.2);
-          mesh.visible = true;
-        }),
-      );
+      todo.push(() => {
+        loading++;
+        keep(
+          loader.load(
+            `/${s.dark ? "cutouts" : "stars"}/${a}.webp`,
+            (tex) => {
+              loading--;
+              tex.colorSpace = THREE.SRGBColorSpace;
+              tex.anisotropy = 8;
+              m.map = tex;
+              m.needsUpdate = true;
+              const r = tex.image.width / tex.image.height,
+                two = s.art.length > 1,
+                h = two ? 4.2 : s.dark ? 5 : Math.min(5, 4.7 / r);
+              mesh.scale.set(h * r, h, 1);
+              mesh.position.set(two ? (k ? 1 : -1) : 0, h / 2 - (s.dark ? 0.1 : 0.7), k * 0.2);
+              mesh.visible = true;
+            },
+            undefined,
+            () => loading--,
+          ),
+        );
+      });
       return m;
     });
-    return { g, mats, back, lit: s.dark ? 0.85 : 0.18 };
+    return { g, mats, back, load: () => todo.splice(0).forEach((f) => f()), lit: s.dark ? 0.85 : 0.18 };
   });
   addEventListener("pointermove", move);
   st.start();
@@ -340,9 +356,22 @@ export default function Home({ go }: { go: (t: TabId) => void }) {
       <div className="tn-copy" key={i} aria-live="polite">
         <h1>{s.name}</h1>
         <p>{live}</p>
-        <button className="tn-go" onClick={() => go(s.tab)}>
-          {s.cta}
-        </button>
+        <div className="tn-ctas">
+          <button className="tn-go" onClick={() => go(s.tab)}>
+            {s.cta}
+          </button>
+          {s.tab === "auction" && (
+            <button
+              className="tn-go lk-home"
+              onClick={() => {
+                history.replaceState(null, "", "#lucky");
+                go("auction");
+              }}
+            >
+              🎰 Lucky draw
+            </button>
+          )}
+        </div>
       </div>
       <nav className="tn-rail" ref={rail} aria-label="Modes">
         {STOPS.map((x, k) => (

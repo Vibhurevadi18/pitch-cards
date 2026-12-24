@@ -1,5 +1,7 @@
 /* Auction Draft: two players, same device or online. Players come up one at a time, you
    bid against each other (live, or sealed bids). When both XIs are full the stronger one wins. */
+import { rivalFor } from "../engine/rivals";
+import { Ladder } from "../ui/Rivals";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { getCard, type Card } from "../engine/catalog";
@@ -41,7 +43,9 @@ import { Confetti, glowOf } from "../ui/PackOpening";
 import { ask, Coin, openDetail, sfx, toast } from "../ui/kit";
 import { useDriver } from "../ui/useDriver";
 import { FullTime, Highlights } from "../ui/Highlights";
-import { useRoom } from "../net/room";
+import { PlayMatch } from "../ui/PlayMatch";
+import { LuckyDraw } from "../ui/LuckyDraw";
+import { preloadRoom, useRoom } from "../net/room";
 import { useGame } from "../store";
 
 const KEYS = [
@@ -82,7 +86,8 @@ const defaultSetup = (): AuctionSetup => {
 };
 
 type Mode =
-  | { kind: "solo"; setup: AuctionSetup }
+  | { kind: "solo"; setup: AuctionSetup; auto?: boolean }
+  | { kind: "lucky"; name: string }
   | { kind: "local"; setup: AuctionSetup }
   | { kind: "host"; setup: AuctionSetup }
   | { kind: "guest"; code: string; name: string };
@@ -95,7 +100,8 @@ export default function Auction() {
   }, [mode]); // a focused button lower down must not scroll phones past the top
   if (!mode) return <Lobby onGo={setMode} />;
   const leave = () => setMode(null);
-  if (mode.kind === "solo") return <SoloGame setup={mode.setup} onLeave={leave} />;
+  if (mode.kind === "lucky") return <LuckyDraw name={mode.name} onLeave={leave} />;
+  if (mode.kind === "solo") return <SoloGame setup={mode.setup} auto={mode.auto} onLeave={leave} />;
   if (mode.kind === "local") return <LocalGame setup={mode.setup} onLeave={leave} />;
   if (mode.kind === "host") return <HostGame setup={mode.setup} onLeave={leave} />;
   return <GuestGame code={mode.code} name={mode.name} onLeave={leave} />;
@@ -117,22 +123,30 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
   // opened from an invite link (#join=CODE): go straight into the friend's room
   useEffect(() => {
     const m = location.hash.match(/^#join=([A-Z0-9]{4})$/i);
+    if (location.hash === "#lucky") {
+      // the Lucky draw button on Home
+      history.replaceState(null, "", location.pathname);
+      return onGo({ kind: "lucky", name: myName("You") });
+    }
     if (!m) return;
     history.replaceState(null, "", location.pathname);
     onGo({ kind: "guest", code: m[1].toUpperCase(), name: myName("Player 2") });
   }, []);
+  // fetch the online code while you read the lobby, so a room opens the moment you tap
+  useEffect(() => preloadRoom(), []);
   const up = (p: Partial<AuctionSetup>) => setS({ ...s, ...p });
   const clean = (): AuctionSetup => {
     const n = { ...s, names: [s.names[0].trim() || "Player 1", s.names[1].trim() || "Player 2"] as [string, string] };
     localStorage.setItem(SETUP_KEY, JSON.stringify(n));
     return { ...n, recent: loadRecent() };
   };
-  const solo = () =>
+  const solo = (auto = false) =>
     onGo({
       kind: "solo",
+      auto,
       setup: {
         ...clean(),
-        names: [myName("You"), RIVALS[Math.floor(Math.random() * RIVALS.length)]],
+        names: [myName("You"), rivalFor(useGame.getState().aucStreak).name],
         ai: [false, true],
       },
     });
@@ -148,11 +162,18 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
         </h1>
         <p className="lead">
           Players go under the hammer one at a time: prime Messi, CR7, Maradona and 500 more. Every bid resets the
-          clock. Fill 11 slots before the money runs out, then the match plays itself.
+          clock. Fill 11 slots before the money runs out, then take them into the match.
         </p>
         <div className="heroctas">
-          <button className="btn go big pulse" onClick={solo} autoFocus>
+          <button className="btn go big pulse" onClick={() => solo()} autoFocus>
             Play vs AI
+          </button>
+          <button className="btn big" onClick={() => solo(true)}>
+            ⚡ Auto bid
+          </button>
+          <button className="btn big lk-in" onClick={() => onGo({ kind: "lucky", name: myName("You") })}>
+            🎰 Lucky draw
+            <small>Straight to the match</small>
           </button>
           <button className="btn big hot" onClick={() => onGo({ kind: "host", setup: clean() })}>
             Challenge a friend
@@ -308,6 +329,12 @@ function Showcase() {
         .slice(0, matchMedia("(max-width: 900px)").matches ? 6 : 8),
     [],
   ); // only cards with real player art; fewer on phones
+  // Safari skips lazy pictures on moving 3D cards, which left empty cards in the ring
+  useEffect(() => {
+    ref.current?.querySelectorAll("img").forEach((i) => {
+      i.loading = "eager";
+    });
+  }, []);
   const move = (e: React.PointerEvent) => {
     const el = ref.current;
     if (!el) return;
@@ -331,12 +358,7 @@ function Showcase() {
         <div className="orbit" style={{ "--n": cards.length } as React.CSSProperties}>
           {cards.map((c, i) => (
             <div key={c.id} className="slot" style={{ "--i": i } as React.CSSProperties}>
-              <div className="sface">
-                <CardView card={c} size="md" tilt={false} />
-              </div>
-              <div className="sface sback">
-                <CardView card={c} size="md" tilt={false} />
-              </div>
+              <CardView card={c} size="md" tilt={false} />
             </div>
           ))}
         </div>
@@ -346,26 +368,56 @@ function Showcase() {
 }
 
 /* ── the four ways to run a game ── */
-const RIVALS = ["Marco Vella", "Lena Okafor", "Ivo Brandt", "Rui Tavares", "Sofia Lind", "Kenji Mori"];
-const AI_REACT = 0.06; // chance per 50ms tick that the AI acts: about 0.8s reaction time
+const TICK = 100; // ms: the clock bar glides between ticks, so phones redraw half as often as at 50
+const AUTO_SPEED = 20;
+const AI_REACT = 0.12; // chance per tick that the AI acts: about 0.8s reaction time
 
-function SoloGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void }) {
+function SoloGame({ setup, auto = false, onLeave }: { setup: AuctionSetup; auto?: boolean; onLeave: () => void }) {
+  // auto bid: both sides are the AI, so the clock runs AUTO_SPEED times faster and you are at the match in seconds
+  const fast = useRef(auto),
+    skew = useRef(0);
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (fast.current) skew.current += TICK * (AUTO_SPEED - 1);
+    }, TICK);
+    return () => clearInterval(id);
+  }, []);
   const [st, dispatch] = useDriver(
     () => newAuction(setup, Date.now()),
-    (s: AState, a: AAction, now) => {
+    (s: AState, a: AAction, real) => {
+      const now = real + skew.current;
       let n = auctionReducer(s, forceSide(a, 0), now);
-      if (a.type === "tick" && Math.random() < AI_REACT) {
-        const m = aiMove(n, 1);
-        if (m) n = auctionReducer(n, m, now);
-      }
+      if (a.type !== "tick") return n;
+      for (const side of fast.current ? ([0, 1] as const) : ([1] as const))
+        if (Math.random() < (fast.current ? 0.6 : AI_REACT)) {
+          const m = aiMove(n, side);
+          if (m) n = auctionReducer(n, m, now);
+        }
       return n;
     },
     { type: "tick" } as AAction,
+    TICK,
   );
-  return <AuctionView st={st} me={[0]} send={dispatch} onLeave={onLeave} />;
+  return (
+    <AuctionView
+      st={st}
+      me={[0]}
+      send={dispatch}
+      onLeave={onLeave}
+      startAuto={auto}
+      onAuto={(on) => {
+        fast.current = on;
+      }}
+    />
+  );
 }
 function LocalGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void }) {
-  const [st, dispatch] = useDriver(() => newAuction(setup, Date.now()), auctionReducer, { type: "tick" } as AAction);
+  const [st, dispatch] = useDriver(
+    () => newAuction(setup, Date.now()),
+    auctionReducer,
+    { type: "tick" } as AAction,
+    TICK,
+  );
   return <AuctionView st={st} me={[0, 1]} send={dispatch} onLeave={onLeave} local />;
 }
 
@@ -379,6 +431,7 @@ function HostGame({ setup, onLeave }: { setup: AuctionSetup; onLeave: () => void
     () => null,
     (s, a, now) => (s ? auctionReducer(s, a, now) : s),
     { type: "tick" },
+    TICK,
   );
   const stRef = useRef(st);
   stRef.current = st;
@@ -467,7 +520,7 @@ function GuestGame({ code, name, onLeave }: { code: string; name: string; onLeav
   const [, frame] = useState(0);
   useEffect(() => {
     if (!st) return;
-    const id = setInterval(() => frame((x) => x + 1), 50);
+    const id = setInterval(() => frame((x) => x + 1), TICK);
     return () => clearInterval(id);
   }, [!!st]);
   // keep saying hello until the host starts the game, in case the first one got lost
@@ -589,41 +642,105 @@ function AuctionView({
   send,
   onLeave,
   local = false,
+  startAuto = false,
+  onAuto,
 }: {
   st: AState;
   me: (0 | 1)[];
   send: (a: AAction) => void;
   onLeave: () => void;
   local?: boolean;
+  startAuto?: boolean;
+  /** vs AI the game bids for you itself, at high speed; online this screen does it at normal speed */
+  onAuto?: (on: boolean) => void;
 }) {
-  useAuctionSounds(st);
+  const [auto, setAuto] = useState(startAuto);
+  const now = useRef({ st, send });
+  now.current = { st, send };
+  const side = me[0];
+  useEffect(() => {
+    if (!auto || onAuto) return;
+    const id = setInterval(() => {
+      const m = Math.random() < 0.3 && aiMove(now.current.st, side);
+      if (m) now.current.send(m);
+    }, 200);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, side]);
+  const toggle = local
+    ? undefined
+    : () => {
+        onAuto?.(!auto);
+        setAuto(!auto);
+      };
+  useAuctionSounds(st, auto && !!onAuto);
   // remember every player put up, lot by lot (not just at the end: people often leave mid-auction)
   useEffect(() => {
     if (st.setup.recent) localStorage.setItem(RECENT_KEY, JSON.stringify(recentAfter(st)));
   }, [st.used.length]);
-  if (st.stage === "auction") return <AuctionRoom st={st} me={me} send={send} onLeave={onLeave} local={local} />;
+  // a rematch starts at the top, not where the result page was scrolled to
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [st.stage]);
+  if (st.stage === "auction")
+    return <AuctionRoom st={st} me={me} send={send} onLeave={onLeave} local={local} auto={auto} onAuto={toggle} />;
   return <Result st={st} me={me} send={send} onLeave={onLeave} local={local} />;
 }
 
 export const WIN_COINS = 3000,
   LOSS_COINS = 1000;
+/** Each win in a row adds 1,000 more, up to 5,000. */
+const streakBonus = (streak: number) => Math.min(5, Math.max(0, streak - 1)) * 1000;
 /** Every finished auction pays coins and counts towards objectives on this device. */
-function AuctionReward({ won }: { won: boolean }) {
+export function AuctionReward({ won, local = false }: { won: boolean; local?: boolean }) {
   const done = useRef(false);
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    const g = useGame.getState();
-    toast(g.grant({ kind: "coins", n: won ? WIN_COINS : LOSS_COINS }));
+    const g = useGame.getState(),
+      streak = won ? g.aucStreak + 1 : 0;
+    // on one device somebody here always wins: that is not a streak
+    if (!local) g.set({ aucStreak: streak, aucBest: Math.max(g.aucBest, streak) });
+    toast(g.grant({ kind: "coins", n: won ? WIN_COINS + (local ? 0 : streakBonus(streak)) : LOSS_COINS }));
     g.progress({ auctions: 1, auctionWins: won ? 1 : 0 }).forEach(toast);
   }, [won]);
-  return <p className="muted">{won ? `+${WIN_COINS.toLocaleString()}` : `+${LOSS_COINS.toLocaleString()}`} coins</p>;
+  const streak = useGame((g) => g.aucStreak),
+    best = useGame((g) => g.aucBest);
+  if (local) return <p className="muted">+{WIN_COINS.toLocaleString()} coins</p>;
+  return (
+    <div className="streak">
+      {won ? (
+        <>
+          <b className="num">{streak}</b>
+          <span>
+            win{streak === 1 ? "" : "s"} in a row
+            {streak > 1 && streak === best ? " · your best ever" : ` · best ${best}`}
+            <small>
+              +{(WIN_COINS + streakBonus(streak)).toLocaleString()} coins. Win the next one for +
+              {(WIN_COINS + streakBonus(streak + 1)).toLocaleString()}
+            </small>
+          </span>
+        </>
+      ) : (
+        <span>
+          Streak over. Best run: {best}
+          <small>+{LOSS_COINS.toLocaleString()} coins. Next win starts a new one</small>
+        </span>
+      )}
+    </div>
+  );
 }
 
-function useAuctionSounds(st: AState) {
+/** `quiet`: fast auto bid, only big signings make a noise. */
+function useAuctionSounds(st: AState, quiet: boolean) {
   const prev = useRef({ phase: st.phase, lot: st.lotNo, bid: st.bid?.amount, sec: 0, dip: st.dip?.at });
   useEffect(() => {
     const p = prev.current;
+    if (quiet) {
+      if (st.phase === "sold" && p.phase !== "sold" && st.lot && card(st.lot.cardId).overall >= 87) sfx("coin");
+      prev.current = { phase: st.phase, lot: st.lotNo, bid: st.bid?.amount, sec: 0, dip: st.dip?.at };
+      return;
+    }
     if (st.lotNo !== p.lot && st.lot) {
       const b = bandOf(card(st.lot.cardId));
       sfx(b === "legend" || b === "star" ? "walkout" : "flip");
@@ -651,12 +768,16 @@ function AuctionRoom({
   send,
   onLeave,
   local,
+  auto,
+  onAuto,
 }: {
   st: AState;
   me: (0 | 1)[];
   send: (a: AAction) => void;
   onLeave: () => void;
   local: boolean;
+  auto: boolean;
+  onAuto?: () => void;
 }) {
   const f = st.setup.formation;
   const sendRef = useRef(send);
@@ -733,7 +854,7 @@ function AuctionRoom({
 
   return (
     <div
-      className={`auc ${me.length === 1 ? "one" : ""} ${danger ? "danger" : ""} ${st.phase === "sold" && st.sold?.side != null && star ? "glitch" : ""}`}
+      className={`auc ${me.length === 1 ? "one" : ""} ${st.phase === "nominate" ? "nom" : ""} ${danger ? "danger" : ""} ${st.phase === "sold" && st.sold?.side != null && star ? "glitch" : ""}`}
     >
       <div className="auchead tvbar">
         <span className="onair">● LIVE</span>
@@ -743,6 +864,11 @@ function AuctionRoom({
           Lot {st.lotNo} · {filled}/{total} signed · {st.setup.bidding === "sealed" ? "Sealed bids" : "Live"}
           {st.setup.ai ? " · vs AI" : local ? "" : " · Online"}
         </span>
+        {onAuto && (
+          <button className="btn autobid" aria-pressed={auto} onClick={onAuto}>
+            ⚡ Auto{auto ? " on" : ""}
+          </button>
+        )}
         <button
           className="btn danger"
           onClick={() => {
@@ -1208,6 +1334,19 @@ function BidderPanel({
       </div>
       {mine && st.setup.bidding === "live" && (
         <div className="bbtns">
+          {!local && (
+            <div className="barinfo num">
+              <span>
+                You <b>{b.budget.toLocaleString()}</b>
+              </span>
+              <span>
+                Max bid <b>{maxBid(b, f).toLocaleString()}</b>
+              </span>
+              <span>
+                Rival <b>{st.bidders[side ? 0 : 1].budget.toLocaleString()}</b>
+              </span>
+            </div>
+          )}
           {INCS.map((inc, i) => (
             <button
               key={inc}
@@ -1314,6 +1453,7 @@ function SealBox({ st, side, send, hidden }: { st: AState; side: 0 | 1; send: (a
       >
         <Coin />
         {show ? amt.toLocaleString() : "● ● ● ●"}
+        {!hidden && <em>of {max.toLocaleString()}</em>}
         {hidden && !peek && <small>hold to peek</small>}
       </div>
       <div className="bbtns">
@@ -1413,6 +1553,28 @@ function Result(props: { st: AState; me: (0 | 1)[]; send: (a: AAction) => void; 
   const { st, me } = props;
   // highlights first (each device watches or skips on its own); the result is already decided
   const [watching, setWatching] = useState(true);
+  const streak = useGame((g) => g.aucStreak);
+  if (watching && st.setup.ai?.[1])
+    return (
+      <PlayMatch
+        bs={st.bidders}
+        formation={st.setup.formation}
+        streak={streak}
+        onDone={(result) => {
+          props.send({ type: "played", result });
+          setWatching(false);
+        }}
+        onSkip={(started) => {
+          // walking off a live match is a 0-3 defeat, so nobody skips out of losing
+          if (started)
+            props.send({
+              type: "played",
+              result: { ...st.result!, score: [0, 3], goals: [], winner: 1, pens: undefined },
+            });
+          setWatching(false);
+        }}
+      />
+    );
   if (watching)
     return (
       <Highlights
@@ -1442,6 +1604,7 @@ function FinalResult({
     w = r.winner,
     l = (1 - w) as 0 | 1,
     n = st.bidders;
+  const streak = useGame((g) => g.aucStreak);
   const profile = useGame((g) => g.profile);
   const clubOf = (s: 0 | 1) => (profile?.club && n[s].name === profile.name ? profile.club : `${n[s].name}'s XI`);
   const margin = Math.abs(r.score[0] - r.score[1]);
@@ -1513,12 +1676,13 @@ function FinalResult({
         </div>
       </motion.section>
       <section className="panel" style={{ display: "grid", gap: 12, justifyItems: "center" }}>
-        <h2 style={{ margin: 0 }}>{n[w].name} wins! 🏆</h2>
-        <AuctionReward key={st.wins.join("-")} won={me.includes(w)} />
+        <h2 style={{ margin: 0 }}>{n[w].name === "You" ? "You win" : `${n[w].name} wins`}! 🏆</h2>
+        <AuctionReward key={st.wins.join("-")} won={me.includes(w)} local={local} />
+        {st.setup.ai?.[1] && <Ladder streak={streak} />}
         <div className="row center">
           {local || me.includes(0) ? (
             <button className="btn go big" onClick={() => send({ type: "rematch" })} autoFocus>
-              Rematch
+              {st.setup.ai ? "Play again" : "Rematch"}
             </button>
           ) : (
             <span className="muted">The host can start a rematch</span>

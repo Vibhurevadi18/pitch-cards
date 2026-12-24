@@ -1,12 +1,13 @@
 import { ProfileButton } from "./ui/Profile";
 import { AccountChip, GuestPrompt, SyncChoice } from "./ui/Account";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useGame } from "./store";
 import { AskModal, Coin, DetailModal, Toasts, sfx } from "./ui/kit";
 import { Radio } from "./ui/Radio";
-import Auction from "./screens/Auction";
+import "./screens/home.css"; // the site theme: needed by every screen, also when an invite link skips Home
 import { OBJECTIVES, levelOf } from "./engine/progress";
 
+const Auction = lazy(() => import("./screens/Auction"));
 const Club = lazy(() => import("./screens/Club"));
 const Packs = lazy(() => import("./screens/Packs"));
 const Objectives = lazy(() => import("./screens/Objectives"));
@@ -30,6 +31,24 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "goals", label: "Objectives" },
   { id: "club", label: "Collection" },
 ];
+
+/** A screen that crashes, or whose file is gone after a new release, must not take the whole game with it. */
+class Screen extends Component<{ children: ReactNode }> {
+  state = { broken: false };
+  static getDerivedStateFromError = () => ({ broken: true });
+  render() {
+    if (!this.state.broken) return this.props.children;
+    return (
+      <section className="stagebox panel waitroom" role="alert">
+        <h2>That didn't load</h2>
+        <p className="muted">The game may have been updated. Your club is safe.</p>
+        <button className="btn go" onClick={() => location.reload()}>
+          Reload
+        </button>
+      </section>
+    );
+  }
+}
 
 export function App() {
   const [tab, setTab] = useState<TabId>(() =>
@@ -62,6 +81,10 @@ export function App() {
   // a My XI match left mid-broadcast (another tab picked) pays out now, not whenever you come back
   useEffect(() => {
     if (tab !== "xi") useGame.getState().xiSettle();
+    // phones: the tab row scrolls, so bring the open tab to the middle
+    const el = document.querySelector<HTMLElement>('.tab[aria-selected="true"]'),
+      row = el?.parentElement;
+    if (el && row) row.scrollLeft = el.offsetLeft - row.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
   }, [tab]);
   const go = (t: TabId) => {
     setTab(t);
@@ -153,17 +176,19 @@ export function App() {
       </header>
       <GuestPrompt />
       <main>
-        <Suspense fallback={<div className="empty">Loading…</div>}>
-          {tab === "club" && <Club />}
-          {tab === "home" && <Home go={go} />}
-          {tab === "combined" && <Combined />}
-          {tab === "battle" && <Battle />}
-          {tab === "auction" && <Auction />}
-          {tab === "goals" && <Objectives goPacks={() => go("packs")} />}
-          {tab === "packs" && <Packs />}
-          {tab === "quiz" && <Quiz />}
-          {tab === "xi" && <XI goPacks={() => go("packs")} />}
-        </Suspense>
+        <Screen key={tab}>
+          <Suspense fallback={<div className="empty">Loading…</div>}>
+            {tab === "club" && <Club />}
+            {tab === "home" && <Home go={go} />}
+            {tab === "combined" && <Combined />}
+            {tab === "battle" && <Battle />}
+            {tab === "auction" && <Auction />}
+            {tab === "goals" && <Objectives goPacks={() => go("packs")} />}
+            {tab === "packs" && <Packs />}
+            {tab === "quiz" && <Quiz />}
+            {tab === "xi" && <XI goPacks={() => go("packs")} />}
+          </Suspense>
+        </Screen>
       </main>
       <footer className="foot">
         <p>
