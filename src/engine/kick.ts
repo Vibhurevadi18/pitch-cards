@@ -30,6 +30,10 @@ export interface Stick {
   /** pressed this frame: spend a full star meter */
   star?: boolean;
 }
+/** Run over one to get it. rocket: next shot unstoppable; turbo: your side faster; freeze: rivals frozen;
+    giant: your men bigger; magnet: loose balls come to you; wide: the rival goal grows. */
+export const POWERS = ["rocket", "turbo", "freeze", "giant", "magnet", "wide"] as const;
+export type Power = (typeof POWERS)[number];
 export type Act = "volley" | "header" | "bicycle";
 /** let go in here and the shot is a clean one */
 export const GOLD = [0.6, 0.82] as const;
@@ -81,6 +85,7 @@ export type Beat =
   | "skill"
   | "gold"
   | "star"
+  | "power"
   | Act;
 type Ball = "feet" | "through" | "lob";
 type Phase = "ready" | "play" | "goal" | "over";
@@ -136,6 +141,12 @@ export class Kick {
   /** who a pass would find now, for the person's side, and whether he is free */
   mate = -1;
   free = false;
+  /** lying on the pitch, waiting; `t` seconds since it landed */
+  pickups: { kind: Power; x: number; z: number; t: number }[] = [];
+  /** seconds left of each side's power-ups */
+  powers: [Partial<Record<Power, number>>, Partial<Record<Power, number>>] = [{}, {}];
+  /** the last one taken, for the caption */
+  got?: { side: 0 | 1; kind: Power };
   beats: Beat[] = [];
   scorer = -1;
   private last = -1; // last to touch it
