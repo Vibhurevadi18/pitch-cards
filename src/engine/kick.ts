@@ -1627,7 +1627,7 @@ export class Kick {
     }
     if (Math.abs(b.z) > LZ - BALL) {
       b.z = Math.sign(b.z) * (LZ - BALL);
-      b.vz *= -0.65;
+      b.vz *= -0.55;
     }
     if (Math.abs(b.x) > LX - BALL && Math.sign(b.vx) === Math.sign(b.x)) {
       const edge = Math.max(Math.abs(b.z) - this.goalHalf(b.x > 0 ? 0 : 1), b.y - BAR);
@@ -1638,7 +1638,7 @@ export class Kick {
       if (edge < 0.14) this.beats.push("post");
       b.spin = this.wobble = 0;
       b.x = Math.sign(b.x) * (LX - BALL);
-      b.vx *= -0.6;
+      b.vx *= -0.4; // soft boards: a miss stays near enough to fight for
       this.to = -1;
     }
   }
