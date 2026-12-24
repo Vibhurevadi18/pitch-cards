@@ -1,13 +1,13 @@
 import { expect, it } from "vitest";
 import { auctionReducer, newAuction, validAction, type AState, type Bidder } from "./auction";
 import { CATALOG, type Card } from "./catalog";
-import { fours, GOAL, Kick, LASTS, LX, LZ, POWERS, rival, type Power, type Stick } from "./kick";
+import { five, GOAL, Kick, LASTS, LX, LZ, POWERS, rival, SIZE, type Power, type Stick } from "./kick";
 import { mulberry32 } from "./rng";
 import { FORMATIONS } from "./squad";
 
 const pos = (p: string, from: number) =>
   CATALOG.all.filter((c) => c.positions[0] === p).sort((a, b) => b.overall - a.overall)[from];
-const team = (from: number): Card[] => ["GK", "CB", "CM", "ST"].map((p) => pos(p, from));
+const team = (from: number): Card[] => ["GK", "CB", "CM", "CAM", "ST"].map((p) => pos(p, from));
 const play = (a: Card[], b: Card[], seed: number, skill: [number, number] = [0.5, 0.5]) => {
   const k = new Kick([a, b], mulberry32(seed), skill);
   let n = 0;
@@ -56,27 +56,27 @@ it("better signings and a smarter rival both win more", () => {
 });
 it("a stick moves your man, Pass finds a mate and Shoot shoots", () => {
   let k = new Kick([team(5), team(5)], mulberry32(1));
-  while (k.owner !== 3) k = new Kick([team(5), team(5)], Math.random);
+  while (k.owner !== 4) k = new Kick([team(5), team(5)], Math.random);
   const st = (p: Partial<Stick>): [Stick, null] => [
     { x: 0, z: 0, sprint: false, pass: false, shoot: false, ...p },
     null,
   ];
   for (let i = 0; i < 60; i++) k.step(1 / 60, st({}));
-  const x = k.men[3].x;
+  const x = k.men[4].x;
   k.step(1 / 60, st({ z: 1 }));
   for (let i = 0; i < 6; i++) k.step(1 / 60, st({ x: -1 }));
-  expect(k.men[3].x).toBeLessThan(x);
+  expect(k.men[4].x).toBeLessThan(x);
   k.step(1 / 60, st({ pass: true, x: -1 }));
   expect(k.owner).toBe(-1);
   expect(k.men[k.active[0]].side).toBe(0);
-  k.owner = 3;
+  k.owner = 4;
   for (let i = 0; i < 20; i++) k.step(1 / 60, st({ shoot: true }));
-  if (k.owner === 3) {
+  if (k.owner === 4) {
     k.step(1 / 60, st({}));
     expect(k.shots[0]).toBeGreaterThan(0);
   }
 });
-it("picks four different signings, and a played match replaces the simulated one but never from the network", () => {
+it("picks five different signings, and a played match replaces the simulated one but never from the network", () => {
   const F = "4-3-3",
     xi = (name: string, from: number): Bidder => ({
       name,
@@ -84,9 +84,9 @@ it("picks four different signings, and a played match replaces the simulated one
       team: Object.fromEntries(FORMATIONS[F].map((s, i) => [s.id, pos(s.pos, from + i).id])),
     }),
     bs: [Bidder, Bidder] = [xi("A", 0), xi("B", 3)],
-    four = fours(bs[0], F);
-  expect(new Set(four.map((c) => c.id)).size).toBe(4);
-  expect(four[0].positions[0]).toBe("GK");
+    xs = five(bs[0], F);
+  expect(new Set(xs.map((c) => c.id)).size).toBe(5);
+  expect(xs[0].positions[0]).toBe("GK");
   const setup = {
       names: ["A", "B"],
       budget: 1,
@@ -97,7 +97,7 @@ it("picks four different signings, and a played match replaces the simulated one
     } as never,
     sim = { score: [0, 2], goals: [], winner: 1, strength: [80, 80] } as never,
     st: AState = { ...newAuction(setup, 0), stage: "squads", bidders: bs, result: sim, wins: [0, 1] },
-    k = play(four, fours(bs[1], F), 3),
+    k = play(xs, five(bs[1], F), 3),
     result = k.result([80, 80]),
     n = auctionReducer(st, { type: "played", result }, 0);
   expect(n.result).toEqual(result);
@@ -122,7 +122,7 @@ it("a so-so player usually wins at first, and a long streak brings a real fight"
             dx = (mine ? LX : k.ball.x) - m.x,
             dz = (mine ? 0 : k.ball.z) - m.z,
             d = Math.hypot(dx, dz) || 1,
-            crowd = Math.min(...k.men.slice(5).map((o) => Math.hypot(o.x - m.x, o.z - m.z)));
+            crowd = Math.min(...k.men.slice(SIZE + 1).map((o) => Math.hypot(o.x - m.x, o.z - m.z)));
           st.x = dx / d;
           st.z = dz / d;
           st.sprint = !mine || crowd > 2;
@@ -157,11 +157,11 @@ const scene = (seed: number, x = 0, z = 0, skill: [number, number] = [0.5, 0.5])
   k.men.forEach((m, i) => {
     if (m.role) Object.assign(m, { x: -16 + i, z: i % 2 ? 11 : -11, vx: 0, vz: 0, stun: 0 });
   });
-  Object.assign(k.men[3], { x, z, dir: 0 });
+  Object.assign(k.men[4], { x, z, dir: 0 });
   Object.assign(k.ball, { x: x + 0.5, z });
-  k.owner = 3;
+  k.owner = 4;
   k.to = -1;
-  k.active = [3, 7];
+  k.active = [4, 9];
   return k;
 };
 const run = (k: Kick, secs: number, st: (n: number) => Partial<Stick> = () => ({})) => {
@@ -184,7 +184,7 @@ const tries = (go: (k: Kick) => void, x: number, z: number, secs = 1.5) => {
   return goals / 200;
 };
 const give = (k: Kick, kind: Power, side: 0 | 1 = 0) => {
-  const m = k.men[side * 4 + 3];
+  const m = k.men[side * SIZE + 4];
   k.pickups = [{ kind, x: m.x, z: m.z, t: 0 }];
   k.step(DT, [still, null]);
 };
@@ -225,7 +225,7 @@ it("power-ups drop early, in fair places, are taken by both sides and run out", 
 it("rocket lights one shot, wide grows only the goal you attack", () => {
   let k = scene(1, 5);
   give(k, "rocket");
-  k.shoot(3, 0.5, 0.5);
+  k.shoot(4, 0.5, 0.5);
   expect([k.hot, k.how, k.powers[0].rocket]).toEqual([true, "star", undefined]);
   k = scene(1);
   give(k, "wide");
@@ -246,18 +246,18 @@ it("turbo is faster, freeze stops rivals until it ends or the next kick-off", ()
   const dash = (kind?: Power) => {
     const k = scene(1, -10);
     if (kind) give(k, kind);
-    const x = k.men[3].x;
+    const x = k.men[4].x;
     run(k, 1.5, () => ({ x: 1, sprint: true }));
-    return k.men[3].x - x;
+    return k.men[4].x - x;
   };
   expect(dash("turbo")).toBeGreaterThan(dash() * 1.1);
   const k = scene(1);
   give(k, "freeze");
-  const at = k.men.slice(5).map((m) => m.x);
+  const at = k.men.slice(SIZE + 1).map((m) => m.x);
   run(k, 2);
-  k.men.slice(5).forEach((m, i) => expect(Math.abs(m.x - at[i])).toBeLessThan(0.3));
+  k.men.slice(SIZE + 1).forEach((m, i) => expect(Math.abs(m.x - at[i])).toBeLessThan(0.3));
   run(k, 1.5);
-  expect(k.men.slice(5).some((m, i) => Math.abs(m.x - at[i]) > 0.5)).toBe(true);
+  expect(k.men.slice(SIZE + 1).some((m, i) => Math.abs(m.x - at[i]) > 0.5)).toBe(true);
   k.powers[0].freeze = 2;
   k.owner = -1;
   Object.assign(k.ball, { x: LX - 0.3, z: 2.2, y: 2, vx: 25, vy: 0, vz: 0 });
@@ -269,7 +269,7 @@ it("a giant cannot be slid, and the magnet bends a loose ball", () => {
   const slid = (big: boolean) => {
     const k = scene(1);
     if (big) give(k, "giant");
-    Object.assign(k.men[7], { x: 1.6, z: 0, dir: Math.PI, slide: 0.38 });
+    Object.assign(k.men[9], { x: 1.6, z: 0, dir: Math.PI, slide: 0.38 });
     return run(k, 0.4).includes("tackle");
   };
   expect([slid(false), slid(true)]).toEqual([true, false]);
@@ -284,12 +284,12 @@ it("a giant cannot be slid, and the magnet bends a loose ball", () => {
   expect(loose("magnet")).toBeLessThan(loose() - 0.2);
 });
 it("a gold shot beats a normal one, and nothing always scores", () => {
-  const gold = tries((k) => k.shoot(3, 0.7, 0.8, true), LX - 10, 1),
-    plain = tries((k) => k.shoot(3, 0.7, 0.8), LX - 10, 1),
-    close = tries((k) => k.shoot(3, 0.7, 0.8, true), LX - 6, 1),
+  const gold = tries((k) => k.shoot(4, 0.7, 0.8, true), LX - 10, 1),
+    plain = tries((k) => k.shoot(4, 0.7, 0.8), LX - 10, 1),
+    close = tries((k) => k.shoot(4, 0.7, 0.8, true), LX - 6, 1),
     chip = tries(
       (k) => {
-        k.men[4].x = LX - 2.8;
+        k.men[SIZE].x = LX - 2.8;
         run(k, 1 / 60, () => ({ x: 1, lob: true }));
       },
       LX - 7,
@@ -336,12 +336,12 @@ it("a dash has to be waited for, and a poke needs a man who has settled on it", 
   g.owner = 0;
   g.men[0].think = 5;
   run(g, 0.1, (n) => ({ shoot: n % 2 === 0 }));
-  expect(g.men[3].slide + g.men[3].stun).toBe(0);
+  expect(g.men[4].slide + g.men[4].stun).toBe(0);
 });
 it("a man builds up to a sprint, turns at once when slow, and plants a foot when fast", () => {
   const k = scene(1, -15);
   k.owner = -1;
-  const m = k.men[3],
+  const m = k.men[4],
     v = () => Math.hypot(m.vx, m.vz),
     go = (secs: number, st: Partial<Stick>) => {
       for (let n = 0; n < secs * 60; n++) {
@@ -371,10 +371,10 @@ it("a man builds up to a sprint, turns at once when slow, and plants a foot when
 it("a jump clears a slide, and the higher man wins the header", () => {
   const slide = (jump: boolean) => {
     const k = scene(1);
-    Object.assign(k.men[7], { x: 2.6, z: 0, dir: Math.PI, slide: 0.38 });
+    Object.assign(k.men[9], { x: 2.6, z: 0, dir: Math.PI, slide: 0.38 });
     const star = k.star[0],
       beats = run(k, 0.4, (n) => ({ jump: jump && n === 0 }));
-    return [beats.includes("tackle"), beats.includes("skill"), k.star[0] > star, k.owner === 3];
+    return [beats.includes("tackle"), beats.includes("skill"), k.star[0] > star, k.owner === 4];
   };
   expect(slide(false)).toEqual([true, false, false, false]);
   expect(slide(true)).toEqual([false, true, true, true]);
@@ -382,20 +382,20 @@ it("a jump clears a slide, and the higher man wins the header", () => {
   let top = 0;
   for (let n = 0; n < 60; n++) {
     k.step(DT, [{ ...still, jump: n === 0 }, null]);
-    top = Math.max(top, k.men[3].y);
+    top = Math.max(top, k.men[4].y);
   }
   expect(top).toBeGreaterThan(0.55);
   expect(top).toBeLessThan(1.05);
-  expect(k.men[3].y).toBe(0);
+  expect(k.men[4].y).toBe(0);
   // both under a dropping ball: one is up, the other mistimes it
   let won = 0;
   for (let s = 0; s < 40; s++) {
     const j = scene(s, 0, 0);
-    Object.assign(j.men[3], { x: -0.4, y: 0.7, vy: 0.5 });
-    Object.assign(j.men[7], { x: 0.4, z: 0, y: 0.25, vy: -2 });
+    Object.assign(j.men[4], { x: -0.4, y: 0.7, vy: 0.5 });
+    Object.assign(j.men[9], { x: 0.4, z: 0, y: 0.25, vy: -2 });
     j.owner = -1;
     Object.assign(j.ball, { x: 0, z: 0, y: 2.15, vx: 0, vy: -1, vz: 0 });
-    if (run(j, 0.05).includes("header") && j.men[3].act === "header") won++;
+    if (run(j, 0.05).includes("header") && j.men[4].act === "header") won++;
   }
   expect(won).toBeGreaterThan(35);
 });

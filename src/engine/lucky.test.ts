@@ -56,7 +56,13 @@ it("the match gets exactly the five, in order", () => {
     for (const f of d.sides) {
       const b = luckyBidder("You", f);
       expect(squadOf(b, FORMATION).cards.filter(Boolean)).toHaveLength(5);
-      expect(five(b, FORMATION).map((c) => c.id)).toEqual(f.map((c) => c.id));
+      // the better midfielder goes first
+      const [gk, back, m1, m2, front] = f,
+        mids = m2.overall > m1.overall ? [m2, m1] : [m1, m2],
+        got = five(b, FORMATION);
+      expect([got[0], got[1], got[4]].map((c) => c.id)).toEqual([gk, back, front].map((c) => c.id));
+      expect(got.slice(2, 4).map((c) => c.overall)).toEqual(mids.map((c) => c.overall));
+      expect(new Set(got.map((c) => c.id))).toEqual(new Set(f.map((c) => c.id)));
     }
   const k = new Kick(draws[0].sides, mulberry32(1), [0.5, 0.5]);
   for (let i = 0; i < 600; i++) k.step(1 / 60, [null, null]);

@@ -87,7 +87,9 @@ export function respin(d: Draw, slot: number, rand: () => number): Draw {
 export function luckyBidder(name: string, f: readonly Card[]): Bidder {
   const team: Record<string, string> = {};
   f.forEach((c, i) => {
-    const slots = FORMATIONS[FORMATION].filter((s) => (s.pos === "GK" ? "GK" : POS_GROUP[s.pos]) === LINES[i] && !team[s.id]),
+    const slots = FORMATIONS[FORMATION].filter(
+        (s) => (s.pos === "GK" ? "GK" : POS_GROUP[s.pos]) === LINES[i] && !team[s.id],
+      ),
       slot = slots.find((s) => fit(c, s.pos) === "natural") ?? slots.find((s) => fit(c, s.pos) === "close") ?? slots[0];
     team[slot.id] = c.id;
   });
