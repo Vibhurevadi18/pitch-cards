@@ -1,0 +1,208 @@
+/* rival bosses: same paper, ink and sunshine as the match */
+.rv-intro,
+.rv-ladder {
+  --ink: #23263f;
+  --paper: #fff8e6;
+  --sun: #ffd23f;
+  color: var(--ink);
+  font-family: "Saira Condensed", var(--ff);
+}
+.rv-face {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.rv-disc {
+  fill: color-mix(in oklab, var(--a) 30%, #fff8e6);
+}
+.rv-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 20px;
+  overflow: hidden;
+  background: linear-gradient(168deg, var(--a) 0 46%, var(--ink) 46% 47%, var(--b) 47% 53%, var(--ink) 53%);
+  cursor: pointer;
+  animation: rv-cover 2s both;
+}
+.rv-intro .rv-face {
+  width: min(80vw, 44vh);
+  flex: none;
+  filter: drop-shadow(0 8px 0 rgba(20, 22, 45, 0.55));
+  animation: rv-slam 0.4s 0.08s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.rv-say {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  animation: rv-slide 0.32s 0.18s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.rv-say h2 {
+  color: var(--sun);
+  font:
+    italic 900 clamp(50px, 17vw, 104px) / 0.88 "Saira Condensed",
+    var(--ff);
+  -webkit-text-stroke: 9px var(--ink);
+  paint-order: stroke fill;
+}
+.rv-say p {
+  margin: 0;
+  padding: 8px 18px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.1;
+  rotate: -1.5deg;
+}
+.rv-step,
+.rv-tags b {
+  padding: 5px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 99px;
+  background: var(--sun);
+  font:
+    italic 800 17px / 1 "Saira Condensed",
+    var(--ff);
+}
+.rv-tags {
+  display: flex;
+  gap: 8px;
+}
+.rv-tags b {
+  background: var(--paper);
+}
+.rv-tags i {
+  text-transform: capitalize;
+}
+@media (min-aspect-ratio: 1 / 1) {
+  .rv-intro {
+    flex-direction: row;
+    gap: clamp(24px, 5vw, 80px);
+    background: linear-gradient(104deg, var(--a) 0 40%, var(--ink) 40% 40.6%, var(--b) 40.6% 44%, var(--ink) 44%);
+  }
+  .rv-intro .rv-face {
+    width: min(38vw, 66vh);
+  }
+  .rv-say {
+    justify-items: start;
+    text-align: left;
+  }
+  .rv-say h2 {
+    font-size: clamp(46px, 8vw, 120px);
+  }
+}
+@keyframes rv-cover {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  6%,
+  90% {
+    opacity: 1;
+  }
+}
+@keyframes rv-slam {
+  from {
+    transform: scale(2.2) rotate(-16deg);
+    opacity: 0;
+  }
+}
+@keyframes rv-slide {
+  from {
+    transform: translateX(-70px);
+    opacity: 0;
+  }
+}
+
+.rv-ladder {
+  width: min(620px, 100%);
+  padding: 12px 12px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.rv-ladder ol {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rv-ladder li {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.rv-ladder li.next {
+  flex: 1.9;
+}
+/* the steps climb from left to right */
+.rv-ladder li b {
+  height: calc(20px + var(--i) * 3px);
+  border: 2px solid var(--ink);
+  border-radius: 5px 5px 0 0;
+  background: #e6dcc2;
+  font:
+    italic 800 15px / 17px "Saira Condensed",
+    var(--ff);
+  text-align: center;
+}
+.rv-ladder .beaten b {
+  background: #1f9e8c;
+  color: #fff;
+}
+.rv-ladder .next b {
+  background: var(--sun);
+}
+.rv-ladder .next .rv-face {
+  animation: rv-bob 1.1s ease-in-out infinite alternate;
+}
+.rv-ladder .dark .rv-face g {
+  filter: brightness(0);
+  opacity: 0.72;
+}
+.rv-ladder .dark .rv-disc {
+  fill: #e6dcc2;
+}
+.rv-ladder p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 9px;
+  margin: 0;
+  padding-top: 9px;
+  border-top: 2px solid var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.rv-ladder p span {
+  flex-basis: 100%;
+  font-size: 15px;
+}
+.rv-ladder p b {
+  font:
+    italic 900 27px / 1 "Saira Condensed",
+    var(--ff);
+}
+@keyframes rv-bob {
+  to {
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-intro .rv-face,
+  .rv-say,
+  .rv-ladder .next .rv-face {
+    animation: none;
+  }
+}
