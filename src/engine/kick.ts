@@ -4,8 +4,8 @@ import type { Card } from "./catalog";
 import { squadOf, type Bidder, type Goal, type MatchResult } from "./auction";
 import { POS_GROUP } from "./ratings";
 
-export const LX = 21,
-  LZ = 12.5,
+export const LX = 24,
+  LZ = 14,
   GOAL = 2.7, // half the goal's width
   BAR = 2.35,
   BALL = 0.14,
@@ -41,7 +41,35 @@ export const POWERS = ["rocket", "turbo", "freeze", "giant", "magnet", "wide"] a
 export type Power = (typeof POWERS)[number];
 /** seconds each lasts; a rocket waits for the next shot instead of running down */
 export const LASTS: Record<Power, number> = { rocket: 1, turbo: 6, freeze: 2.5, giant: 7, magnet: 6, wide: 8 };
-export type Act = "volley" | "header" | "bicycle";
+/** Hits on a ball in the air. diving: a header at full stretch; scorpion: heels over his own head. */
+export type Air = "volley" | "header" | "bicycle" | "diving" | "scorpion";
+/** Shots off the ground, picked by the situation. trivela: outside of the boot; curler: inside, bending in;
+    knuckle: long and wobbling; panenka: a cheeky dink; rabona: behind the standing leg; backheel: facing away. */
+export type Strike = "trivela" | "curler" | "knuckle" | "panenka" | "rabona" | "backheel";
+export type Act = Air | Strike;
+/** Ways past a man. */
+export type Trick = "stepover" | "roulette" | "elastico" | "rainbow" | "nutmeg";
+/** seconds the body is busy with each */
+export const SWING: Record<Act, number> = {
+  volley: 0.4,
+  header: 0.4,
+  bicycle: 0.7,
+  diving: 0.6,
+  scorpion: 0.7,
+  trivela: 0.4,
+  curler: 0.4,
+  knuckle: 0.45,
+  panenka: 0.4,
+  rabona: 0.5,
+  backheel: 0.35,
+};
+export const TRICKS: Record<Trick, number> = {
+  stepover: 0.4,
+  roulette: 0.55,
+  elastico: 0.35,
+  rainbow: 0.6,
+  nutmeg: 0.35,
+};
 /** let go in here and the shot is a clean one */
 export const GOLD = [0.6, 0.82] as const;
 /** seconds a lit star burns */
@@ -79,6 +107,9 @@ export interface Man {
   armed: number;
   /** how he is hitting it, while `kick` runs */
   act?: Act;
+  /** the trick he is doing, and seconds left of it */
+  trick?: Trick;
+  tricking: number;
   /** AI's current wish */
   wx: number;
   wz: number;
@@ -99,7 +130,8 @@ export type Beat =
   | "star"
   | "power"
   | "jump"
-  | Act;
+  | Act
+  | Trick;
 type Ball = "feet" | "through" | "lob";
 type Phase = "ready" | "play" | "goal" | "over";
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -129,7 +161,8 @@ export const rival = (streak: number) => Math.min(0.7, 0.15 + streak * 0.06);
 
 export class Kick {
   men: Man[] = [];
-  ball = { x: 0, y: BALL, z: 0, vx: 0, vy: 0, vz: 0 };
+  /** spin: sideways bend, m/s² to the left of its flight; it fades */
+  ball = { x: 0, y: BALL, z: 0, vx: 0, vy: 0, vz: 0, spin: 0 };
   owner = -1;
   /** who a pass is meant for */
   to = -1;
@@ -211,6 +244,7 @@ export class Kick {
           burst: 0,
           cool: 0,
           armed: 0,
+          tricking: 0,
           wx: 0,
           wz: 0,
           fast: false,
