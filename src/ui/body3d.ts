@@ -196,6 +196,10 @@ const NEXT: Record<string, B> = {
   shinR: "footR",
 };
 
+/** Scratch, reused so eight men posed every frame leave no garbage. */
+const [P1, P2, D] = [V(), V(), V()],
+  [Q1, Q2, RQ] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
+
 export class Footballer {
   /** Sits at the pelvis: move and tilt this. */
   root = new THREE.Group();
@@ -252,30 +256,30 @@ export class Footballer {
   name(name: string, no: string, ink: string) {
     print(this.back, name, no, ink);
   }
+  /** World matrices are current whenever this runs, so read them as they are: climbing to the scene each time was the slow part. */
   private aim(b: THREE.Object3D, to: THREE.Object3D, dir: THREE.Vector3) {
-    const p = b.getWorldPosition(V()),
-      cur = to.getWorldPosition(V()).sub(p).normalize(),
-      q = new THREE.Quaternion().setFromUnitVectors(cur, dir),
-      pw = b.parent!.getWorldQuaternion(new THREE.Quaternion()),
-      bw = b.getWorldQuaternion(new THREE.Quaternion());
-    b.quaternion.copy(pw.invert().multiply(q.multiply(bw)));
+    P1.setFromMatrixPosition(b.matrixWorld);
+    P2.setFromMatrixPosition(to.matrixWorld).sub(P1).normalize();
+    Q1.setFromUnitVectors(P2, dir);
+    b.parent!.matrixWorld.decompose(P1, Q2, P2);
+    b.quaternion.premultiply(Q2).premultiply(Q1).premultiply(Q2.invert());
     b.updateWorldMatrix(false, true);
   }
   /** Put every limb where the pose says; `hands` stretches both arms to a point in the world. */
   pose(p: Pose, hands?: THREE.Vector3, blend = 1) {
     for (const [b, q] of this.rest) b.quaternion.copy(q);
     this.root.updateWorldMatrix(true, true);
-    const rq = this.root.getWorldQuaternion(new THREE.Quaternion());
+    const rq = this.root.getWorldQuaternion(RQ);
     for (const k of ["spine", "thighL", "shinL", "thighR", "shinR", "armL", "foreL", "armR", "foreR"] as const) {
       const d = p[k];
-      if (d) this.aim(this.bones[k], this.bones[NEXT[k]], d.clone().normalize().applyQuaternion(rq));
+      if (d) this.aim(this.bones[k], this.bones[NEXT[k]], D.copy(d).normalize().applyQuaternion(rq));
     }
     for (const s of ["L", "R"] as const) {
       // boots point forwards
       this.aim(
         this.bones[`foot${s}`],
         this.bones[`toe${s}`],
-        V(s === "L" ? 0.2 : -0.2, -0.35, 1)
+        D.set(s === "L" ? 0.2 : -0.2, -0.35, 1)
           .normalize()
           .applyQuaternion(rq),
       );
@@ -308,7 +312,7 @@ export class Footballer {
   }
   /** Lowest boot above the ground. */
   feet() {
-    return Math.min(this.bones.footL.getWorldPosition(V()).y, this.bones.footR.getWorldPosition(V()).y) - 0.1;
+    return Math.min(this.bones.footL.getWorldPosition(P1).y, this.bones.footR.getWorldPosition(P1).y) - 0.1;
   }
 }
 
