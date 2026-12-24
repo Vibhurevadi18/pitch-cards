@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import FACES from "../data/faces.json";
 import type { Card } from "../engine/catalog";
-import { BALL, BAR, GOAL, LX, type Kick } from "../engine/kick";
+import { BALL, BAR, GOAL, LX, SIZE, type Kick } from "../engine/kick";
 import { loadBodies, ramp, type Footballer } from "./body3d";
 import { cutUrl } from "./CardView";
 import { makeFx } from "./fx3d";
@@ -217,9 +217,9 @@ export async function makeKick(
             socks: side ? "#fff3dc" : "#1f9e8c",
             boots: "#fffdf6",
             gloves: gk ? "#fff6df" : undefined,
-            ...faces[side * 4 + role],
+            ...faces[side * SIZE + role],
           });
-        f.name(card.short, String([1, 4, 8, 9][role]), side || gk ? "#fff8e6" : "#fff8e6");
+        f.name(card.short, String([1, 4, 8, 10, 9][role]), side || gk ? "#fff8e6" : "#fff8e6");
         scene.add(f.root);
         return f;
       }),

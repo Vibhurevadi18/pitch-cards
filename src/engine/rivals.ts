@@ -15,7 +15,7 @@ export interface Rival {
 export const RIVALS: Omit<Rival, "skill">[] = [
   {
     name: "Barry Bibs",
-    taunt: "Only four of us turned up.",
+    taunt: "Only five of us turned up.",
     kit: ["#f28c28", "#23263f"],
     style: "Sunday league",
     power: "wide",

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { squadOf, type Bidder, type MatchResult } from "../engine/auction";
 import type { Card } from "../engine/catalog";
 import { rivalFor } from "../engine/rivals";
-import { FIRE, fours, FULL, GOLD, Kick, POWERS, rival, type Beat, type Power } from "../engine/kick";
+import { FIRE, five, FULL, GOLD, Kick, POWERS, rival, type Beat, type Power } from "../engine/kick";
 import { CardView } from "./CardView";
 import { makeMatchSound } from "./matchSound";
 import { RivalIntro } from "./Rivals";
@@ -115,7 +115,7 @@ export function PlayMatch({
   /** `started`: he walked off a live match */
   onSkip: (started: boolean) => void;
 }) {
-  const [teams] = useState(() => bs.map((b) => fours(b, formation)) as [Card[], Card[]]);
+  const [teams] = useState(() => bs.map((b) => five(b, formation)) as [Card[], Card[]]);
   const view = useRef<HTMLDivElement>(null),
     knob = useRef<HTMLElement>(null),
     base = useRef<HTMLElement>(null),
@@ -521,7 +521,7 @@ export function PlayMatch({
       )}
       {!on && (
         <div className="pm3-how">
-          <h2>4 v 4</h2>
+          <h2>5 v 5</h2>
           <div className="pm3-team">
             {teams[0].map((c) => (
               <CardView key={c.id} card={c} size="xs" tilt={false} />

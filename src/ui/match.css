@@ -522,7 +522,7 @@
   gap: 8px;
 }
 .pm3-team .card {
-  --w: min(84px, 20vw);
+  --w: min(84px, 16vw);
 }
 .pm3-go {
   width: 100%;
@@ -698,7 +698,7 @@
     padding: 30px 28px 28px;
   }
   .pm3-team .card {
-    --w: 116px;
+    --w: 100px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

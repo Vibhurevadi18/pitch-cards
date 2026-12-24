@@ -1,4 +1,4 @@
-/* Lucky draw: four cards a side dealt by luck, then straight into the 4v4. Screen: ui/LuckyDraw.tsx. */
+/* Lucky draw: five cards a side dealt by luck, then straight into the 5v5. Screen: ui/LuckyDraw.tsx. */
 import { fame, type Bidder } from "./auction";
 import type { Card } from "./catalog";
 import { bandOf, POOL, type Band } from "./draft";
@@ -6,17 +6,17 @@ import { POS_GROUP } from "./ratings";
 import { pickWeighted } from "./rng";
 import { fit, FORMATIONS } from "./squad";
 
-export const LINES = ["GK", "DEF", "MID", "ATT"] as const;
-export const LINE_NAME = ["Keeper", "Defender", "Midfielder", "Forward"];
+export const LINES = ["GK", "DEF", "MID", "MID", "ATT"] as const;
+export const LINE_NAME = ["Keeper", "Defender", "Midfielder", "Midfielder", "Forward"];
 export const FORMATION = "4-3-3";
-export type Four = [Card, Card, Card, Card];
+export type Five = [Card, Card, Card, Card, Card];
 export interface Draw {
-  sides: [Four, Four];
+  sides: [Five, Five];
   /** the slot already spun again; one free go per draw */
   respun?: number;
 }
 /** Per card, in percent: nearly half of all draws bring at least one legend. */
-export const ODDS: Record<Band, number> = { solid: 26, good: 38, star: 22, legend: 14 };
+export const ODDS: Record<Band, number> = { solid: 30, good: 39, star: 20, legend: 11 };
 /** Even after a lucky re-spin neither side is more than this far ahead, on average rating. */
 export const MAX_GAP = 4;
 
@@ -39,36 +39,36 @@ function spin(line: number, used: Set<string>, rand: () => number, ok: (c: Card)
   let u = rand() * xs.reduce((n, c) => n + fame(c), 0);
   return xs.find((c) => (u -= fame(c)) <= 0) ?? xs[xs.length - 1];
 }
-function four(used: Set<string>, rand: () => number) {
+function five(used: Set<string>, rand: () => number) {
   const out: Card[] = [],
     seen = new Set(used);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < LINES.length; i++) {
     const c = spin(i, seen, rand);
     seen.add(c.baseId);
     out.push(c);
   }
-  return out as Four;
+  return out as Five;
 }
 
 /** `recent`: baseIds from the last draws, left out so every draw looks new. */
 export function drawLucky(rand: () => number, streak = 0, recent: Iterable<string> = []): Draw {
-  const mine = four(new Set(recent), rand),
+  const mine = five(new Set(recent), rand),
     used = new Set([...recent, ...mine.map((c) => c.baseId)]),
     want = strengthOf(mine) - edge(streak),
-    off = (f: Four) => Math.abs(strengthOf(f) - want);
-  let them = four(used, rand);
+    off = (f: Five) => Math.abs(strengthOf(f) - want);
+  let them = five(used, rand);
   for (let n = 0; n < 60 && off(them) > 0.75; n++) {
-    const f = four(used, rand);
+    const f = five(used, rand);
     if (off(f) < off(them)) them = f;
   }
-  // a freak draw (four legends, or none) needs a nudge: swap in the card that evens it up best
+  // a freak draw (all legends, or none) needs a nudge: swap in the card that evens it up best
   for (let n = 0; n < 8 && off(them) > 1; n++) {
-    const i = n % 4,
+    const i = n % LINES.length,
       taken = new Set([...used, ...them.map((c) => c.baseId)]),
-      need = them[i].overall + (want - strengthOf(them)) * 4;
+      need = them[i].overall + (want - strengthOf(them)) * LINES.length;
     for (const c of LINE_POOL[i])
       if (!taken.has(c.baseId) && Math.abs(c.overall - need) < Math.abs(them[i].overall - need))
-        them = them.map((x, j) => (j === i ? c : x)) as Four;
+        them = them.map((x, j) => (j === i ? c : x)) as Five;
   }
   return { sides: [mine, them] };
 }
@@ -78,16 +78,16 @@ export function respin(d: Draw, slot: number, rand: () => number): Draw {
   if (d.respun !== undefined) return d;
   const [mine, them] = d.sides,
     rest = mine.reduce((n, c, i) => n + (i === slot ? 0 : c.overall), 0),
-    fair = (c: Card) => Math.abs((rest + c.overall) / 4 - strengthOf(them)) <= MAX_GAP,
+    fair = (c: Card) => Math.abs((rest + c.overall) / mine.length - strengthOf(them)) <= MAX_GAP,
     c = spin(slot, new Set([...mine, ...them].map((x) => x.baseId)), rand, fair);
-  return { sides: [mine.map((x, i) => (i === slot ? c : x)) as Four, them], respun: slot };
+  return { sides: [mine.map((x, i) => (i === slot ? c : x)) as Five, them], respun: slot };
 }
 
-/** The four as an auction team, for the match: each in a slot of his own line, his natural one if there is one. */
+/** The five as an auction team, for the match: each in a slot of his own line, his natural one if there is one. */
 export function luckyBidder(name: string, f: readonly Card[]): Bidder {
   const team: Record<string, string> = {};
   f.forEach((c, i) => {
-    const slots = FORMATIONS[FORMATION].filter((s) => (s.pos === "GK" ? "GK" : POS_GROUP[s.pos]) === LINES[i]),
+    const slots = FORMATIONS[FORMATION].filter((s) => (s.pos === "GK" ? "GK" : POS_GROUP[s.pos]) === LINES[i] && !team[s.id]),
       slot = slots.find((s) => fit(c, s.pos) === "natural") ?? slots.find((s) => fit(c, s.pos) === "close") ?? slots[0];
     team[slot.id] = c.id;
   });

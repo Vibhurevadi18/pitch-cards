@@ -4,21 +4,21 @@ import { modeOf, Pad } from "./matchPad";
 
 const DT = 1 / 60,
   turn = (x: number, y: number) => ({ x, z: y });
-/** you are man 3; the ball is at your feet unless told otherwise */
+/** you are man 4; the ball is at your feet unless told otherwise */
 const at = (o: object = {}) =>
   ({
     phase: "play",
-    active: [3, 7],
-    owner: 3,
+    active: [4, 9],
+    owner: 4,
     to: -1,
     ball: { x: 0, y: 0.1, z: 0, vy: 0 },
-    men: Array.from({ length: 8 }, (_, i) => ({ side: i < 4 ? 0 : 1, x: i === 3 ? 9 : 0, z: 0 })),
+    men: Array.from({ length: 10 }, (_, i) => ({ side: i < 5 ? 0 : 1, x: i === 4 ? 9 : 0, z: 0 })),
     ...o,
   }) as unknown as Kick;
 const mine = at(),
-  theirs = at({ owner: 7 }),
-  low = at({ owner: -1, to: 3 }),
-  high = at({ owner: -1, to: 3, ball: { x: 0, y: 3, z: 0, vy: 0 } });
+  theirs = at({ owner: 9 }),
+  low = at({ owner: -1, to: 4 }),
+  high = at({ owner: -1, to: 4, ball: { x: 0, y: 3, z: 0, vy: 0 } });
 const read = (p: Pad, k: Kick, n = 1) => {
   let s = p.read(k, DT, turn);
   while (--n > 0) s = p.read(k, DT, turn);

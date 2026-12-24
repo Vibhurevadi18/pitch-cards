@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { squadOf } from "./auction";
 import { bandOf } from "./draft";
-import { fours, Kick } from "./kick";
+import { five, Kick } from "./kick";
 import { drawLucky, edge, FORMATION, isRare, LINES, luckyBidder, luckyPay, MAX_GAP, respin, strengthOf } from "./lucky";
 import { POS_GROUP } from "./ratings";
 import { mulberry32 } from "./rng";
@@ -10,10 +10,10 @@ const N = 400,
   draws = Array.from({ length: N }, (_, s) => drawLucky(mulberry32(s), s % 8));
 const all = (d: (typeof draws)[number]) => [...d.sides[0], ...d.sides[1]];
 
-it("deals keeper, defender, midfielder, forward to both sides, nobody twice", () => {
+it("deals keeper, defender, two midfielders, forward to both sides, nobody twice", () => {
   for (const d of draws) {
     for (const f of d.sides) expect(f.map((c) => POS_GROUP[c.positions[0]])).toEqual([...LINES]);
-    expect(new Set(all(d).map((c) => c.baseId)).size).toBe(8);
+    expect(new Set(all(d).map((c) => c.baseId)).size).toBe(10);
   }
   expect(drawLucky(mulberry32(7))).toEqual(drawLucky(mulberry32(7)));
 });
@@ -39,24 +39,24 @@ it("leaves out recent players", () => {
 });
 it("re-spins one slot, once, and stays fair", () => {
   draws.forEach((d, s) => {
-    const slot = s % 4,
+    const slot = s % 5,
       r = respin(d, slot, mulberry32(s + 999));
     expect(r.sides[1]).toBe(d.sides[1]);
     r.sides[0].forEach((c, i) =>
       i === slot ? expect(c.baseId).not.toBe(d.sides[0][i].baseId) : expect(c).toBe(d.sides[0][i]),
     );
     expect(POS_GROUP[r.sides[0][slot].positions[0]]).toBe(LINES[slot]);
-    expect(new Set(all(r).map((c) => c.baseId)).size).toBe(8);
+    expect(new Set(all(r).map((c) => c.baseId)).size).toBe(10);
     expect(Math.abs(strengthOf(r.sides[0]) - strengthOf(r.sides[1]))).toBeLessThanOrEqual(MAX_GAP);
-    expect(respin(r, (slot + 1) % 4, mulberry32(1))).toBe(r);
+    expect(respin(r, (slot + 1) % 5, mulberry32(1))).toBe(r);
   });
 });
-it("the match gets exactly the four, in order", () => {
+it("the match gets exactly the five, in order", () => {
   for (const d of draws)
     for (const f of d.sides) {
       const b = luckyBidder("You", f);
-      expect(squadOf(b, FORMATION).cards.filter(Boolean)).toHaveLength(4);
-      expect(fours(b, FORMATION).map((c) => c.id)).toEqual(f.map((c) => c.id));
+      expect(squadOf(b, FORMATION).cards.filter(Boolean)).toHaveLength(5);
+      expect(five(b, FORMATION).map((c) => c.id)).toEqual(f.map((c) => c.id));
     }
   const k = new Kick(draws[0].sides, mulberry32(1), [0.5, 0.5]);
   for (let i = 0; i < 600; i++) k.step(1 / 60, [null, null]);

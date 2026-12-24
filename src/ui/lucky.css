@@ -1,6 +1,6 @@
 /* Lucky draw. One light source: the floodlights. Gold only where luck pays out. */
 .lk {
-  --w: min(15vw, 28svh, 300px);
+  --w: min(13vw, 28svh, 260px);
   --f: min(7vw, 11.5svh, 120px);
   position: fixed;
   inset: 0;
@@ -83,7 +83,7 @@
 }
 .lk-reels {
   display: grid;
-  grid-template-columns: repeat(4, auto);
+  grid-template-columns: repeat(5, auto);
   gap: 8px clamp(14px, 2.4vw, 36px);
 }
 .lk .lk-slot .card {
@@ -437,14 +437,14 @@
 .lk-goals li:first-child {
   text-align: right;
 }
-.lk-four {
+.lk-five {
   display: flex;
   gap: clamp(8px, 1.4vw, 18px);
 }
-.lk .lk-four .card {
-  --w: min(20.5vw, 21svh, 150px);
+.lk .lk-five .card {
+  --w: min(16.5vw, 21svh, 150px);
 }
-.lk-four .badge {
+.lk-five .badge {
   background: #ffd36b;
   color: #14100a;
   font-size: 13px;
@@ -490,17 +490,24 @@
 }
 @media (max-aspect-ratio: 1 / 1) {
   .lk {
-    --w: min(38vw, (100svh - 450px) * 0.36, 240px);
-    --f: min(17vw, 9.6svh, 100px);
+    --w: min(28vw, (100svh - 450px) * 0.36, 240px);
+    --f: min(15vw, 9.6svh, 100px);
   }
   .lk-reels {
-    grid-template-columns: repeat(2, auto);
-    gap: 0 clamp(18px, 6vw, 48px);
+    grid-template-columns: repeat(6, auto);
+    gap: 0 clamp(4px, 1.4vw, 20px);
+  }
+  /* three over two */
+  .lk-slot {
+    grid-column: span 2;
+  }
+  .lk-slot:nth-child(4) {
+    grid-column: 2 / span 2;
   }
 }
 @media (max-aspect-ratio: 1 / 1) and (max-height: 740px) {
   .lk {
-    --w: min(38vw, (100svh - 372px) * 0.36);
+    --w: min(28vw, (100svh - 372px) * 0.36);
     --f: 7.2svh;
   }
   .lk footer {
@@ -512,7 +519,7 @@
 }
 @media (max-height: 480px) {
   .lk {
-    --w: min(12vw, 33svh);
+    --w: min(10vw, 33svh);
     --f: min(8vw, 21svh);
     padding-block: 6px;
   }

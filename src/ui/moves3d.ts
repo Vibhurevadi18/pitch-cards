@@ -160,13 +160,22 @@ export function soon(m: Man, k: Kick) {
     top = Math.max(5, Math.hypot(m.vx, m.vz)),
     at = V(m.x, 0, m.z),
     v = V(m.vx, 0, m.vz),
+    // left alone he lets it drop, as in the rules
+    marked = k.men.some((o) => o.side !== m.side && Math.hypot(o.x - m.x, o.z - m.z) < 2.5),
     dt = 0.02;
   let dir = m.dir;
   for (let t = 0; t <= 0.28; t += dt) {
     const p = V(b.x + b.vx * t, b.y + b.vy * t - (G / 2) * t * t, b.z + b.vz * t);
-    if (p.y > 0.4 && p.y < 2.4 && b.vy - G * t < 2 && Math.hypot(p.x - at.x, p.z - at.z) < 1.15) {
-      const away = Math.cos(dir) * (m.side ? -1 : 1) < 0.35,
-        act: Act = p.y > 1.8 ? "header" : p.y > 0.75 && away ? "bicycle" : "volley";
+    const up = Math.max(0, m.y + m.vy * t - (G / 2) * t * t);
+    if (
+      p.y > 0.4 &&
+      p.y < 1.95 + up &&
+      (p.y < 1.5 || up > 0.15 || marked) &&
+      b.vy - G * t < 2 &&
+      Math.hypot(p.x - at.x, p.z - at.z) < 1.15
+    ) {
+      const away = Math.cos(dir) * (m.side ? -1 : 1) < -0.1,
+        act: Act = p.y > 1.5 || up > 0.15 ? "header" : p.y > 0.75 && away ? "bicycle" : "volley";
       return { t, p, act };
     }
     const to = V(b.x + b.vx * land - at.x, 0, b.z + b.vz * land - at.z),

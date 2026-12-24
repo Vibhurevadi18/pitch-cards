@@ -1,4 +1,4 @@
-/* Lucky draw: four reels deal your team, the rival's four flip, and it is straight into the 4v4. Rules: engine/lucky.ts. */
+/* Lucky draw: five reels deal your team, the rival's five flip, and it is straight into the 5v5. Rules: engine/lucky.ts. */
 import { rivalFor } from "../engine/rivals";
 import { Ladder } from "./Rivals";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -47,7 +47,7 @@ function script(cards: readonly Card[], slots: number[], full: boolean): Beat[] 
   });
   if (full) {
     t += 250;
-    for (let i = 0; i < 4; i++) out.push({ at: (t += 140), do: "foe", i });
+    for (let i = 0; i < LINES.length; i++) out.push({ at: (t += 140), do: "foe", i });
   }
   out.push({ at: (t += 380), do: "vs", i: 0 });
   out.push({ at: t + 450, do: "go", i: 0 });
@@ -78,7 +78,7 @@ export function LuckyDraw({ name, onLeave }: { name: string; onLeave: () => void
   const recent = useRef<string[]>([]);
   const deal = () => {
     const draw = drawLucky(mulberry32(seed()), useGame.getState().luckyStreak, recent.current);
-    recent.current = [...draw.sides.flat().map((c) => c.baseId), ...recent.current].slice(0, 24);
+    recent.current = [...draw.sides.flat().map((c) => c.baseId), ...recent.current].slice(0, 30);
     return { draw, rival: rivalFor(useGame.getState().luckyStreak).name, key: seed() };
   };
   const [game, setGame] = useState(deal),
@@ -312,7 +312,7 @@ function Reels({
               reel = passing[i],
               prize = isRare(c) ? <Back glow={glow} /> : <CardView card={c} tilt={false} />;
             return (
-              <div key={LINES[i]} className={`lk-slot is-${s}`} style={{ "--glow": glow } as React.CSSProperties}>
+              <div key={i} className={`lk-slot is-${s}`} style={{ "--glow": glow } as React.CSSProperties}>
                 <div className="lk-win">
                   {s === "spin" ? (
                     <div className="lk-strip" aria-hidden="true" ref={(el) => void (strips.current[i] = el)}>
@@ -446,7 +446,7 @@ function End({
             </ul>
           </>
         )}
-        <div className="lk-four">
+        <div className="lk-five">
           {mine.map((c) => (
             <CardView key={c.id} card={c} size="sm" badge={goals(c.id) ? `⚽ ${goals(c.id)}` : undefined} />
           ))}
