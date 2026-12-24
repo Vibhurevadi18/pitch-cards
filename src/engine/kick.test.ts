@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { auctionReducer, newAuction, validAction, type AState, type Bidder } from "./auction";
 import { CATALOG, type Card } from "./catalog";
-import { fours, Kick, LX, LZ, rival, type Stick } from "./kick";
+import { fours, GOAL, Kick, LASTS, LX, LZ, POWERS, rival, type Power, type Stick } from "./kick";
 import { mulberry32 } from "./rng";
 import { FORMATIONS } from "./squad";
 
@@ -146,4 +146,256 @@ it("a so-so player usually wins at first, and a long streak brings a real fight"
   expect(first).toBeGreaterThan(0.55);
   expect(third).toBeGreaterThan(0.25);
   expect(late).toBeLessThan(first);
+});
+
+const DT = 1 / 60,
+  still: Stick = { x: 0, z: 0, sprint: false, pass: false, shoot: false };
+/** Play is on, side 0's front man has it at x, z and everybody else is out of the way. */
+const scene = (seed: number, x = 0, z = 0, skill: [number, number] = [0.5, 0.5]) => {
+  const k = new Kick([team(5), team(5)], mulberry32(seed * 7919 + 13), skill);
+  for (let n = 0; n < 60; n++) k.step(DT, [still, null]);
+  k.men.forEach((m, i) => {
+    if (m.role) Object.assign(m, { x: -16 + i, z: i % 2 ? 11 : -11, vx: 0, vz: 0, stun: 0 });
+  });
+  Object.assign(k.men[3], { x, z, dir: 0 });
+  Object.assign(k.ball, { x: x + 0.5, z });
+  k.owner = 3;
+  k.to = -1;
+  k.active = [3, 7];
+  return k;
+};
+const run = (k: Kick, secs: number, st: (n: number) => Partial<Stick> = () => ({})) => {
+  const beats: string[] = [];
+  for (let n = 0; n < secs * 60; n++) {
+    k.step(DT, [{ ...still, ...st(n) }, null]);
+    beats.push(...k.beats);
+  }
+  return beats;
+};
+/** Goals from 200 goes at the same thing. */
+const tries = (go: (k: Kick) => void, x: number, z: number, secs = 1.5) => {
+  let goals = 0;
+  for (let s = 0; s < 200; s++) {
+    const k = scene(s, x, z);
+    go(k);
+    run(k, secs);
+    goals += k.score[0];
+  }
+  return goals / 200;
+};
+const give = (k: Kick, kind: Power, side: 0 | 1 = 0) => {
+  const m = k.men[side * 4 + 3];
+  k.pickups = [{ kind, x: m.x, z: m.z, t: 0 }];
+  k.step(DT, [still, null]);
+};
+
+it("power-ups drop early, in fair places, are taken by both sides and run out", () => {
+  const took = [0, 0],
+    kinds = new Set<Power>();
+  for (let s = 0; s < 40; s++) {
+    const k = new Kick([team(5), team(5)], mulberry32(s * 31));
+    let first = 0;
+    while (k.phase !== "over") {
+      k.step(DT, [null, null]);
+      if (k.pickups.length && !first) first = k.time;
+      expect(k.pickups.length).toBeLessThan(3);
+      for (const g of k.pickups) {
+        expect(g.t).toBeLessThan(9);
+        expect(LX - Math.abs(g.x)).toBeGreaterThan(3);
+      }
+      if (k.beats.includes("power")) {
+        took[k.got!.side]++;
+        kinds.add(k.got!.kind);
+      }
+    }
+    expect(first).toBeGreaterThan(7);
+    expect(first).toBeLessThan(9);
+  }
+  expect(kinds.size).toBe(POWERS.length);
+  expect(Math.min(...took) / Math.max(...took)).toBeGreaterThan(0.6);
+  for (const kind of POWERS) {
+    const k = scene(1);
+    give(k, kind);
+    expect(k.beats).toContain("power");
+    expect(k.powers[0][kind]).toBe(LASTS[kind]);
+    run(k, LASTS[kind] + 0.1);
+    expect(!!k.powers[0][kind]).toBe(kind === "rocket" && k.shots[0] === 0);
+  }
+});
+it("rocket lights one shot, wide grows only the goal you attack", () => {
+  let k = scene(1, 5);
+  give(k, "rocket");
+  k.shoot(3, 0.5, 0.5);
+  expect([k.hot, k.how, k.powers[0].rocket]).toEqual([true, "star", undefined]);
+  k = scene(1);
+  give(k, "wide");
+  expect(k.goalHalf(0)).toBeGreaterThan(GOAL + 1);
+  expect(k.goalHalf(1)).toBe(GOAL);
+  // the same ball, just outside the usual post
+  const roll = (wide: boolean) => {
+    const j = scene(1);
+    if (wide) give(j, "wide");
+    j.owner = -1;
+    Object.assign(j.ball, { x: LX - 1, z: GOAL + 0.7, y: 1, vx: 20, vy: 0, vz: 0 });
+    run(j, 0.2);
+    return j.score[0];
+  };
+  expect([roll(false), roll(true)]).toEqual([0, 1]);
+});
+it("turbo is faster, freeze stops rivals until it ends or the next kick-off", () => {
+  const dash = (kind?: Power) => {
+    const k = scene(1, -10);
+    if (kind) give(k, kind);
+    const x = k.men[3].x;
+    run(k, 1.5, () => ({ x: 1, sprint: true }));
+    return k.men[3].x - x;
+  };
+  expect(dash("turbo")).toBeGreaterThan(dash() * 1.1);
+  const k = scene(1);
+  give(k, "freeze");
+  const at = k.men.slice(5).map((m) => m.x);
+  run(k, 2);
+  k.men.slice(5).forEach((m, i) => expect(Math.abs(m.x - at[i])).toBeLessThan(0.3));
+  run(k, 1.5);
+  expect(k.men.slice(5).some((m, i) => Math.abs(m.x - at[i]) > 0.5)).toBe(true);
+  k.powers[0].freeze = 2;
+  k.owner = -1;
+  Object.assign(k.ball, { x: LX - 0.3, z: 2.2, y: 2, vx: 25, vy: 0, vz: 0 });
+  run(k, 2.8);
+  expect(k.score[0]).toBe(1);
+  expect(k.powers[0].freeze).toBeUndefined();
+});
+it("a giant cannot be slid, and the magnet bends a loose ball", () => {
+  const slid = (big: boolean) => {
+    const k = scene(1);
+    if (big) give(k, "giant");
+    Object.assign(k.men[7], { x: 1.6, z: 0, dir: Math.PI, slide: 0.38 });
+    return run(k, 0.4).includes("tackle");
+  };
+  expect([slid(false), slid(true)]).toEqual([true, false]);
+  const loose = (kind?: Power) => {
+    const k = scene(1);
+    if (kind) give(k, kind);
+    k.owner = -1;
+    Object.assign(k.ball, { x: -3, z: 3, vx: 7, vz: 0 });
+    run(k, 0.3);
+    return k.ball.z;
+  };
+  expect(loose("magnet")).toBeLessThan(loose() - 0.2);
+});
+it("a gold shot beats a normal one, and nothing always scores", () => {
+  const gold = tries((k) => k.shoot(3, 0.7, 0.8, true), LX - 10, 1),
+    plain = tries((k) => k.shoot(3, 0.7, 0.8), LX - 10, 1),
+    close = tries((k) => k.shoot(3, 0.7, 0.8, true), LX - 6, 1),
+    chip = tries(
+      (k) => {
+        k.men[4].x = LX - 2.8;
+        run(k, 1 / 60, () => ({ x: 1, lob: true }));
+      },
+      LX - 7,
+      1,
+    );
+  console.log(`gold ${gold}, plain ${plain}, close ${close}, chip ${chip}`);
+  expect(gold).toBeGreaterThan(plain + 0.05);
+  for (const v of [gold, plain, close, chip]) expect(v).toBeLessThan(0.95);
+});
+it("a lob can be hit first time, and a through ball reaches the runner", () => {
+  let goals = 0,
+    reached = 0;
+  const how = new Set<string>();
+  for (let s = 0; s < 150; s++) {
+    let k = scene(s, LX - 7, 8);
+    Object.assign(k.men[2], { x: LX - 9 + (s % 5), z: -2 + (s % 3) });
+    for (const b of run(k, 2, (n) => ({ z: n < 2 ? -1 : 0, lob: n === 1, shoot: n === 15 })))
+      if (b === "volley" || b === "header" || b === "bicycle") how.add(b);
+    goals += k.score[0];
+    k = scene(s, -6, 0);
+    Object.assign(k.men[2], { x: -2, z: 4 });
+    k.step(DT, [{ ...still, x: 1, z: 0.6, through: true }, null]);
+    const to = k.to;
+    for (let n = 0; n < 150 && k.owner < 0; n++) k.step(DT, [still, null]);
+    if (k.owner === to && to === 2 && k.men[to].x > 0) reached++;
+  }
+  console.log(`lob goals ${goals}/150, ${[...how]}; through ${reached}/150`);
+  expect(goals).toBeGreaterThan(15);
+  expect(goals).toBeLessThan(130);
+  expect(how.size).toBeGreaterThan(1);
+  expect(reached).toBeGreaterThan(120);
+});
+it("a dash has to be waited for, and a poke needs a man who has settled on it", () => {
+  const k = scene(1, -15);
+  expect(run(k, 2, () => ({ x: 1, burst: true })).filter((b) => b === "burst")).toHaveLength(1);
+  // charging, then passing, leaves nothing behind
+  const j = scene(1);
+  run(j, 0.3, () => ({ shoot: true }));
+  expect(j.charge[0]).toBeGreaterThan(0);
+  run(j, 1 / 60, () => ({ shoot: true, pass: true }));
+  expect([j.charge[0], j.aim[0]]).toEqual([0, 0]);
+  // buttons pressed while the keeper has it do not floor your own man
+  const g = scene(1);
+  g.owner = 0;
+  g.men[0].think = 5;
+  run(g, 0.1, (n) => ({ shoot: n % 2 === 0 }));
+  expect(g.men[3].slide + g.men[3].stun).toBe(0);
+});
+it("a man builds up to a sprint, turns at once when slow, and plants a foot when fast", () => {
+  const k = scene(1, -15);
+  k.owner = -1;
+  const m = k.men[3],
+    v = () => Math.hypot(m.vx, m.vz),
+    go = (secs: number, st: Partial<Stick>) => {
+      for (let n = 0; n < secs * 60; n++) {
+        // the ball hangs over him, so he stays the man on the stick
+        Object.assign(k.ball, { x: m.x, z: m.z, y: 6, vx: 0, vy: 0, vz: 0 });
+        k.step(DT, [{ ...still, ...st }, null]);
+      }
+    };
+  go(0.08, { x: 1, sprint: true });
+  expect(m.vx).toBeGreaterThan(1);
+  const early = v();
+  go(1.4, { x: 1, sprint: true });
+  expect(v()).toBeGreaterThan(early * 2);
+  expect(v()).toBeGreaterThan(7);
+  expect(v()).toBeLessThan(10);
+  go(0.08, { z: 1, sprint: true });
+  expect(m.vz).toBeGreaterThan(0.8);
+  go(0.6, { x: 1, sprint: true });
+  const x = m.x;
+  go(0.1, { x: -1, sprint: true });
+  expect(m.x).toBeGreaterThan(x);
+  go(0.6, { x: -1, sprint: true });
+  expect(m.vx).toBeLessThan(-3);
+  go(0.6, {});
+  expect(v()).toBeLessThan(0.1);
+});
+it("a jump clears a slide, and the higher man wins the header", () => {
+  const slide = (jump: boolean) => {
+    const k = scene(1);
+    Object.assign(k.men[7], { x: 2.6, z: 0, dir: Math.PI, slide: 0.38 });
+    const star = k.star[0],
+      beats = run(k, 0.4, (n) => ({ jump: jump && n === 0 }));
+    return [beats.includes("tackle"), beats.includes("skill"), k.star[0] > star, k.owner === 3];
+  };
+  expect(slide(false)).toEqual([true, false, false, false]);
+  expect(slide(true)).toEqual([false, true, true, true]);
+  const k = scene(1);
+  let top = 0;
+  for (let n = 0; n < 60; n++) {
+    k.step(DT, [{ ...still, jump: n === 0 }, null]);
+    top = Math.max(top, k.men[3].y);
+  }
+  expect(top).toBeGreaterThan(0.55);
+  expect(top).toBeLessThan(1.05);
+  expect(k.men[3].y).toBe(0);
+  // both under a dropping ball: one is up, the other mistimes it
+  let won = 0;
+  for (let s = 0; s < 40; s++) {
+    const j = scene(s, 0, 0);
+    Object.assign(j.men[3], { x: -0.4, y: 0.7, vy: 0.5 });
+    Object.assign(j.men[7], { x: 0.4, z: 0, y: 0.25, vy: -2 });
+    j.owner = -1;
+    Object.assign(j.ball, { x: 0, z: 0, y: 2.15, vx: 0, vy: -1, vz: 0 });
+    if (run(j, 0.05).includes("header") && j.men[3].act === "header") won++;
+  }
+  expect(won).toBeGreaterThan(35);
 });

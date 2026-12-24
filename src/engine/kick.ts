@@ -10,6 +10,7 @@ export const LX = 21,
   BAR = 2.35,
   BALL = 0.14,
   FULL = 90;
+const HEAD = 1.95; // what a man reaches without leaving the ground
 const G = 14; // a little heavier than life: lobs come down sooner
 export interface Stick {
   x: number;
@@ -27,6 +28,8 @@ export interface Stick {
   burst?: boolean;
   /** held: with the ball the front men run, without it a team-mate presses too */
   press?: boolean;
+  /** pressed this frame: off the ground, over a slide or up for a header */
+  jump?: boolean;
   /** pressed this frame: spend a full star meter */
   star?: boolean;
 }
@@ -34,6 +37,8 @@ export interface Stick {
     giant: your men bigger; magnet: loose balls come to you; wide: the rival goal grows. */
 export const POWERS = ["rocket", "turbo", "freeze", "giant", "magnet", "wide"] as const;
 export type Power = (typeof POWERS)[number];
+/** seconds each lasts; a rocket waits for the next shot instead of running down */
+export const LASTS: Record<Power, number> = { rocket: 1, turbo: 6, freeze: 2.5, giant: 7, magnet: 6, wide: 8 };
 export type Act = "volley" | "header" | "bicycle";
 /** let go in here and the shot is a clean one */
 export const GOLD = [0.6, 0.82] as const;
@@ -49,6 +54,11 @@ export interface Man {
   vx: number;
   vz: number;
   dir: number;
+  /** height of his boots off the grass, and how fast it is changing */
+  y: number;
+  vy: number;
+  /** seconds left of a heavy landing */
+  land: number;
   /** seconds left of: being knocked off balance, a slide, a kick swing */
   stun: number;
   slide: number;
@@ -86,6 +96,7 @@ export type Beat =
   | "gold"
   | "star"
   | "power"
+  | "jump"
   | Act;
 type Ball = "feet" | "through" | "lob";
 type Phase = "ready" | "play" | "goal" | "over";
@@ -143,7 +154,7 @@ export class Kick {
   free = false;
   /** lying on the pitch, waiting; `t` seconds since it landed */
   pickups: { kind: Power; x: number; z: number; t: number }[] = [];
-  /** seconds left of each side's power-ups */
+  /** seconds left of each side's power-ups (see LASTS) */
   powers: [Partial<Record<Power, number>>, Partial<Record<Power, number>>] = [{}, {}];
   /** the last one taken, for the caption */
   got?: { side: 0 | 1; kind: Power };
@@ -160,6 +171,11 @@ export class Kick {
   private swap = 0;
   private steered = [false, false];
   private press = [false, false];
+  private into?: { x: number; z: number }; // the space a through ball is rolling towards
+  private read = false; // the keeper guessed this shot early
+  private chipped = false;
+  private next = 8; // seconds to the next pickup
+  private keen = [false, false]; // whether each side's spare men fancy it
   constructor(
     teams: [Card[], Card[]],
     private rand: () => number,
@@ -177,6 +193,9 @@ export class Kick {
           vx: 0,
           vz: 0,
           dir: side ? Math.PI : 0,
+          y: 0,
+          vy: 0,
+          land: 0,
           stun: 0,
           slide: 0,
           kick: 0,
@@ -195,6 +214,10 @@ export class Kick {
     this.kickoff(rand() < 0.5 ? 0 : 1);
   }
   private sgn = (side: 0 | 1) => (side ? -1 : 1);
+  private on = (side: number, kind: Power) => (this.powers[side as 0 | 1][kind] ?? 0) > 0;
+  private frozen = (side: 0 | 1) => this.on(1 - side, "freeze");
+  /** Half the width, right now, of the goal this side is attacking. */
+  goalHalf = (side: 0 | 1) => GOAL * (this.on(side, "wide") ? 1.5 : 1);
   /** How much a rival holds back against a person: near 1 at first, near 0 on a long winning run. */
   private soft = (side: 0 | 1) => (this.steered[side ? 0 : 1] && !this.steered[side] ? 1 - this.skill[side] : 0);
   private kickoff(side: 0 | 1) {
@@ -213,6 +236,9 @@ export class Kick {
         vx: 0,
         vz: 0,
         dir: m.side ? Math.PI : 0,
+        y: 0,
+        vy: 0,
+        land: 0,
         stun: 0,
         slide: 0,
         kick: 0,
@@ -226,6 +252,7 @@ export class Kick {
         act: undefined,
       });
     }
+    for (const p of this.powers) delete p.freeze;
     this.hot = false;
     this.mate = -1;
     this.ball = { x: 0, y: BALL, z: 0, vx: 0, vy: 0, vz: 0 };
@@ -239,13 +266,15 @@ export class Kick {
     this.safe = 0.8;
   }
   private pace(m: Man) {
-    const p = n01((stat(m.card, "acceleration") + stat(m.card, "sprintSpeed")) / 2);
     return (
-      (4.6 + p * 1.5) *
-      (m.fast ? 1.32 : 1) *
-      (1 - this.soft(m.side) * 0.2) *
+      (4.6 + n01(stat(m.card, "sprintSpeed")) * 1.5) *
+      (m.fast ? 1.5 : 1) *
+      (m.land > 0 ? 0.55 : 1) *
+      (1 - this.soft(m.side) * 0.26) *
       (this.steered[m.side] ? 1.05 : 1) *
-      (this.fire[m.side] > 0 ? 1.12 : 1)
+      (this.fire[m.side] > 0 ? 1.12 : 1) *
+      (this.on(m.side, "turbo") ? 1.25 : 1) *
+      (this.frozen(m.side) ? 0.6 : 1)
     );
   }
   /** Good play fills the star; a rival nobody is steering earns it slower. */
@@ -283,6 +312,7 @@ export class Kick {
     this.beats = [];
     this.t += dt;
     this.clock += dt;
+    for (const m of this.men) this.hop(m, dt);
     if (this.phase === "ready") {
       if (this.t > 0.9) {
         this.phase = "play";
@@ -332,8 +362,13 @@ export class Kick {
       this.fire[side] = Math.max(0, this.fire[side] - dt);
       if (!sticks[side] && this.men[this.owner]?.side === side) this.light(side);
     }
+    this.gifts(dt);
     this.men.forEach((m, i) => {
       m.stun = Math.max(0, m.stun - dt);
+      if (m.role && this.frozen(m.side)) {
+        m.stun = Math.max(m.stun, this.powers[1 - m.side].freeze!);
+        m.slide = 0;
+      }
       m.kick = Math.max(0, m.kick - dt);
       if (!m.kick) m.act = undefined;
       m.burst = Math.max(0, m.burst - dt);
@@ -365,17 +400,73 @@ export class Kick {
           dz = q.z - p.z,
           d = Math.hypot(dx, dz) || 0.01;
         if (d < 0.7) {
-          const k = (0.7 - d) / d / 2;
-          p.x -= dx * k;
-          p.z -= dz * k;
-          q.x += dx * k;
-          q.z += dz * k;
+          // a giant holds his ground and the other man gives way
+          const k = (0.7 - d) / d,
+            give = 0.5 + (Number(this.on(q.side, "giant")) - Number(this.on(p.side, "giant"))) / 2;
+          p.x -= dx * k * give;
+          p.z -= dz * k * give;
+          q.x += dx * k * (1 - give);
+          q.z += dz * k * (1 - give);
           this.fence(p);
           this.fence(q);
         }
       }
     this.duels(dt);
+    this.pull(dt);
     this.fly(dt);
+  }
+  /** Power-ups: drop them, run them down, and hand one over when it is touched. */
+  private gifts(dt: number) {
+    for (const p of this.powers) for (const k of POWERS) if (k !== "rocket" && p[k] && (p[k] -= dt) <= 0) delete p[k];
+    for (const g of this.pickups) g.t += dt;
+    this.pickups = this.pickups.filter((g) => {
+      const m = this.men.find(
+        (o) => o.role && Math.hypot(o.x - g.x, o.z - g.z) < (this.on(o.side, "giant") ? 1.3 : 0.9),
+      );
+      if (m) {
+        this.powers[m.side][g.kind] = LASTS[g.kind];
+        this.got = { side: m.side, kind: g.kind };
+        this.beats.push("power");
+      }
+      return !m && g.t < 9;
+    });
+    this.next -= dt;
+    if (this.next > 0 || this.pickups.length > 1) return;
+    this.next = 10 + this.rand() * 4;
+    // of a few spots, the one both sides are most equally far from, and not under anybody's feet
+    let best = { x: 0, z: 0 },
+      low = 1e9;
+    for (let n = 0; n < 8; n++) {
+      const x = (this.rand() * 2 - 1) * (LX - 5),
+        z = (this.rand() * 2 - 1) * (LZ - 2),
+        [a, b] = [this.near(x, z, 0)[1], this.near(x, z, 1)[1]],
+        v = Math.abs(a - b) + (Math.min(a, b) < 3 ? 20 : 0);
+      if (v < low) {
+        low = v;
+        best = { x, z };
+      }
+    }
+    this.pickups.push({ kind: POWERS[Math.floor(this.rand() * POWERS.length)], ...best, t: 0 });
+    this.keen = this.skill.map((sk) => this.rand() < 0.1 + sk * 0.6);
+  }
+  /** Loose balls, but never a shot, swing towards a side with the magnet. */
+  private pull(dt: number) {
+    const b = this.ball;
+    if (this.owner >= 0 || this.clock - this.shotAt < 1.2) return;
+    for (const side of [0, 1] as const) {
+      if (!this.on(side, "magnet")) continue;
+      const i = this.men[this.to]?.side === side ? this.to : this.near(b.x, b.z, side)[0],
+        m = this.men[i];
+      if (!m || (i === this.last && this.lock > 0)) continue;
+      const dx = m.x - b.x,
+        dz = m.z - b.z,
+        d = Math.hypot(dx, dz) || 1,
+        v = Math.max(6, Math.hypot(b.vx, b.vz)),
+        k = 1 - Math.exp(-dt * 6);
+      if (d > 5) continue;
+      b.vx += ((dx / d) * v - b.vx) * k;
+      b.vz += ((dz / d) * v - b.vz) * k;
+    }
   }
   private sticksHeld(sticks: [Stick | null, Stick | null]) {
     this.held = [!!sticks[0]?.shoot, !!sticks[1]?.shoot];
@@ -416,19 +507,27 @@ export class Kick {
       still = Math.hypot(st.x, st.z) < 0.2;
     m.fast = st.sprint;
     if (st.star) this.light(s);
+    if (st.jump) this.jump(m);
     if (st.burst) this.dash(m, i, st.x, st.z);
     if (!has && this.to === i && (still || m.armed)) {
       // hands off the stick: he goes to meet the pass himself
       this.meet(m);
       this.move(m, m.wx, m.wz, dt);
     } else this.move(m, st.x, st.z, dt, has && this.charge[s] > 0 ? 0.6 : 1);
-    if (!has) {
+    if (!has || this.frozen(s)) {
       this.charge[s] = 0;
       if (m.stun) return;
-      if (st.shoot && !this.held[s]) {
-        if (this.inAir() && (this.to === i || Math.hypot(b.x - m.x, b.z - m.z) < 4)) m.armed = 1.1;
-        else this.lunge(m);
-      } else if (st.through) this.lunge(m);
+      if (m.armed && this.rising(m) && this.marked(m)) this.jump(m);
+      if (m.armed && Math.abs(st.z) > 0.4) this.aim[s] = Math.sign(st.z) * 0.7;
+      if (st.shoot && !this.held[s] && this.inAir() && (this.to === i || Math.hypot(b.x - m.x, b.z - m.z) < 4)) {
+        m.armed = 1.1;
+        this.aim[s] = Math.abs(st.z) > 0.4 ? Math.sign(st.z) * 0.7 : 0;
+        return;
+      }
+      // a button pressed early must not put him on the floor while his own side has it
+      if ((this.men[this.owner] ?? this.men[this.to])?.side === s) return;
+      if (st.shoot && !this.held[s]) this.lunge(m);
+      else if (st.through) this.lunge(m);
       else if (st.lob) this.poke(m, i);
       return;
     }
@@ -454,28 +553,30 @@ export class Kick {
     return z > 0.15 ? -1 : z < -0.15 ? 1 : this.rand() < 0.5 ? 1 : -1;
   }
   private dash(m: Man, i: number, x: number, z: number) {
-    if (m.cool > 0 || m.stun) return;
+    if (m.cool > 0 || m.stun || m.y > 0) return;
     if (Math.hypot(x, z) > 0.2) m.dir = Math.atan2(z, x);
-    m.burst = 0.28;
-    m.cool = this.fire[m.side] > 0 ? 0.5 : 1.6;
+    m.burst = 0.24;
+    m.cool = this.fire[m.side] > 0 ? 1.2 : 2.2;
     this.beats.push("burst");
     if (this.owner !== i) return;
     this.safe = Math.max(this.safe, 0.4);
     const feet = n01((stat(m.card, "dribbling") + stat(m.card, "agility")) / 2);
     for (const o of this.men) {
-      if (o.side === m.side || !o.role || o.stun || Math.hypot(o.x - m.x, o.z - m.z) > 1.7) continue;
+      if (o.side === m.side || !o.role || o.stun || this.on(o.side, "giant") || Math.hypot(o.x - m.x, o.z - m.z) > 1.7)
+        continue;
       if (this.rand() > (0.5 + feet * 0.4) * (this.steered[m.side] ? 1 : 0.6)) continue;
       o.stun = 0.6;
+      if (this.beats.includes("skill")) continue;
       this.earn(m.side, 0.2);
-      if (!this.beats.includes("skill")) this.beats.push("skill");
+      this.beats.push("skill");
     }
   }
   private poke(m: Man, i: number) {
     const own = this.men[this.owner],
       b = this.ball;
     m.kick = 0.25;
-    if (own?.role && own.side !== m.side && Math.hypot(b.x - m.x, b.z - m.z) < 1.5 && own.burst <= 0) {
-      if (this.rand() < 0.5 + n01(stat(m.card, "standingTackle")) * 0.4) {
+    if (own?.role && own.side !== m.side && Math.hypot(b.x - m.x, b.z - m.z) < 1.5 && this.safe <= 0) {
+      if (this.rand() < (0.5 + n01(stat(m.card, "standingTackle")) * 0.4) * this.weight(m, own)) {
         own.stun = 0.45;
         this.take(i);
         this.earn(m.side, 0.12);
@@ -485,6 +586,8 @@ export class Kick {
     }
     m.stun = 0.4; // a miss leaves him flat-footed
   }
+  /** A giant wins the shoulder-to-shoulder stuff. */
+  private weight = (m: Man, own: Man) => (this.on(m.side, "giant") ? 2 : 1) * (this.on(own.side, "giant") ? 0.2 : 1);
   /** Over a keeper who has wandered off his line. */
   private chip(i: number, x: number) {
     const m = this.men[i],
@@ -501,7 +604,8 @@ export class Kick {
     this.shotAt = this.clock;
     this.shots[m.side]++;
     this.onTarget[m.side]++;
-    this.how = undefined;
+    this.chipped = true;
+    this.read = this.rand() < 0.4;
     this.beats.push("kick");
     return true;
   }
@@ -510,8 +614,8 @@ export class Kick {
     const m = this.men[i],
       s = this.sgn(m.side),
       y = this.ball.y,
-      away = Math.cos(m.dir) * s < 0.35,
-      act: Act = y > 1.8 ? "header" : y > 0.75 && away ? "bicycle" : "volley";
+      away = Math.cos(m.dir) * s < -0.1,
+      act: Act = y > 1.5 || m.y > 0.15 ? "header" : y > 0.75 && away ? "bicycle" : "volley";
     m.armed = 0;
     this.earn(m.side, act === "bicycle" ? 0.35 : 0.2);
     this.shoot(
@@ -532,10 +636,52 @@ export class Kick {
       const d = this.drop();
       return this.want(m, d.x, d.z);
     }
+    // run on to it, not back for it, while it is still on its way
+    const g = this.into;
+    if (g && Math.hypot(b.x - m.x, b.z - m.z) > 2 && (g.x - b.x) * b.vx + (g.z - b.z) * b.vz > 0)
+      return this.want(m, g.x, g.z);
     const k = clamp(Math.hypot(b.x - m.x, b.z - m.z) / 14, 0, 0.7);
     this.want(m, b.x + b.vx * k, b.z + b.vz * k);
   }
+  /** How high he can get. */
+  private spring = (m: Man) => 0.6 + n01(stat(m.card, "jumping")) * 0.4;
+  private jump(m: Man, h = this.spring(m)) {
+    if (m.y > 0 || m.land > 0 || m.stun || m.slide > 0) return;
+    m.vy = Math.sqrt(2 * G * h);
+    m.y = 0.01;
+    // a dash does not turn into a long jump
+    const k = Math.min(1, 8 / (Math.hypot(m.vx, m.vz) || 1));
+    m.vx *= k;
+    m.vz *= k;
+    m.burst = 0;
+    this.beats.push("jump");
+  }
+  private hop(m: Man, dt: number) {
+    m.land = Math.max(0, m.land - dt);
+    if (m.y <= 0) return;
+    m.vy -= G * dt;
+    m.y += m.vy * dt;
+    if (m.y > 0) return;
+    m.y = m.vy = 0;
+    m.land = 0.18;
+  }
+  /** Jump now and the ball will be there at the top of it. */
+  private rising(m: Man) {
+    const b = this.ball,
+      h = this.spring(m),
+      t = Math.sqrt((2 * h) / G),
+      y = b.y + b.vy * t - 0.5 * G * t * t;
+    return (
+      this.inAir() &&
+      this.clock - this.shotAt > 1 &&
+      y > 1.7 &&
+      y < HEAD + h &&
+      Math.hypot(b.x + (b.vx - m.vx) * t - m.x, b.z + (b.vz - m.vz) * t - m.z) < 0.9
+    );
+  }
+  private marked = (m: Man) => this.near(m.x, m.z, (1 - m.side) as 0 | 1)[1] < 2.5;
   private lunge(m: Man) {
+    if (m.y > 0) return;
     // slide at the ball when it is roughly in front
     const a = Math.atan2(this.ball.z - m.z, this.ball.x - m.x);
     if (Math.hypot(this.ball.z - m.z, this.ball.x - m.x) < 5) m.dir = a;
@@ -544,24 +690,42 @@ export class Kick {
 
   private move(m: Man, wx: number, wz: number, dt: number, k = 1) {
     const len = Math.hypot(wx, wz),
-      top = m.stun ? 0 : this.pace(m) * k * (this.men[this.owner] === m ? 0.9 : 1),
-      f = len > 1 ? 1 / len : 1,
-      a = 1 - Math.exp(-dt * (m.stun ? 5 : 9));
+      sp = Math.hypot(m.vx, m.vz);
     if (m.burst > 0 && !m.stun) {
       m.vx = Math.cos(m.dir) * 12;
       m.vz = Math.sin(m.dir) * 12;
-    } else {
-      m.vx += (wx * f * top - m.vx) * a;
-      m.vz += (wz * f * top - m.vz) * a;
+    } else if (m.stun && !m.y) {
+      m.vx *= Math.exp(-dt * 5);
+      m.vz *= Math.exp(-dt * 5);
+    } else if (!m.y) {
+      const go = len > 0.05,
+        top = go ? this.pace(m) * k * Math.min(1, len) * (this.men[this.owner] === m ? 0.9 : 1) : 0,
+        from = sp > 0.3 ? Math.atan2(m.vz, m.vx) : Math.atan2(wz, wx),
+        off = go ? Math.atan2(wz, wx) - from : 0,
+        turn = Math.atan2(Math.sin(off), Math.cos(off)),
+        // quick feet when slow; at a sprint he runs a curve, and a sharp turn means planting a foot first
+        plant = sp > 3 && Math.abs(turn) > 1.7,
+        most = (sp < 3 ? 40 : 22 - Math.min(9, sp) * 1.7) * dt,
+        to = from + (plant ? 0 : clamp(turn, -most, most)),
+        drive = (24 + n01(stat(m.card, "acceleration")) * 14) * Math.max(0.12, 1 - sp / (top * 1.1 || 1)),
+        v = plant ? sp - 34 * dt : sp < top ? Math.min(top, sp + drive * dt) : Math.max(top, sp - 22 * dt);
+      m.vx = Math.cos(to) * v;
+      m.vz = Math.sin(to) * v;
     }
     m.x += m.vx * dt;
     m.z += m.vz * dt;
-    const v = Math.hypot(m.vx, m.vz);
-    m.run += v * dt;
-    const face = v > 0.6 ? Math.atan2(m.vz, m.vx) : Math.atan2(this.ball.z - m.z, this.ball.x - m.x);
-    const turn = Math.atan2(Math.sin(face - m.dir), Math.cos(face - m.dir));
-    m.dir += turn * (1 - Math.exp(-dt * 13));
+    m.run += Math.hypot(m.vx, m.vz) * dt;
     this.fence(m);
+    if (m.y) return;
+    // he looks where he is told at once, his legs follow
+    const face =
+        len > 0.2 && !m.stun
+          ? Math.atan2(wz, wx)
+          : sp > 0.6
+            ? Math.atan2(m.vz, m.vx)
+            : Math.atan2(this.ball.z - m.z, this.ball.x - m.x),
+      turn = Math.atan2(Math.sin(face - m.dir), Math.cos(face - m.dir));
+    if (m.burst <= 0) m.dir += turn * (1 - Math.exp(-dt * 13));
   }
   private fence(m: Man) {
     m.x = clamp(m.x, -LX + 0.4, LX - 0.4);
@@ -575,11 +739,21 @@ export class Kick {
       own = this.men[this.owner],
       sk = this.skill[m.side];
     if (this.owner === i) return this.carry(m, i, dt);
+    // up for it: always if he is waiting on it with a man on him, now and then if not
+    if (!m.y && this.rising(m) && this.marked(m)) if (m.armed || this.rand() < dt * (4 + sk * 8)) this.jump(m);
     if (this.to === i) {
       if (!m.armed && this.inAir() && s * m.x > LX - 11 && this.rand() < dt * (1 + sk * 2)) m.armed = 1;
       return this.meet(m);
     }
     const [chaser] = this.near(b.x + b.vx * 0.3, b.z + b.vz * 0.3, m.side);
+    if (m.role > 1 && this.keen[m.side] && (own?.side === m.side || i !== chaser)) {
+      const g = this.pickups.find((g) => Math.hypot(g.x - m.x, g.z - m.z) < 7 && this.near(g.x, g.z, m.side)[0] === i);
+      if (g) {
+        m.fast = true;
+        // straight through it: want() eases off on arrival
+        return this.want(m, g.x + (g.x - m.x), g.z + (g.z - m.z));
+      }
+    }
     if (own?.side === m.side || (this.to >= 0 && this.men[this.to].side === m.side)) {
       const drift = Math.sin(this.clock * 0.7 + m.role * 2) * 2.5;
       m.fast = m.role === 3 && s * (m.x - b.x) < 4;
@@ -598,6 +772,7 @@ export class Kick {
         const lead = own ? 0.12 : 0.3,
           gap = own ? 0.35 * s * sk : 0; // the good ones stay goal-side
         m.fast = Math.hypot(b.x - m.x, b.z - m.z) > 4.5 - sk * 3.5;
+        if (!own && this.inAir()) return this.meet(m);
         this.want(m, b.x + b.vx * lead - gap * 2, b.z + b.vz * lead);
         if (own?.role && sk > 0.45 && !m.stun && Math.hypot(b.x - m.x, b.z - m.z) < 1.9 && this.rand() < dt * 0.12)
           this.lunge(m);
@@ -619,7 +794,7 @@ export class Kick {
     const dx = x - m.x,
       dz = z - m.z,
       d = Math.hypot(dx, dz);
-    const k = d < 0.3 ? 0 : Math.min(1, d / 1.5) / d;
+    const k = d < 0.3 ? 0 : Math.min(1, d / 1.8) / d;
     m.wx = dx * k;
     m.wz = dz * k;
   }
@@ -634,9 +809,10 @@ export class Kick {
       press = 9;
     for (const o of this.men) {
       if (o.side === m.side || !o.role) continue;
+      if (o.slide > 0 && Math.hypot(o.x - m.x, o.z - m.z) < 2.2 && this.rand() < dt * sk * 5) this.jump(m);
       const dx = m.x - o.x,
         dz = m.z - o.z,
-        e = Math.hypot(dx, dz);
+        e = Math.hypot(dx, dz) || 0.01;
       press = Math.min(press, e);
       if (e < 3.5 && -s * dx > -1) {
         az += ((dz || 0.1) / e) * (3.5 - e) * 0.7;
@@ -716,7 +892,7 @@ export class Kick {
         tz = clamp(o.z + o.vz * t * 0.6, -LZ + 1, LZ - 1),
         a = Math.atan2(tz - m.z, tx - m.x) + off,
         v = Math.hypot(tx - m.x, tz - m.z) / t;
-      this.release(i, Math.cos(a) * v, (1.15 - BALL + 0.5 * G * t * t) / t, Math.sin(a) * v);
+      this.release(i, Math.cos(a) * v, (1.15 - this.ball.y + 0.5 * G * t * t) / t, Math.sin(a) * v);
     } else {
       const ahead = kind === "through" ? 3.5 + d0 * 0.15 : 0,
         x = clamp(o.x + s * ahead, -LX + 2, LX - 2),
@@ -726,6 +902,7 @@ export class Kick {
         t = d / v,
         a = Math.atan2(z + (ahead ? 0 : o.vz * t) - m.z, x + (ahead ? 0 : o.vx * t) - m.x) + off;
       this.release(i, Math.cos(a) * v, d > 13 ? 4.2 : 0.4, Math.sin(a) * v);
+      if (ahead) this.into = { x, z };
     }
     this.to = best;
     this.beats.push("pass");
@@ -735,35 +912,43 @@ export class Kick {
     const m = this.men[i],
       s = this.sgn(m.side),
       gx = s * LX,
+      half = this.goalHalf(m.side),
       d = Math.max(1.5, Math.hypot(gx - m.x, m.z)),
       fin = n01(
         stat(m.card, act === "header" ? "headingAccuracy" : act ? "volleys" : d > 10 ? "longShots" : "finishing"),
       ),
       [, press] = this.near(m.x, m.z, (1 - m.side) as 0 | 1),
-      lit = this.fire[m.side] > 0,
+      rocket = this.on(m.side, "rocket"),
+      lit = rocket || this.fire[m.side] > 0,
       wild =
         (0.3 +
           (1 - fin) * 0.75 +
           (press < 1.5 ? 0.35 : 0) +
+          Math.max(0, Math.hypot(m.vx, m.vz) - 6) * 0.2 + // snatched at on the run
           d * 0.028 +
           this.soft(m.side) * 0.9 +
           Math.max(0, power - GOLD[1]) * 3) *
-        (lit ? 0.35 : gold ? 0.4 : act ? 0.7 : 1),
+        (lit ? 0.35 : gold ? 0.4 : act ? 2 : 1),
       gauss = () => this.rand() + this.rand() + this.rand() - 1.5,
-      tz = clamp(aim, -1, 1) * (GOAL - 0.4) + gauss() * wild,
+      tz = clamp(aim, -1, 1) * (half - 0.4) + gauss() * wild,
       ty = Math.max(0.15, 0.25 + power * 1.45 + gauss() * wild * 0.7),
       v =
         (15 + power * 5 + n01(stat(m.card, "shotPower")) * 5) *
         (lit ? 1.28 : gold ? 1.12 : act === "header" ? 0.85 : act ? 1.1 : 1),
-      t = d / v,
-      a = Math.atan2(tz - m.z, gx - m.x);
+      // from the ball, not the man: half a metre at his feet is enough to turn a goal into a post
+      t = Math.max(1, Math.hypot(gx - this.ball.x, tz - this.ball.z)) / v,
+      a = Math.atan2(tz - this.ball.z, gx - this.ball.x);
     this.release(i, Math.cos(a) * v, (ty - this.ball.y + 0.5 * G * t * t) / t, Math.sin(a) * v);
     this.shotAt = this.clock;
     this.shots[m.side]++;
-    if (Math.abs(tz) < GOAL && ty < BAR) this.onTarget[m.side]++;
+    if (Math.abs(tz) < half && ty < BAR) this.onTarget[m.side]++;
     this.how = act ?? (lit ? "star" : gold ? "gold" : undefined);
     this.hot = lit;
-    if (lit) this.fire[m.side] = 0; // one shot spends it
+    // now and then he guesses right, so no spot on the pitch is a sure goal
+    this.read = this.rand() < (lit ? 0.08 : gold ? 0.15 : 0.28);
+    // one shot spends it
+    if (rocket) delete this.powers[m.side].rocket;
+    else if (lit) this.fire[m.side] = 0;
     this.beats.push("kick");
     if (gold) {
       this.earn(m.side, 0.2);
@@ -773,6 +958,12 @@ export class Kick {
   private release(i: number, vx: number, vy: number, vz: number) {
     const m = this.men[i];
     m.kick = 0.3;
+    m.act = undefined;
+    this.how = undefined;
+    this.into = undefined;
+    this.chipped = false;
+    this.charge[m.side] = 0;
+    this.aim[m.side] = 0;
     m.dir = Math.atan2(vz, vx);
     Object.assign(this.ball, { vx, vy, vz });
     this.owner = -1;
@@ -801,7 +992,8 @@ export class Kick {
     const s = this.sgn(m.side),
       line = -s * (LX - 0.7),
       b = this.ball,
-      own = this.men[this.owner];
+      own = this.men[this.owner],
+      half = this.goalHalf((1 - m.side) as 0 | 1);
     m.fast = false;
     if (this.owner === i) {
       m.dive = undefined;
@@ -809,29 +1001,40 @@ export class Kick {
       m.hz += (m.z - m.hz) * 0.2;
       m.think -= dt;
       this.move(m, 0, 0, dt);
-      if (st?.pass || m.think <= 0) this.pass(i, st && Math.hypot(st.x, st.z) > 0.3 ? st.x : s, st?.z ?? 0);
+      if (st?.pass || st?.through || st?.lob || m.think <= 0)
+        this.pass(
+          i,
+          st && Math.hypot(st.x, st.z) > 0.3 ? st.x : s,
+          st?.z ?? 0,
+          st?.lob ? "lob" : st?.through ? "through" : "feet",
+        );
       return;
     }
-    const inbound = -s * b.vx > 7 && !own,
+    // a chip leaves him stranded unless he read it
+    const inbound = !own && (this.chipped ? this.read : -s * b.vx > 7),
       eta = (m.x - b.x) / b.vx;
     if (inbound && eta > 0 && eta < 1.1) {
       const wait =
-        0.17 +
+        (this.read ? 0 : 0.17) +
         (1 - n01(stat(m.card, "gkReflexes"))) * 0.2 -
         (st ? 0.05 : this.skill[m.side] * 0.03) +
         this.soft(m.side) * 0.09 +
-        (this.hot ? 0.12 : 0);
+        (this.hot ? 0.12 : 0) -
+        (this.how && this.how !== "star" && this.how !== "gold" ? 0.08 : 0); // he saw the cross coming
       if (!m.dive && this.clock - this.shotAt > wait) {
         const y = b.y + b.vy * eta - 0.5 * G * eta * eta,
           z = b.z + b.vz * eta;
-        if (Math.abs(z) < GOAL + 0.9) m.dive = { z, y: clamp(y, 0.2, BAR) };
+        if (Math.abs(z) < half + 0.9) {
+          m.dive = { z, y: clamp(y, 0.2, BAR) };
+          this.jump(m, 0.1 + m.dive.y * 0.2);
+        }
       }
     } else if (!inbound || eta < -0.6) m.dive = undefined;
     if (m.dive) {
       const dz = m.dive.z - m.hz,
         dy = m.dive.y - m.hy,
         d = Math.hypot(dz, dy) || 1,
-        v = (4.6 + n01(stat(m.card, "gkDiving")) * 2.6) * dt,
+        v = (4.6 + n01(stat(m.card, "gkDiving")) * 2.6) * (this.read ? 1.4 : 1) * (this.frozen(m.side) ? 0.55 : 1) * dt,
         k = Math.min(1, v / d);
       m.hz = clamp(m.hz + dz * k, m.z - 2.3, m.z + 2.3);
       m.hy += dy * k;
@@ -846,25 +1049,63 @@ export class Kick {
       loose = !own && Math.hypot(b.vx, b.vz) < 9 && dist < 5 && dist < foe && Math.abs(line - b.x) < 5;
     m.fast = loose;
     if (loose) this.want(m, b.x, b.z);
-    else this.want(m, line + s * threat * 2.2, clamp(b.z * 0.3, -GOAL * 0.8, GOAL * 0.8));
+    else this.want(m, line + s * threat * 2.2, clamp(b.z * 0.3, -half * 0.8, half * 0.8));
     this.move(m, m.wx, m.wz, dt);
     m.hz = m.z;
     m.hy = 1;
   }
 
+  private reach = (m: Man) => (m.role && this.on(m.side, "giant") ? 1.5 : 1);
+  /** Whoever is highest gets his head to it; a man waiting on a dropping one hits it first time. */
+  private aerial() {
+    const b = this.ball;
+    if (b.y < 0.4 || b.vy > 2) return false;
+    let best = -1,
+      top = -1;
+    this.men.forEach((m, i) => {
+      const up = m.y > 0.15 && b.y > 1.3,
+        big = this.on(m.side, "giant") ? 0.4 : 0;
+      if (!m.role || m.stun || m.slide > 0 || !(m.armed || up) || (i === this.last && this.lock > 0)) return;
+      // left alone he lets it drop, for a volley or an overhead
+      if (!up && b.y > 1.5 && !this.marked(m)) return;
+      if (b.y > HEAD + m.y + big || Math.hypot(b.x - m.x, b.z - m.z) > 1.15 * this.reach(m)) return;
+      const v = m.y + n01(stat(m.card, "jumping")) * 0.3 + big + this.rand() * 0.2;
+      if (v > top) {
+        top = v;
+        best = i;
+      }
+    });
+    const m = this.men[best];
+    if (!m) return false;
+    const s = this.sgn(m.side);
+    if (m.armed || s * m.x > LX - 12) this.strike(best);
+    else {
+      // too far out to score: nod it to a mate
+      if (this.target(best, s, 0, "feet") < 0) return false;
+      this.pass(best, s, 0);
+      m.act = "header";
+      m.kick = 0.4;
+      this.beats.push("header");
+    }
+    return true;
+  }
   private duels(dt: number) {
     const b = this.ball,
       own = this.men[this.owner];
-    if (!own)
-      for (const [i, m] of this.men.entries())
-        if (m.armed && !m.stun && b.y > 0.4 && b.y < 2.4 && b.vy < 2 && Math.hypot(b.x - m.x, b.z - m.z) < 1.15)
-          return this.strike(i);
+    if (!own && this.aerial()) return;
     for (const [i, m] of this.men.entries()) {
       if (m.stun || i === this.owner) continue;
       const d = Math.hypot(b.x - m.x, b.z - m.z);
       if (own) {
         if (own.side === m.side || !own.role) continue;
-        if (m.slide > 0 && d < 1.05) {
+        if (m.slide > 0 && d < 1.05 * this.reach(m) && !this.on(own.side, "giant")) {
+          if (own.y > 0.2) {
+            // hopped it, and the slider is left on the floor
+            m.slide = 0.01;
+            this.earn(own.side, 0.2);
+            this.beats.push("skill");
+            continue;
+          }
           own.stun = 0.75;
           m.slide = 0.12;
           this.owner = -1;
@@ -875,7 +1116,7 @@ export class Kick {
           this.beats.push("tackle");
           return;
         }
-        if (m.slide > 0 || d > (this.steered[m.side] ? 1.1 : 0.85) || this.safe > 0) continue;
+        if (m.slide > 0 || d > (this.steered[m.side] ? 1.1 : 0.85) * this.reach(m) || this.safe > 0) continue;
         const win = n01(stat(m.card, m.role ? "standingTackle" : "gkReflexes")),
           keep = n01((stat(own.card, "dribbling") + stat(own.card, "ballControl")) / 2);
         if (
@@ -883,6 +1124,7 @@ export class Kick {
           dt *
             (0.45 + win * 1.3) *
             (1.5 - keep) *
+            this.weight(m, own) *
             (this.steered[m.side] ? 2.4 : (0.55 + this.skill[m.side] * 0.9) * (1 - this.soft(m.side) * 0.5))
         ) {
           own.stun = 0.4;
@@ -894,10 +1136,10 @@ export class Kick {
         continue;
       }
       if (i === this.last && this.lock > 0) continue;
-      if (b.y > 1.3 || (!m.role && m.dive) || (m.armed && b.y > 0.4)) continue;
+      if (b.y > 1.3 + m.y || b.y < m.y - 0.1 || (!m.role && m.dive) || (m.armed && b.y > 0.4)) continue;
       const v = Math.hypot(b.vx, b.vz),
         mine = this.to === i;
-      if (d > (mine ? 0.95 : 0.7)) continue;
+      if (d > (mine ? 0.95 : 0.7) * this.reach(m)) continue;
       if (v > 13 && !mine) {
         // a shot or a hard pass through a crowd: sometimes it hits you
         if (this.rolled.has(i)) continue;
@@ -928,7 +1170,7 @@ export class Kick {
       b.z += (own.z + Math.sin(own.dir) * reach - b.z) * k;
       b.x = clamp(b.x, -LX + BALL, LX - BALL);
       b.z = clamp(b.z, -LZ + BALL, LZ - BALL);
-      b.y += ((own.role ? BALL : 1) - b.y) * k;
+      b.y += ((own.role ? BALL + own.y * 0.8 : 1) - b.y) * k;
       b.vx = (b.x - px) / dt;
       b.vz = (b.z - pz) / dt;
       b.vy = 0;
@@ -957,7 +1199,8 @@ export class Kick {
         b.vx *= -0.1;
         b.vz *= 0.3;
       }
-      b.z = clamp(b.z, -GOAL + 0.2, GOAL - 0.2);
+      const half = this.goalHalf(b.x > 0 ? 0 : 1);
+      b.z = clamp(b.z, -half + 0.2, half - 0.2);
       return;
     }
     for (const g of [this.men[0], this.men[4]]) {
@@ -986,7 +1229,7 @@ export class Kick {
       b.vz *= -0.65;
     }
     if (Math.abs(b.x) > LX - BALL && Math.sign(b.vx) === Math.sign(b.x)) {
-      const edge = Math.max(Math.abs(b.z) - GOAL, b.y - BAR);
+      const edge = Math.max(Math.abs(b.z) - this.goalHalf(b.x > 0 ? 0 : 1), b.y - BAR);
       if (edge < -0.08) {
         if (Math.abs(b.x) > LX) this.goal(b.x > 0 ? 0 : 1);
         return;
