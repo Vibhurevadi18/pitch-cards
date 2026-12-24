@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { auctionReducer, newAuction, validAction, type AState, type Bidder } from "./auction";
 import { CATALOG, type Card } from "./catalog";
-import { five, GOAL, Kick, LASTS, LX, LZ, POWERS, rival, SIZE, type Power, type Stick } from "./kick";
+import { five, GOAL, hitOf, Kick, LASTS, LX, LZ, POWERS, rival, SIZE, type Power, type Stick } from "./kick";
 import { mulberry32 } from "./rng";
 import { FORMATIONS } from "./squad";
 
@@ -148,7 +148,8 @@ it("a so-so player usually wins at first, and a long streak brings a real fight"
   expect(late).toBeLessThan(first);
 });
 
-const DT = 1 / 60,
+const AIR = ["volley", "header", "bicycle", "diving", "scorpion"],
+  DT = 1 / 60,
   still: Stick = { x: 0, z: 0, sprint: false, pass: false, shoot: false };
 /** Play is on, side 0's front man has it at x, z and everybody else is out of the way. */
 const scene = (seed: number, x = 0, z = 0, skill: [number, number] = [0.5, 0.5]) => {
@@ -307,7 +308,7 @@ it("a lob can be hit first time, and a through ball reaches the runner", () => {
     let k = scene(s, LX - 7, 8);
     Object.assign(k.men[2], { x: LX - 9 + (s % 5), z: -2 + (s % 3) });
     for (const b of run(k, 2, (n) => ({ z: n < 2 ? -1 : 0, lob: n === 1, shoot: n === 15 })))
-      if (b === "volley" || b === "header" || b === "bicycle") how.add(b);
+      if (AIR.includes(b)) how.add(b);
     goals += k.score[0];
     k = scene(s, -6, 0);
     Object.assign(k.men[2], { x: -2, z: 4 });
@@ -398,4 +399,15 @@ it("a jump clears a slide, and the higher man wins the header", () => {
     if (run(j, 0.05).includes("header") && j.men[4].act === "header") won++;
   }
   expect(won).toBeGreaterThan(35);
+});
+it("a ball in the air is hit the way it falls", () => {
+  const hit = (x: number, y: number, m: object = {}, marked = false) =>
+    hitOf({ x, y, z: 0, vy: -3 }, { side: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, dir: 0, ...m }, marked);
+  expect(hit(0.5, 1.1)).toBe("volley");
+  expect(hit(0.5, 1.1, { dir: Math.PI })).toBe("bicycle");
+  expect(hit(-0.5, 1.1, { dir: Math.PI, side: 1 })).toBe("volley");
+  expect([hit(0.5, 1.8), hit(0.5, 1.8, {}, true), hit(0.5, 2.5, { y: 0.7 })]).toEqual([undefined, "header", "header"]);
+  expect([hit(1.4, 1), hit(1.4, 1, { vx: 7 })]).toEqual([undefined, "diving"]);
+  expect([hit(-0.6, 1.3), hit(-0.6, 0.8)]).toEqual([undefined, "scorpion"]);
+  expect(hit(3, 1)).toBeUndefined();
 });

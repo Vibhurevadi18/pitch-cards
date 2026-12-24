@@ -159,6 +159,42 @@ export function five(b: Bidder, formation: string): Card[] {
 /** The rival gets a little better with every win in a row. */
 export const rival = (streak: number) => Math.min(0.7, 0.15 + streak * 0.06);
 
+/** metres: a rival this close and he takes it early, off his head. */
+export const MARK = 1.5;
+type Spot = { x: number; y: number; z: number };
+/** How a man hits a ball in the air at this moment; undefined if he cannot, or should let it drop. Nothing here is
+    random and every edge is a plain distance, speed or angle, so the screen can run it a moment ahead.
+    `marked`: a rival within MARK of him. `big`: a giant. */
+export function hitOf(
+  b: Spot & { vy: number },
+  m: Spot & Pick<Man, "side" | "dir" | "vx" | "vz" | "vy">,
+  marked: boolean,
+  big = false,
+): Air | undefined {
+  const dx = b.x - m.x,
+    dz = b.z - m.z,
+    d = Math.hypot(dx, dz),
+    cos = Math.cos(m.dir),
+    sin = Math.sin(m.dir),
+    front = dx * cos + dz * sin, // how far in front of him it is
+    goalward = cos * (m.side ? -1 : 1),
+    reach = big ? 1.5 : 1,
+    up = m.y > 0.15;
+  if (b.y < 0.4 || b.vy > 2) return;
+  // flat out and it is dropping short of him: he throws himself at it
+  if (!up && b.y > 0.6 && b.y <= 1.55 && goalward > 0.3 && m.vx * cos + m.vz * sin > 4.5)
+    if (front > 0.85 && front < 1.75 * reach && d - front < 0.4) return "diving";
+  if (b.y > HEAD + m.y + (big ? 0.4 : 0) || d > 1.15 * reach) return;
+  // left alone he lets it drop, for a volley or an overhead
+  if (b.y > 1.55 && !(up || marked)) return;
+  // on his way up he waits for the top of the jump
+  if (up && m.vy > 1.5 && b.y > 1.7) return;
+  if (b.y > 1.55 || up) return "header";
+  // facing goal with the ball falling behind him: it has to drop to his heels
+  if (goalward > 0.5 && front < -0.25 && b.vy < 0) return b.y > 1.05 ? undefined : "scorpion";
+  return b.y > 0.75 && goalward < -0.1 ? "bicycle" : "volley";
+}
+
 export class Kick {
   men: Man[] = [];
   /** spin: sideways bend, m/s² to the left of its flight; it fades */
@@ -660,14 +696,12 @@ export class Kick {
     return true;
   }
   /** First time, out of the air. */
-  private strike(i: number) {
+  private strike(i: number, act: Air) {
     const m = this.men[i],
-      s = this.sgn(m.side),
-      y = this.ball.y,
-      away = Math.cos(m.dir) * s < -0.1,
-      act: Act = y > 1.55 || m.y > 0.15 ? "header" : y > 0.75 && away ? "bicycle" : "volley";
+      show = act === "bicycle" || act === "scorpion",
+      dir = m.dir;
     m.armed = 0;
-    this.earn(m.side, act === "bicycle" ? 0.35 : 0.2);
+    this.earn(m.side, show ? 0.35 : 0.2);
     this.shoot(
       i,
       0.55,
@@ -676,15 +710,27 @@ export class Kick {
       act,
     );
     m.act = act;
-    m.kick = act === "bicycle" ? 0.7 : 0.4;
-    m.stun = act === "bicycle" ? 0.9 : act === "header" ? 0.25 : 0; // he has to get up again
+    m.kick = SWING[act];
+    if (act === "scorpion") m.dir = dir; // over his own back: he never turned round
+    m.stun = show ? 0.9 : act === "diving" ? 0.8 : act === "header" ? 0.25 : 0; // he has to get up again
     this.beats.push(act);
   }
   private meet(m: Man) {
     const b = this.ball;
     m.fast = true;
     if (this.inAir()) {
-      const d = this.drop();
+      const d = this.drop(),
+        s = this.sgn(m.side),
+        past = s * (m.x - d.x);
+      if (m.armed && past > 0.3 && past < 1 && Math.abs(m.z - d.z) < 0.6 && s * Math.cos(m.dir) > 0.5) {
+        // a step too far on, and facing goal: he does not turn back, he lets it fall to his heels
+        m.wx = s * 0.21;
+        m.wz = 0;
+        return;
+      }
+      // coming from deep at a cross: he holds his run, then goes through the ball
+      if (past < -0.4 && s * d.x > LX - 9 && Math.abs(m.z - d.z) < 1.5)
+        return this.want(m, d.x + s * (d.t > 0.38 ? -2.6 : 1.5), d.z);
       return this.want(m, d.x, d.z);
     }
     // run on to it, not back for it, while it is still on its way
@@ -943,9 +989,9 @@ export class Kick {
       d0 = Math.hypot(o.x - m.x, o.z - m.z),
       off = (1 - q) * 0.09 * (this.rand() - 0.5) * 2;
     if (kind === "lob") {
-      // hangs, then drops at chest height in front of him
+      // hangs, then drops at chest height in front of him; near goal far enough in front to have to attack it
       const t = 0.62 + d0 * 0.035,
-        tx = clamp(o.x + o.vx * t * 0.6 + s * 0.6, -LX + 1.5, LX - 1.5),
+        tx = clamp(o.x + o.vx * t * 0.6 + s * (s * o.x > LX - 13 ? 1.6 : 0.6), -LX + 1.5, LX - 1.5),
         tz = clamp(o.z + o.vz * t * 0.6, -LZ + 1, LZ - 1),
         a = Math.atan2(tz - m.z, tx - m.x) + off,
         v = Math.hypot(tx - m.x, tz - m.z) / t;
@@ -973,7 +1019,16 @@ export class Kick {
       half = this.goalHalf(m.side),
       d = Math.max(1.5, Math.hypot(gx - m.x, m.z)),
       fin = n01(
-        stat(m.card, act === "header" ? "headingAccuracy" : act ? "volleys" : d > 10 ? "longShots" : "finishing"),
+        stat(
+          m.card,
+          act === "header" || act === "diving"
+            ? "headingAccuracy"
+            : act
+              ? "volleys"
+              : d > 10
+                ? "longShots"
+                : "finishing",
+        ),
       ),
       [, press] = this.near(m.x, m.z, (1 - m.side) as 0 | 1),
       rocket = this.on(m.side, "rocket"),
@@ -986,14 +1041,14 @@ export class Kick {
           d * 0.028 +
           this.soft(m.side) * 1.3 +
           Math.max(0, power - GOLD[1]) * 3) *
-          (lit ? 0.35 : gold ? 0.4 : act ? 2 : 1) +
+          (lit ? 0.35 : gold ? 0.4 : act === "diving" ? 1.3 : act ? 2 : 1) +
         Math.max(0, d - 10) * 0.12,
       gauss = () => this.rand() + this.rand() + this.rand() - 1.5,
       tz = clamp(aim, -1, 1) * (half - 0.4) + gauss() * wild,
       ty = Math.max(0.15, 0.25 + power * 1.45 + gauss() * wild * 0.7),
       v =
         (15 + power * 5 + n01(stat(m.card, "shotPower")) * 5) *
-        (lit ? 1.28 : gold ? 1.12 : act === "header" ? 0.85 : act ? 1.1 : 1),
+        (lit ? 1.28 : gold ? 1.12 : act === "header" ? 0.85 : act === "scorpion" ? 0.9 : act ? 1.1 : 1),
       // from the ball, not the man: half a metre at his feet is enough to turn a goal into a post
       t = Math.max(1, Math.hypot(gx - this.ball.x, tz - this.ball.z)) / v,
       a = Math.atan2(tz - this.ball.z, gx - this.ball.x);
@@ -1124,26 +1179,26 @@ export class Kick {
   /** Whoever is highest gets his head to it; a man waiting on a dropping one hits it first time. */
   private aerial() {
     const b = this.ball;
-    if (b.y < 0.4 || b.vy > 2) return false;
     let best = -1,
-      top = -1;
+      top = -1,
+      act: Air | undefined;
     this.men.forEach((m, i) => {
       const up = m.y > 0.15 && b.y > 1.3,
-        big = this.on(m.side, "giant") ? 0.4 : 0;
+        big = this.on(m.side, "giant");
       if (!m.role || m.stun || m.slide > 0 || !(m.armed || up) || (i === this.last && this.lock > 0)) return;
-      // left alone he lets it drop, for a volley or an overhead
-      if (!up && b.y > 1.55 && !this.marked(m)) return;
-      if (b.y > HEAD + m.y + big || Math.hypot(b.x - m.x, b.z - m.z) > 1.15 * this.reach(m)) return;
-      const v = m.y + n01(stat(m.card, "jumping")) * 0.3 + big + this.rand() * 0.2;
+      const hit = hitOf(b, m, this.near(m.x, m.z, (1 - m.side) as 0 | 1)[1] < MARK, big);
+      if (!hit) return;
+      const v = m.y + n01(stat(m.card, "jumping")) * 0.3 + (big ? 0.4 : 0) + this.rand() * 0.2;
       if (v > top) {
         top = v;
         best = i;
+        act = hit;
       }
     });
     const m = this.men[best];
-    if (!m) return false;
+    if (!m || !act) return false;
     const s = this.sgn(m.side);
-    if (m.armed || s * m.x > LX - 12) this.strike(best);
+    if (m.armed || s * m.x > LX - 12) this.strike(best, act);
     else {
       // too far out to score: nod it to a mate
       if (this.target(best, s, 0, "feet") < 0) return false;
