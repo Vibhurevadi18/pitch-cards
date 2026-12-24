@@ -3,12 +3,14 @@ import * as THREE from "three";
 import type { Card } from "../engine/catalog";
 import { BALL, BAR, GOAL, LX, SIZE, type Kick } from "../engine/kick";
 import { venueOf } from "../engine/rivals";
-import { loadBodies, ramp, type Footballer } from "./body3d";
+import { hash } from "../engine/rng";
+import { CUTS, loadBodies, ramp, type Footballer } from "./body3d";
 import { makeFx } from "./fx3d";
 import { move } from "./moves3d";
 import { looks } from "./people3d";
 import { makePickups } from "./pickups3d";
 import { makeStage, type Keep } from "./scene3d";
+import { at } from "./run3d";
 import { stadium } from "./stadium3d";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -153,25 +155,55 @@ export async function makeKick(
   scene.add(ball);
   const mark = (color: string) => {
     const g = new THREE.Group(),
-      ringM = new THREE.Mesh(
-        keep(new THREE.RingGeometry(0.52, 0.66, 36)),
-        keep(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false })),
-      ),
-      tip = new THREE.Mesh(keep(new THREE.ConeGeometry(0.2, 0.32, 4)), keep(new THREE.MeshBasicMaterial({ color })));
-    ringM.rotation.x = -Math.PI / 2;
-    ringM.position.y = 0.03;
+      flat = (r0: number, r1: number, color: string, y: number) => {
+        const m = new THREE.Mesh(
+          keep(new THREE.RingGeometry(r0, r1, 40)),
+          keep(new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false })),
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = y;
+        return m;
+      },
+      tip = new THREE.Mesh(keep(new THREE.ConeGeometry(0.24, 0.34, 4)), keep(new THREE.MeshBasicMaterial({ color }))),
+      line = new THREE.Mesh(
+        tip.geometry,
+        keep(new THREE.MeshBasicMaterial({ color: "#17131c", side: THREE.BackSide })),
+      );
+    line.scale.setScalar(1.35);
+    tip.add(line);
     tip.rotation.x = Math.PI;
-    tip.position.y = 2.62;
-    g.add(ringM, tip);
+    g.add(flat(0.55, 0.82, "#17131c", 0.028), flat(0.6, 0.77, color, 0.032), tip);
     scene.add(g);
     return { g, tip };
   };
   const you = mark("#ffd23f");
+  // a soft dark patch under every boot: he stands on the grass, whichever way the lamps throw his shadow
+  const under = new THREE.InstancedMesh(
+      keep(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
+      keep(
+        new THREE.MeshBasicMaterial({
+          transparent: true,
+          depthWrite: false,
+          map: paint(keep, 64, 64, (g) => {
+            const r = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+            r.addColorStop(0, "rgba(12,10,30,.6)");
+            r.addColorStop(1, "rgba(12,10,30,0)");
+            g.fillStyle = r;
+            g.fillRect(0, 0, 64, 64);
+          }),
+        }),
+      ),
+      SIZE * 4,
+    ),
+    patch = new THREE.Matrix4();
+  under.frustumCulled = false;
+  scene.add(under);
 
   let men: Footballer[];
   try {
     const [make, faces] = await Promise.all([loadBodies(keep), Promise.all(teams.flat().map(looks))]);
     men = [];
+    const best = teams.map((t) => t.reduce((a, b) => (b.overall > a.overall ? b : a)));
     for (const [i, card] of teams.flat().entries()) {
       // a breath between men, so a slow phone never freezes while they are modelled
       await new Promise((r) => setTimeout(r));
@@ -184,12 +216,17 @@ export async function makeKick(
           socks: side ? "#fff3dc" : "#1f9e8c",
           boots: "#fffdf6",
           gloves: gk ? "#fff6df" : undefined,
+          // you play in the yoke; each rival kit keeps a print of its own
+          cut: gk ? CUTS.keeper : side ? 1 + (hash(kit[0]) % 4) : CUTS.yoke,
+          captain: card === best[side],
           ...faces[i],
         });
       f.name(card.short, String([1, 4, 8, 10, 9][role]), "#fff8e6");
       scene.add(f.root);
       men.push(f);
     }
+    // the inks are mixed off to the side, so the first picture does not wait for them
+    await renderer.compileAsync(scene, cam);
   } catch (e) {
     st.stop();
     throw e;
@@ -217,6 +254,15 @@ export async function makeKick(
       const won = k.phase === "goal" && k.men[k.scorer]?.side === m.side;
       men[i].mood(won ? "shout" : k.phase === "play" && Math.hypot(m.vx, m.vz) > 6.5 ? "effort" : "calm");
     });
+    men.forEach((f, i) => {
+      for (const [n, foot] of (["footL", "footR"] as const).entries()) {
+        const p = at(f, foot),
+          s = f.root.scale.y,
+          w = Math.max(0, 1 - Math.max(0, p.y - 0.12 * s) / 0.9) * 0.62 * s;
+        under.setMatrixAt(i * 2 + n, patch.makeScale(w, 1, w).setPosition(p.x, 0.022, p.z));
+      }
+    });
+    under.instanceMatrix.needsUpdate = true;
     pickups.tick(dt, k, k.active[0]);
     juice = effects.tick(dt, k);
     if (k.beats.includes("goal")) {
@@ -231,7 +277,7 @@ export async function makeKick(
     const a = k.men[k.active[0]];
     you.g.visible = k.phase === "play" || k.phase === "ready";
     you.g.position.set(a.x, 0, a.z);
-    you.tip.position.y = 2.62 * men[k.active[0]].root.scale.y + Math.sin(time * 6) * 0.08;
+    you.tip.position.y = 2.85 * men[k.active[0]].root.scale.y + Math.sin(time * 6) * 0.08;
     // the camera: from the touchline on a wide screen, from behind your goal on a tall one
     const star = party && (k.phase === "over" || k.t > 0.6) && k.men[k.scorer],
       fx = star ? star.x : b.x,

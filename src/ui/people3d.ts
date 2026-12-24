@@ -28,8 +28,9 @@ type Hair =
   | "bun"
   | "pony"
   | "helmet"
+  | "swept"
   | "bandana";
-type Beard = "none" | "stubble" | "short" | "full" | "goatee" | "tache";
+type Beard = "none" | "stubble" | "short" | "full" | "goatee" | "chin" | "tache";
 /** Every number is a nudge from the plain face: 0.2 is a lot. */
 type Shape = { wide?: number; jaw?: number; chin?: number; nose?: number; ears?: number; brow?: number; eyes?: number };
 export interface Look {
@@ -49,6 +50,9 @@ export interface Look {
   boots?: string;
   sleeves?: boolean;
   mitts?: string;
+  tape?: string; // round his wrists
+  iris?: string;
+  specs?: string; // sports goggles
   socks?: string;
   low?: boolean; // socks rolled down
 }
@@ -72,6 +76,11 @@ export const PART = {
   boots: 14,
   sole: 15,
   gloves: 16,
+  iris: 17,
+  glint: 18,
+  accent: 19,
+  tape: 20,
+  armband: 21,
 } as const;
 type Part = (typeof PART)[keyof typeof PART];
 /** Mouths and brows for each mood are all in the mesh; the shader folds away the ones not in use. */
@@ -207,9 +216,9 @@ export class Clay {
 /** Where hair starts, by the angle round from the nose: over the brow, down the sideburn, over the ear, to the nape. */
 type Line = [number, number][];
 const FULL: Line = [
-    [0, 0.6],
-    [30, 0.62],
-    [50, 0.44],
+    [0, 0.54],
+    [30, 0.56],
+    [50, 0.42],
     [64, 0.12],
     [74, -0.14],
     [84, 0.16],
@@ -219,9 +228,9 @@ const FULL: Line = [
     [180, -0.52],
   ],
   TOP: Line = [
-    [0, 0.6],
-    [32, 0.62],
-    [56, 0.6],
+    [0, 0.53],
+    [32, 0.55],
+    [56, 0.57],
     [90, 0.62],
     [180, 0.42],
   ];
@@ -240,19 +249,23 @@ export function sculpt(clay: Clay, look: Look, joint: number, at: THREE.Vector3,
     bone: Bone = [joint],
     style = look.style ?? "crop",
     vol = look.vol ?? 1,
-    put = (p: THREE.Vector3) => p.multiplyScalar(H).add(at);
+    put = (p: THREE.Vector3) =>
+      p
+        .set(p.x * 1.13, p.y, p.z * 1.04)
+        .multiplyScalar(H)
+        .add(at);
   /** The bare head: a ball squeezed into skull, cheeks and jaw. */
   const skull = (x: number, y: number, z: number) => {
     const low = clamp(-y, 0, 1),
       front = Math.max(0, z);
     let px = x * 0.75 * (1 + f.wide),
       pz = z * 0.86;
-    px *= 1 + 0.05 * Math.exp(-(((y + 0.12) / 0.2) ** 2)) - (0.4 - f.jaw * 1.1) * low ** 2.6;
-    px *= (1.02 - low * low) ** -0.12; // cheeks carry on down to a square jaw
+    px *= 1 + 0.05 * Math.exp(-(((y + 0.12) / 0.2) ** 2)) - (0.24 - f.jaw * 1.3) * low ** 1.8;
+    px *= (1.02 - low * low) ** -0.25; // cheeks carry on down to a square jaw
     if (z < 0) pz *= 1 - 0.4 * smoothstep(-y, 0.05, 0.9);
     pz += 0.2 * low ** 2 + front ** 3 * 0.05 * Math.exp(-(((y - 0.3) / 0.1) ** 2));
     pz -= front ** 3 * 0.05 * Math.exp(-(((y - 0.1) / 0.13) ** 2));
-    return V(px, y < 0 ? y * (1 + f.chin) : y, pz);
+    return V(px, y < 0 ? y * (1.07 + f.chin) : y, pz);
   };
   /** The point on the front of the face at a given x and y. */
   const skinAt = (x: number, y: number, off = 0) => {
@@ -272,8 +285,8 @@ export function sculpt(clay: Clay, look: Look, joint: number, at: THREE.Vector3,
     p.z += off;
     return p;
   };
-  const rows = clay.n(18),
-    cols = clay.n(28);
+  const rows = clay.n(16),
+    cols = clay.n(24);
   clay.net(
     rows,
     cols,
@@ -308,11 +321,11 @@ export function sculpt(clay: Clay, look: Look, joint: number, at: THREE.Vector3,
       { ink: 0, ...o, bone, from: undefined },
     );
 
-  const E = 1.2 + f.eyes;
+  const E = 1.1 + f.eyes;
   for (const s of [-1, 1]) {
     clay.blob(
       put(V(s * 0.77 * (1 + f.wide), 0.0, -0.06)),
-      V(0.09 + f.ears * 0.15, 0.2 + f.ears * 0.12, 0.13).multiplyScalar(H),
+      V(0.12 + f.ears * 0.15, 0.23 + f.ears * 0.12, 0.15).multiplyScalar(H),
       { part: PART.skin, bone, ink: 0.7 },
     );
     clay.blob(
@@ -323,75 +336,96 @@ export function sculpt(clay: Clay, look: Look, joint: number, at: THREE.Vector3,
     );
     const ex = s * 0.3,
       ey = 0.07;
-    disc(ex, ey, 0.158 * E, 0.125 * E, 0.012, { part: PART.white });
-    disc(ex - s * 0.012, ey + 0.004, 0.082 * E, 0.1 * E, 0.03, { part: PART.ink }, 1);
-    disc(ex - s * 0.012 + 0.028, ey + 0.045, 0.026, 0.028, 0.05, { part: PART.white }, 1);
-    // the upper lid: a dark lash line under a fold of skin
-    const lid = (t: number, up: number): [number, number] => [
-      ex + s * lerp(-0.165, 0.175, t) * E,
-      ey + Math.sin(t * Math.PI) ** 0.8 * 0.118 * E + up,
-    ];
-    stroke(5, (t) => [...lid(t, 0.012), 0.024], 0.05, { part: PART.ink });
-    disc(ex, ey, 0.17 * E, 0.135 * E, 0.045, { part: PART.shade, mood: MOOD.blink });
-    stroke(5, (t) => [ex + s * lerp(-0.16, 0.16, t), ey - 0.05 + (t - 0.5) ** 2 * 0.16, 0.02], 0.09, {
+    // a level upper lid and a round lower one: a man with something to prove, not a doll
+    disc(ex, ey, 0.165 * E, 0.122 * E, 0.012, { part: PART.white }, 0.95, 0.56);
+    disc(ex - s * 0.016, ey - 0.006, 0.076 * E, 0.086 * E, 0.03, { part: PART.iris }, 1, 0.8);
+    if (look.iris) disc(ex - s * 0.016, ey, 0.05 * E, 0.056 * E, 0.045, { part: PART.ink }, 1);
+    disc(ex - s * 0.016 + 0.034, ey + 0.036, 0.028, 0.03, 0.055, { part: PART.white }, 1);
+    // the upper lid: a dark line, heaviest in the middle
+    stroke(
+      6,
+      (t) => [
+        ex + s * lerp(-0.175, 0.18, t) * E,
+        ey + (Math.sin(t * Math.PI) ** 0.7 * 0.068 + 0.008) * E,
+        0.024 + 0.014 * Math.sin(t * Math.PI),
+      ],
+      0.06,
+      { part: PART.ink },
+    );
+    disc(ex, ey - 0.01, 0.18 * E, 0.135 * E, 0.06, { part: PART.shade, mood: MOOD.blink });
+    stroke(5, (t) => [ex + s * lerp(-0.17, 0.17, t), ey - 0.06 + (t - 0.5) ** 2 * 0.16, 0.026], 0.1, {
       part: PART.ink,
       mood: MOOD.blink,
     });
-    const thick = 0.042 * (1 + f.brow * 2);
+    const thick = 0.056 * (1 + f.brow * 1.6);
     for (const [mood, inY, midY, outY] of [
-      [MOOD.calm, 0.29, 0.345, 0.27],
-      [MOOD.effort, 0.24, 0.32, 0.32],
-      [MOOD.shout, 0.36, 0.41, 0.31],
+      [MOOD.calm, 0.215, 0.3, 0.255],
+      [MOOD.effort, 0.155, 0.27, 0.31],
+      [MOOD.shout, 0.34, 0.43, 0.31],
     ])
       stroke(
         6,
         (t) => [
-          s * lerp(0.12, 0.49, t),
-          lerp(lerp(inY, midY, clamp(t * 1.8, 0, 1)), outY, smoothstep(t, 0.5, 1)),
-          thick * (1 - 0.55 * t * t),
+          s * lerp(0.1, 0.53, t),
+          lerp(lerp(inY, midY, clamp(t * 1.6, 0, 1)), outY, smoothstep(t, 0.55, 1)),
+          thick * (1 - 0.6 * t * t),
         ],
-        0.045,
+        0.07,
         { part: PART.beard, mood },
       );
+    if (look.specs) {
+      const n = clay.n(16, 10);
+      clay.net(
+        4,
+        n,
+        (r, c) => {
+          const a = (c / n) * Math.PI * 2,
+            k = [0.86, 0.92, 1.22, 1.28][r];
+          return put(skinAt(ex + Math.cos(a) * 0.24 * k, ey + 0.01 + Math.sin(a) * 0.19 * k, [0, 0.12, 0.12, 0][r]));
+        },
+        { part: PART.tape, bone, ink: 0.4 },
+      );
+    }
   }
-  // nose: bridge, tip, nostrils
+  // nose: bridge, tip, and a dark underside that reads from the stands
   const nz = 1 + f.nose;
   clay.tube(
     (
       [
-        [0.2, 0.03, 0.01],
-        [0.1, 0.055, 0.05],
-        [-0.05, 0.07, 0.13],
-        [-0.17, 0.1, 0.2],
-        [-0.25, 0.14, 0.22],
-        [-0.31, 0.12, 0.15],
-        [-0.34, 0.03, 0.03],
+        [0.2, 0.035, 0.01],
+        [0.1, 0.06, 0.06],
+        [-0.05, 0.08, 0.15],
+        [-0.17, 0.12, 0.235],
+        [-0.25, 0.165, 0.25],
+        [-0.31, 0.15, 0.16],
+        [-0.34, 0.05, 0.03],
       ] as const
     ).map(([y, w, d]) => {
       const p = put(skinAt(0, y * (1 + f.nose * 0.3), -0.02));
       return [p.x, p.y, p.z, w * H * (1 + f.nose * 0.7), d * H * nz];
     }),
     V(0, 0, 1),
-    { part: PART.skin, bone, ink: 0.45, sides: clay.n(10, 6) },
+    { part: (r) => (r > 3 ? PART.shade : PART.skin), bone, ink: 0.45, sides: clay.n(10, 6) },
   );
   // mouths
-  const my = -0.55;
+  const my = -0.56;
   if (look.grin) {
-    disc(0, my + 0.03, 0.235, 0.15, 0.012, { part: PART.ink, mood: MOOD.calm }, 1, 0.3);
-    disc(0, my + 0.025, 0.2, 0.105, 0.03, { part: PART.white, mood: MOOD.calm }, 1, 0.2);
+    disc(0, my + 0.04, 0.27, 0.18, 0.012, { part: PART.ink, mood: MOOD.calm }, 1, 0.3);
+    disc(0, my + 0.035, 0.235, 0.12, 0.03, { part: PART.white, mood: MOOD.calm }, 1, 0.2);
   } else {
-    stroke(7, (t) => [lerp(-0.2, 0.2, t), my + (t - 0.5) ** 2 * 0.16, 0.02], 0.02, { part: PART.ink, mood: MOOD.calm });
-    stroke(5, (t) => [lerp(-0.1, 0.1, t), my - 0.09, 0.022], 0.025, { part: PART.shade, mood: MOOD.calm });
+    // up at one corner: sure of himself
+    stroke(7, (t) => [lerp(-0.2, 0.24, t), my + (t - 0.35) ** 2 * 0.2, 0.028 - 0.01 * t], 0.03, {
+      part: PART.ink,
+      mood: MOOD.calm,
+    });
+    stroke(5, (t) => [lerp(-0.1, 0.1, t), my - 0.1, 0.028], 0.03, { part: PART.shade, mood: MOOD.calm });
   }
-  disc(0, my, 0.25, 0.115, 0.012, { part: PART.ink, mood: MOOD.effort }, 1);
-  disc(0, my, 0.215, 0.08, 0.03, { part: PART.white, mood: MOOD.effort }, 1);
-  stroke(5, (t) => [lerp(-0.21, 0.21, t), my, 0.01], 0.075, { part: PART.ink, mood: MOOD.effort });
-  disc(0, my - 0.03, 0.24, 0.2, 0.012, { part: PART.ink, mood: MOOD.shout }, 1.15);
-  disc(0, my - 0.14, 0.14, 0.09, 0.03, { part: PART.mouth, mood: MOOD.shout }, 1);
-  stroke(5, (t) => [lerp(-0.17, 0.17, t), my + 0.1 - (t - 0.5) ** 2 * 0.16, 0.036], 0.04, {
-    part: PART.white,
-    mood: MOOD.shout,
-  });
+  disc(0, my, 0.28, 0.135, 0.012, { part: PART.ink, mood: MOOD.effort }, 1);
+  disc(0, my, 0.24, 0.095, 0.03, { part: PART.white, mood: MOOD.effort }, 1);
+  stroke(5, (t) => [lerp(-0.23, 0.23, t), my, 0.012], 0.075, { part: PART.ink, mood: MOOD.effort });
+  disc(0, my - 0.02, 0.28, 0.24, 0.012, { part: PART.ink, mood: MOOD.shout }, 1.15);
+  disc(0, my - 0.15, 0.17, 0.11, 0.03, { part: PART.mouth, mood: MOOD.shout }, 1);
+  disc(0, my + 0.13, 0.22, 0.09, 0.03, { part: PART.white, mood: MOOD.shout }, 1, 0.55);
 
   /** Hair as a second skin from its line up to the crown; the first row tucks under, so the edge is clean. */
   type Lift = (x: number, y: number, z: number, v: number) => [number, number, number];
@@ -515,8 +549,20 @@ export function sculpt(clay: Clay, look: Look, joint: number, at: THREE.Vector3,
     },
     curlfade: () => {
       sides();
+      if (vol < 0.6) {
+        // too short to curl: a close, bumpy cap
+        shell(
+          TOP,
+          (x, y, z, v) => {
+            const t = (0.05 + 0.13 * vol) * smoothstep(v, 0, 0.3) + 0.03 + Math.sin(x * 23) * Math.sin(z * 21) * 0.014;
+            return [x * t * 0.8, y * t * 1.3, z * t];
+          },
+          PART.hair,
+        );
+        return;
+      }
       shell(TOP, puff(0.08, 0.05), PART.hair);
-      curl(74, 0.13 * Math.sqrt(vol), 0.12 * vol, (z) => (z > 0.2 ? 0.62 : 0.6));
+      curl(74, 0.13 * Math.sqrt(vol), 0.05 + 0.08 * vol, () => 0.6);
     },
     side: () => {
       shell(
@@ -542,11 +588,22 @@ export function sculpt(clay: Clay, look: Look, joint: number, at: THREE.Vector3,
         },
         PART.hair,
       );
-      for (let i = 0; i < 6; i++) {
-        const x = lerp(-0.42, 0.42, i / 5),
-          k = vol * (1 - x * x * 2.2);
-        lock([V(x, 0.72, 0.55), V(x * 1.02, 0.93 + 0.12 * k, 0.66), V(x * 0.9 + 0.12, 0.98 + 0.2 * k, 0.3)], 0.14);
-      }
+      // a few thick locks, no two alike, thrown up and over to one side
+      for (const [x, h, w] of [
+        [-0.44, 0.02, 0.17],
+        [-0.2, 0.12, 0.23],
+        [0.1, 0.2, 0.25],
+        [0.38, 0.1, 0.19],
+      ])
+        lock(
+          [
+            V(x - 0.04, 0.7, 0.56),
+            V(x, 0.9 + h * 0.6 * vol, 0.72),
+            V(x + 0.08, 0.96 + h * 1.3 * vol, 0.4),
+            V(x + 0.18, 0.92 + h * vol, -0.05),
+          ],
+          w,
+        );
     },
     spiky: () => {
       shell(FULL, puff(0.06), PART.hair);
@@ -679,7 +736,7 @@ export function sculpt(clay: Clay, look: Look, joint: number, at: THREE.Vector3,
           hang = (k: number, y: number) => V(out.x * 0.86 * k, y, out.z * 0.98 * k - 0.02);
         lock(
           [hang(0.9, 0.5), hang(1.02 + sway, 0.1), hang(0.94 + sway, end * 0.55), hang(1.05 + rnd() * 0.16, end)],
-          0.22,
+          0.27,
           look.tips ? (r) => (r > 2 ? PART.tips : PART.hair) : PART.hair,
           0.12,
           out,
@@ -688,7 +745,7 @@ export function sculpt(clay: Clay, look: Look, joint: number, at: THREE.Vector3,
       for (const s of [-1, 1])
         lock(
           [
-            V(s * 0.3, 0.86, 0.62),
+            look.band ? V(s * 0.66, 0.6, 0.5) : V(s * 0.3, 0.86, 0.62),
             V(s * 0.72, 0.5, 0.52),
             V(s * 0.88, 0.05, 0.22),
             V(s * 0.9, -0.35 - 0.25 * vol, 0.12),
@@ -704,6 +761,33 @@ export function sculpt(clay: Clay, look: Look, joint: number, at: THREE.Vector3,
         bone,
         ink: 0.8,
       });
+    },
+    // clipped at the sides, the top brushed back off the forehead
+    swept: () => {
+      sides(0.03);
+      shell(
+        TOP.map(([a, y]) => [a, a < 50 ? y - 0.09 : y] as [number, number]),
+        (x, _y, z, v) => {
+          const k = smoothstep(v, 0, 0.35) * vol * (1 - x * x * 1.2);
+          return [x * 0.05, 0.03 + 0.13 * k + Math.sin(x * 22) * 0.014, z * 0.05 + (z > 0 ? 0.08 : -0.03) * k];
+        },
+        PART.hair,
+      );
+      for (const [x, h, w] of [
+        [-0.36, 0.03, 0.15],
+        [-0.12, 0.1, 0.2],
+        [0.16, 0.07, 0.19],
+        [0.38, 0.0, 0.14],
+      ])
+        lock(
+          [
+            V(x, 0.5, 0.72),
+            V(x * 0.98, 0.87 + h * vol, 0.66),
+            V(x * 0.9, 0.97 + h * vol, 0.15),
+            V(x * 0.8, 0.9, -0.35),
+          ],
+          w,
+        );
     },
     pony: () => {
       slick(0.055);
@@ -746,13 +830,14 @@ export function sculpt(clay: Clay, look: Look, joint: number, at: THREE.Vector3,
 
   if (look.band && style !== "helmet" && style !== "bandana" && style !== "pony") {
     const C = clay.n(32),
-      over = style === "curls" || style === "long" || style === "dreads" ? 0.13 : 0.09;
+      over = style === "long" ? 0.22 : style === "curls" || style === "dreads" ? 0.19 : 0.1,
+      half = style === "long" ? 0.045 : 0.07;
     clay.net(
       5,
       C,
       (r, c) => {
         const a = (c / C) * Math.PI * 2,
-          y = 0.56 + Math.cos(a) * 0.06 + [-0.07, -0.07, 0, 0.07, 0.07][r],
+          y = 0.56 + Math.cos(a) * 0.06 + [-half, -half, 0, half, half][r],
           h = Math.sqrt(1 - y * y),
           p = skull(Math.sin(a) * h, y, Math.cos(a) * h),
           t = [0, over, over + 0.02, over, 0][r];
@@ -805,7 +890,22 @@ export function sculpt(clay: Clay, look: Look, joint: number, at: THREE.Vector3,
   if (beard === "short") jaw(0.045, CHEEK, 82, 0.4);
   if (beard === "full") jaw(0.11, CHEEK, 82, 0.8, 0.1);
   if (beard === "goatee") jaw(0.05, CHIN, 31, 0.4, 0.03);
-  if (beard !== "none") {
+  // under the chin only, and no moustache
+  if (beard === "chin")
+    jaw(
+      0.05,
+      [
+        [0, -0.76],
+        [16, -0.76],
+        [30, -0.74],
+        [44, -0.8],
+        [90, -0.9],
+      ],
+      44,
+      0.5,
+      0.03,
+    );
+  if (beard !== "none" && beard !== "chin") {
     const w = { stubble: 0.035, short: 0.045, full: 0.06, goatee: 0.045, tache: 0.062 }[beard];
     stroke(7, (t) => [lerp(-0.27, 0.27, t), -0.41 - (t - 0.5) ** 2 * 0.22, w], beard === "stubble" ? 0.012 : 0.05, {
       part: PART.beard,
@@ -884,8 +984,30 @@ async function sample(card: Card, skinIs?: string): Promise<Look> {
     return plain;
   }
 }
+/** Heads and noses for the men nobody has described, so no two neighbours share one. */
+const HEADS: Shape[] = [
+  { jaw: 0.12, chin: 0.03 },
+  { jaw: -0.1, chin: 0.07, wide: -0.03 },
+  { wide: 0.07, jaw: 0.03, chin: -0.03 },
+  { chin: 0.12, wide: -0.05, jaw: 0.04 },
+  { jaw: -0.05, wide: 0.03 },
+];
+/** Broad or slight, from his strength and height, for the men nobody has measured. */
+export const buildOf = (c: Card) => clamp(1 + (c.attrs.strength - 74) * 0.0045 + (c.height - 181) * 0.0015, 0.9, 1.18);
 /** How a card's man looks: what we wrote down about him, over what the photo says. Spread it into his Kit. */
 export async function looks(card: Card): Promise<Look> {
-  const known = (LOOKS as Record<string, Partial<Look>>)[slug(card.name)];
-  return { cm: card.height, ...(known?.skin && known.hair ? plain : await sample(card, known?.skin)), ...known };
+  const known = (LOOKS as Record<string, Partial<Look>>)[slug(card.name)],
+    n = hash(card.name);
+  return {
+    cm: card.height,
+    build: buildOf(card),
+    ...(known?.skin && known.hair ? plain : await sample(card, known?.skin)),
+    face: {
+      ...HEADS[n % 5],
+      nose: ((n >> 4) % 5) * 0.06 - 0.06,
+      ears: ((n >> 8) % 4) * 0.07,
+      brow: ((n >> 12) % 4) * 0.08,
+    },
+    ...known,
+  };
 }
