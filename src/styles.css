@@ -4329,11 +4329,17 @@ img.crestimg {
 @media (max-width: 900px) {
   .stage3d {
     order: -1;
-    height: 340px;
+    height: min(340px, 26svh);
     margin: -20px 0 -10px;
   }
   .tilt3d {
     scale: 0.62;
+  }
+}
+/* a short phone: Play first, the cards are only decoration */
+@media (max-width: 900px) and (max-height: 700px) {
+  .stage3d {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
