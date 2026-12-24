@@ -16,7 +16,7 @@ vi.mock("motion/react", () => {
 import { renderToString } from "react-dom/server";
 import Packs from "./screens/Packs";
 import Club from "./screens/Club";
-import Auction from "./screens/Auction";
+import Auction, { AuctionReward } from "./screens/Auction";
 import Quiz from "./screens/Quiz";
 import Home from "./screens/Home";
 import Objectives from "./screens/Objectives";
@@ -93,6 +93,15 @@ describe("auction and objectives screens", () => {
     });
     expect(h.textContent).toContain("leads");
     vi.useRealTimers();
+  });
+  it("two friends on one device never touch your win streak", () => {
+    useGame.setState({ coins: 0, aucStreak: 4, aucBest: 4 });
+    const rt = createRoot(document.createElement("div"));
+    act(() => rt.render(<AuctionReward won local />));
+    expect(useGame.getState()).toMatchObject({ coins: 3000, aucStreak: 4, aucBest: 4 });
+    act(() => rt.render(<AuctionReward key="ai" won />));
+    expect(useGame.getState()).toMatchObject({ coins: 10_000, aucStreak: 5, aucBest: 5 });
+    act(() => rt.unmount());
   });
   it("objectives render and SBCs list", () => {
     const html = renderToString(<Objectives goPacks={() => {}} />);

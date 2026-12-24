@@ -692,19 +692,21 @@ export const WIN_COINS = 3000,
 /** Each win in a row adds 1,000 more, up to 5,000. */
 const streakBonus = (streak: number) => Math.min(5, Math.max(0, streak - 1)) * 1000;
 /** Every finished auction pays coins and counts towards objectives on this device. */
-function AuctionReward({ won }: { won: boolean }) {
+export function AuctionReward({ won, local = false }: { won: boolean; local?: boolean }) {
   const done = useRef(false);
   useEffect(() => {
     if (done.current) return;
     done.current = true;
     const g = useGame.getState(),
       streak = won ? g.aucStreak + 1 : 0;
-    g.set({ aucStreak: streak, aucBest: Math.max(g.aucBest, streak) });
-    toast(g.grant({ kind: "coins", n: won ? WIN_COINS + streakBonus(streak) : LOSS_COINS }));
+    // on one device somebody here always wins: that is not a streak
+    if (!local) g.set({ aucStreak: streak, aucBest: Math.max(g.aucBest, streak) });
+    toast(g.grant({ kind: "coins", n: won ? WIN_COINS + (local ? 0 : streakBonus(streak)) : LOSS_COINS }));
     g.progress({ auctions: 1, auctionWins: won ? 1 : 0 }).forEach(toast);
   }, [won]);
   const streak = useGame((g) => g.aucStreak),
     best = useGame((g) => g.aucBest);
+  if (local) return <p className="muted">+{WIN_COINS.toLocaleString()} coins</p>;
   return (
     <div className="streak">
       {won ? (
@@ -1667,7 +1669,7 @@ function FinalResult({
       </motion.section>
       <section className="panel" style={{ display: "grid", gap: 12, justifyItems: "center" }}>
         <h2 style={{ margin: 0 }}>{n[w].name === "You" ? "You win" : `${n[w].name} wins`}! 🏆</h2>
-        <AuctionReward key={st.wins.join("-")} won={me.includes(w)} />
+        <AuctionReward key={st.wins.join("-")} won={me.includes(w)} local={local} />
         {st.setup.ai?.[1] && <Ladder streak={streak} />}
         <div className="row center">
           {local || me.includes(0) ? (
