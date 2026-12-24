@@ -1665,7 +1665,7 @@ function FinalResult({
                 ? `Goals from ${scorers.join(", ")} sealed it`
                 : r.pens
                   ? "A tight, cagey night was settled from the spot"
-                  : `${does(n[l].name, "walk", "walks")} off and the points were handed over`}{" "}
+                  : `${n[l].name} walked off and the points were handed over`}{" "}
               as {whose(n[w].name)} transfer-window spending paid off. {n[l].name} were left asking where the money
               went.
             </p>
