@@ -57,6 +57,8 @@ interface State {
   xiLast: string;
   aucStreak: number; // auctions won in a row, and the best run
   aucBest: number;
+  luckyStreak: number; // lucky draw matches won in a row: its own run, so quick games never feed the auction's bonus
+  luckyBest: number;
 }
 interface Actions {
   buyPack: (
@@ -99,6 +101,8 @@ export const initial = (): State => ({
   xiLast: "",
   aucStreak: 0,
   aucBest: 0,
+  luckyStreak: 0,
+  luckyBest: 0,
 });
 
 export const STORE_VERSION = 5;
@@ -123,6 +127,8 @@ const PERSISTED = [
   "xiLast",
   "aucStreak",
   "aucBest",
+  "luckyStreak",
+  "luckyBest",
 ] as const;
 /** The fields that are saved (locally and to the cloud). */
 export const persistedOf = (s: State & Actions) =>

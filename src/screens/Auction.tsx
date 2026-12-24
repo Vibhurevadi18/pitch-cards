@@ -42,6 +42,7 @@ import { ask, Coin, openDetail, sfx, toast } from "../ui/kit";
 import { useDriver } from "../ui/useDriver";
 import { FullTime, Highlights } from "../ui/Highlights";
 import { PlayMatch } from "../ui/PlayMatch";
+import { LuckyDraw } from "../ui/LuckyDraw";
 import { preloadRoom, useRoom } from "../net/room";
 import { useGame } from "../store";
 
@@ -84,6 +85,7 @@ const defaultSetup = (): AuctionSetup => {
 
 type Mode =
   | { kind: "solo"; setup: AuctionSetup; auto?: boolean }
+  | { kind: "lucky"; name: string }
   | { kind: "local"; setup: AuctionSetup }
   | { kind: "host"; setup: AuctionSetup }
   | { kind: "guest"; code: string; name: string };
@@ -96,6 +98,7 @@ export default function Auction() {
   }, [mode]); // a focused button lower down must not scroll phones past the top
   if (!mode) return <Lobby onGo={setMode} />;
   const leave = () => setMode(null);
+  if (mode.kind === "lucky") return <LuckyDraw name={mode.name} rivals={RIVALS} onLeave={leave} />;
   if (mode.kind === "solo") return <SoloGame setup={mode.setup} auto={mode.auto} onLeave={leave} />;
   if (mode.kind === "local") return <LocalGame setup={mode.setup} onLeave={leave} />;
   if (mode.kind === "host") return <HostGame setup={mode.setup} onLeave={leave} />;
@@ -118,6 +121,11 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
   // opened from an invite link (#join=CODE): go straight into the friend's room
   useEffect(() => {
     const m = location.hash.match(/^#join=([A-Z0-9]{4})$/i);
+    if (location.hash === "#lucky") {
+      // the Lucky draw button on Home
+      history.replaceState(null, "", location.pathname);
+      return onGo({ kind: "lucky", name: myName("You") });
+    }
     if (!m) return;
     history.replaceState(null, "", location.pathname);
     onGo({ kind: "guest", code: m[1].toUpperCase(), name: myName("Player 2") });
@@ -160,6 +168,10 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
           </button>
           <button className="btn big" onClick={() => solo(true)}>
             ⚡ Auto bid
+          </button>
+          <button className="btn big lk-in" onClick={() => onGo({ kind: "lucky", name: myName("You") })}>
+            🎰 Lucky draw
+            <small>Straight to the match</small>
           </button>
           <button className="btn big hot" onClick={() => onGo({ kind: "host", setup: clean() })}>
             Challenge a friend

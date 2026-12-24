@@ -202,7 +202,7 @@ export const FAMOUS_LEGENDS = new Set([
   "Gareth Bale",
   "Mesut Özil",
 ]);
-const fame = (c: Card) =>
+export const fame = (c: Card) =>
   bandOf(c) === "legend" ? (FAMOUS_LEGENDS.has(c.name) ? 1.5 : 0) : (FAME[c.club] ?? 1) * (c.overall >= 85 ? 1.3 : 1);
 
 /** Next player up: a position at least one bidder still needs (shared needs come up more). */

@@ -339,9 +339,22 @@ export default function Home({ go }: { go: (t: TabId) => void }) {
       <div className="tn-copy" key={i} aria-live="polite">
         <h1>{s.name}</h1>
         <p>{live}</p>
-        <button className="tn-go" onClick={() => go(s.tab)}>
-          {s.cta}
-        </button>
+        <div className="tn-ctas">
+          <button className="tn-go" onClick={() => go(s.tab)}>
+            {s.cta}
+          </button>
+          {s.tab === "auction" && (
+            <button
+              className="tn-go lk-home"
+              onClick={() => {
+                history.replaceState(null, "", "#lucky");
+                go("auction");
+              }}
+            >
+              🎰 Lucky draw
+            </button>
+          )}
+        </div>
       </div>
       <nav className="tn-rail" ref={rail} aria-label="Modes">
         {STOPS.map((x, k) => (
