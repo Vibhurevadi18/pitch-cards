@@ -1,25 +1,16 @@
-/* The showpieces: bicycle kicks, volleys, headers, dashes and goal celebrations, posed by hand from what the rules
-   say a man is doing. Everything plainer stays in kick3d.ts. */
+/* Everything a footballer does, posed by hand from what the rules say he is doing: kicks, tackles, saves, jumps, dashes
+   and goal celebrations. His running is run3d.ts. */
 import * as THREE from "three";
 import { LX, type Act, type Kick, type Man } from "../engine/kick";
 import { hash } from "../engine/rng";
 import type { Footballer, Pose } from "./body3d";
+import { air, angle, at, clamp, ease, gait, mix, rests, rig, stride3d, track, turn, V, type Gait } from "./run3d";
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const clamp = THREE.MathUtils.clamp;
-const ease = (k: number) => THREE.MathUtils.smoothstep(k, 0, 1);
-const angle = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const G = 14; // the match's own gravity
 const LIMBS = ["spine", "armL", "foreL", "armR", "foreR", "thighL", "shinL", "thighR", "shinR"] as const;
 /** Nine limb directions in that order: x to his left, y up, z forwards. */
 const P = (s: string): Pose =>
   Object.fromEntries(s.split(",").map((d, i) => [LIMBS[i], V(...d.trim().split(" ").map(Number))]));
-function mix(a: Pose, b: Pose, k: number): Pose {
-  const out: Pose = {};
-  for (const j of Object.keys(b) as (keyof Pose)[])
-    out[j] = a[j]!.clone().normalize().lerp(b[j]!.clone().normalize(), k);
-  return out;
-}
 /** Seconds, pose, and how far the whole body is tipped: forwards is plus. */
 type Frame = [number, Pose, number];
 function play(t: number, frames: Frame[]): [Pose, number] {
@@ -31,80 +22,22 @@ function play(t: number, frames: Frame[]): [Pose, number] {
   return [mix(a[1], b[1], k), a[2] + (b[2] - a[2]) * k];
 }
 
-/** Arms, legs and lean for running or standing. */
-export function gait(m: Man, time: number): Pose {
-  const v = Math.hypot(m.vx, m.vz),
-    a = Math.min(1, v / 5.5),
-    p = m.run * 2.35,
-    leg = (q: number) => {
-      const swing = Math.sin(q) * (0.25 + a * 0.85) * Math.min(1, a * 3),
-        bend = Math.max(0, Math.cos(q)) * a * 1.5 + 0.12;
-      return [swing, bend];
-    },
-    [r, rb] = leg(p),
-    [l, lb] = leg(p + Math.PI),
-    idle = Math.sin(time * 2.4 + m.role) * 0.04 * (1 - a);
-  return {
-    spine: V(0, 1, 0.1 + a * 0.26 + idle),
-    thighR: V(-0.1, -1, r + 0.08),
-    shinR: V(-0.02, -1, r - rb),
-    thighL: V(0.1, -1, l + 0.08),
-    shinL: V(0.02, -1, l - lb),
-    armR: V(-0.42, -0.9, l * 0.85),
-    foreR: V(0.05, -0.75 + a * 0.75, 0.35 + a * 0.6 + l * 0.3),
-    armL: V(0.42, -0.9, r * 0.85),
-    foreL: V(-0.05, -0.75 + a * 0.75, 0.35 + a * 0.6 + r * 0.3),
-  };
-}
-
-// what is under the skin at each joint, so nothing sinks into the grass
-const FLESH: Record<string, number> = {
-  footL: 0.1,
-  footR: 0.1,
-  toeL: 0.05,
-  toeR: 0.05,
-  shinL: 0.07,
-  shinR: 0.07,
-  handL: 0.16,
-  handR: 0.16,
-  forearmL: 0.06,
-  forearmR: 0.06,
-  spine: 0.15,
-  spine003: 0.17,
-  spine005: 0.17,
-};
-const joints = new WeakMap<Footballer, Record<string, THREE.Object3D>>();
-function bones(f: Footballer) {
-  let b = joints.get(f);
-  if (!b) {
-    b = {};
-    for (const n of Object.keys(FLESH)) b[n] = f.root.getObjectByName(n)!;
-    joints.set(f, b);
-  }
-  return b;
-}
-const at = (f: Footballer, bone: string) => bones(f)[bone].getWorldPosition(V());
-/** How high the pelvis sits when the lowest part of this pose just touches the grass. */
-const rests = (f: Footballer) =>
-  f.root.position.y - Math.min(...Object.entries(FLESH).map(([n, r]) => at(f, n).y - r * f.root.scale.y));
-function stand(f: Footballer, p: Pose) {
-  f.pose(p);
-  f.root.position.y = rests(f);
-}
 const place = (f: Footballer, m: Man, dir: number, pitch = 0) => {
   f.root.rotation.set(pitch, Math.PI / 2 - dir, 0);
-  f.root.position.set(m.x, 1, m.z);
+  f.root.position.set(m.x, 1 + (air(m).y ?? 0), m.z);
 };
+/** Lowest part on the grass, or as far above it as he has jumped. */
+function stand(f: Footballer, m: Man, p: Pose, hands?: THREE.Vector3) {
+  f.pose(p, hands);
+  f.root.position.y = rests(f) + (air(m).y ?? 0);
+}
 /** Turn his head to a point, as far as a neck goes. */
-function watch(f: Footballer, to: THREE.Vector3) {
+function watch(f: Footballer, to: { x: number; y: number; z: number }) {
   f.root.updateWorldMatrix(true, true);
-  const h = bones(f).spine005,
+  const head = at(f, "spine005"),
     ahead = V(0, 0, 1).applyQuaternion(f.root.quaternion),
-    d = to.clone().sub(at(f, "spine005")).normalize(),
-    turn = new THREE.Quaternion().setFromUnitVectors(ahead, d),
-    q = new THREE.Quaternion().rotateTowards(turn, 1.05),
-    world = h.getWorldQuaternion(new THREE.Quaternion());
-  h.quaternion.copy(h.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q.multiply(world)));
+    full = new THREE.Quaternion().setFromUnitVectors(ahead, V(to.x, to.y, to.z).sub(head).normalize());
+  turn(rig(f).b.spine005, new THREE.Quaternion().rotateTowards(full, 0.8));
 }
 
 // one pose a line, in the same order as the names
@@ -127,6 +60,13 @@ const [
   POKE,
   STEP,
   UP,
+  BACK,
+  THROUGH,
+  STRIKE,
+  SLIDE,
+  TAKEOFF,
+  HANG,
+  DROP,
 ] = `0 1 0.1, 1 0.1 0, 0.9 0.3 0, -1 0.1 0, -0.9 0.3 0, 0.2 -0.8 0.8, 0.1 -0.7 -0.6, -0.2 -0.7 0.9, -0.1 -0.8 -0.5
 0 1 0.7, 0.6 -0.7 0.4, 0.2 -0.6 0.6, -0.6 -0.7 0.4, -0.2 -0.6 0.6, 0.25 -0.5 1, 0.05 -1 -0.6, -0.25 -0.5 1, -0.05 -1 -0.6
 0 1 0.1, 0.9 0.2 0.3, 0.8 0.5 0, -0.9 0.2 0.3, -0.8 0.5 0, 0.1 -0.1 1, 0 -0.5 0.8, -0.1 -1 0.1, 0 -0.7 -0.8
@@ -144,7 +84,14 @@ const [
 0 1 0, 1 0 0, 1 0 0, -1 0 0, -1 0 0, 0.1 -1 0, 0 -1 0, -0.1 -1 0, 0 -1 0
 0.1 1 0.15, 0.9 -0.1 0.3, 0.7 0.2 0.5, -0.9 -0.2 -0.4, -0.8 0.1 -0.2, 0.2 -0.75 0.75, 0 -0.8 -0.75, -0.1 -0.75 1, 0 -0.62 1
 -0.6 1 0.4, 1 0.2 0.1, 0.8 0.5 0.2, -0.9 -0.3 0.1, -0.8 0 0.4, 0 -1 0, 0 -1 0, -0.8 -0.7 0.8, -0.25 -1 0
-0 1 0.05, 0.55 0.9 0.1, 0.15 1 0.1, -0.55 0.9 0.1, -0.15 1 0.1`
+0 1 0.05, 0.55 0.9 0.1, 0.15 1 0.1, -0.55 0.9 0.1, -0.15 1 0.1
+0.1 1 -0.15, 0.95 0.1 0.35, 0.8 0.3 0.4, -0.8 -0.3 -0.6, -0.6 -0.2 -0.5, 0.12 -1 0.25, 0.02 -1 -0.1, -0.12 -0.9 -0.7, -0.05 -0.35 -1
+0.05 1 0.3, 0.7 -0.2 -0.7, 0.5 -0.1 -0.7, -0.8 0 0.7, -0.4 0.3 0.8, 0.1 -1 -0.15, 0.02 -1 -0.4, 0.1 -0.35 1, 0.12 -0.15 1
+0.15 1 0.1, 0.95 0 0.1, 0.8 0.1 0.2, -0.9 -0.1 -0.2, -0.7 0 -0.1, 0.1 -1 0.1, 0.02 -1 -0.25, -0.05 -1 0.45, -0.02 -1 0.55
+0 1 0.35, 0.9 -0.3 -0.5, 0.6 -0.5 -0.4, -0.9 0.2 0.1, -0.6 0.4 0.2, 0.25 -0.7 0.75, 0 -0.9 -0.6, -0.08 -1 0.25, 0 -1 0.1
+0 1 0.12, 0.35 0.3 0.8, 0.1 0.8 0.6, -0.35 0.3 0.8, -0.1 0.8 0.6, 0.12 -0.35 1, 0.03 -1 -0.4, -0.1 -1 -0.25, -0.03 -1 -0.35
+0 1 -0.12, 0.85 0.55 0.15, 0.5 0.9 0.2, -0.85 0.55 0.15, -0.5 0.9 0.2, 0.18 -0.75 0.6, 0.05 -0.55 -1, -0.15 -1 0.15, -0.05 -0.4 -1
+0 1 0.15, 0.9 0.05 0.2, 0.7 0.1 0.5, -0.9 0.05 0.2, -0.7 0.1 0.5, 0.18 -1 0.3, 0.05 -1 0, -0.18 -1 0.2, -0.05 -1 -0.1`
   .split("\n")
   .map(P);
 /** A first-time hit, `t` seconds either side of touching the ball: `y` is its height, `run` what he comes from and goes to. */
@@ -240,7 +187,7 @@ interface Hit {
 }
 const hits = new WeakMap<Man, Hit>();
 /** The hit itself, then coming down and getting up, which outlasts the rules' own `kick`. */
-function hitting(f: Footballer, m: Man, k: Kick, time: number) {
+function hitting(f: Footballer, m: Man, k: Kick, time: number, run: Pose) {
   let h = hits.get(m);
   if (m.act && (!h || m.kick > h.kick)) {
     // the ball has already left: wind it back to where he met it
@@ -255,7 +202,7 @@ function hitting(f: Footballer, m: Man, k: Kick, time: number) {
       kick: m.kick,
       y: ball.y,
       dir,
-      from: touches(f, m, m.act, ball, dir, gait(m, time)),
+      from: touches(f, m, m.act, ball, dir, run),
     };
     hits.set(m, h);
   }
@@ -267,21 +214,20 @@ function hitting(f: Footballer, m: Man, k: Kick, time: number) {
     if (!m.act) hits.delete(m);
     return false;
   }
-  const [p, pitch] = play(t, hitFrames(h.act, h.y, gait(m, time))),
+  const [p, pitch] = play(t, hitFrames(h.act, h.y, run)),
     home = ease(t / 0.4),
     turn = h.act === "volley" ? ease(t / 0.3) : ease((t - last + 0.35) / 0.35);
   place(f, m, angle(h.dir, m.dir, turn), pitch);
   f.root.position.x += (h.from.x - m.x) * (1 - home);
   f.root.position.z += (h.from.z - m.z) * (1 - home);
   f.pose(p);
-  f.root.position.y = Math.max(rests(f), h.from.y - (G / 2) * t * t);
+  f.root.position.y = Math.max(rests(f) + (air(m).y ?? 0), h.from.y - (G / 2) * t * t);
   return true;
 }
-function windUp(f: Footballer, m: Man, k: Kick, time: number) {
+function windUp(f: Footballer, m: Man, k: Kick, run: Pose) {
   const s = soon(m, k);
   if (!s) return false;
-  const run = gait(m, time),
-    goal = Math.atan2(-m.z, (m.side ? -LX : LX) - m.x),
+  const goal = Math.atan2(-m.z, (m.side ? -LX : LX) - m.x),
     dir = faces(s.act, m, s.p, goal),
     to = touches(f, m, s.act, s.p, dir, run),
     u = 1 - s.t / 0.28,
@@ -290,7 +236,7 @@ function windUp(f: Footballer, m: Man, k: Kick, time: number) {
   f.root.position.x += (to.x - m.x) * u;
   f.root.position.z += (to.z - m.z) * u;
   f.pose(p);
-  const floor = rests(f);
+  const floor = rests(f) + (air(m).y ?? 0);
   f.root.position.y = Math.max(floor, floor + (to.y - floor) * Math.sin((u * Math.PI) / 2));
   watch(f, s.p);
   return true;
@@ -301,36 +247,97 @@ const beat = (m: Man, k: Kick, since: number) =>
   k.men.some(
     (o) => o.side !== m.side && Math.abs(o.stun - (0.6 - since)) < 0.04 && Math.hypot(o.x - m.x, o.z - m.z) < 6,
   );
-function dash(f: Footballer, m: Man, k: Kick, time: number, since: number) {
+/** Keeps his own legs unless he is going past somebody. */
+function dash(f: Footballer, m: Man, k: Kick, g: Gait, since: number) {
   const w = Math.min(1, since / 0.06, (0.45 - since) / 0.17),
-    run = gait(m, time),
-    low = P("0 1 0.95, 0.55 -0.6 -0.8, 0.3 -0.4 -0.9, -0.55 -0.6 -0.8, -0.3 -0.4 -0.9"),
-    p = mix(run, { ...run, ...low }, w),
-    // past a man: a foot round the ball one way, and gone the other
-    step: Frame[] = [
-      [0, { ...p, spine: V(0.35, 1, 0.3), thighR: V(0.35, -0.8, 0.9), shinR: V(0.1, -1, 0) }, 0],
-      [0.1, { ...STEP, thighL: p.thighL, shinL: p.shinL }, 0],
-      [0.22, { ...p, spine: V(0.5, 1, 0.6), armL: V(0.9, -0.3, 0.1), armR: V(-1, 0.2, 0.1) }, 0],
-      [0.4, p, 0],
-    ];
+    low = P("0 1 0.8, 0.55 -0.6 -0.8, 0.3 -0.4 -0.9, -0.55 -0.6 -0.8, -0.3 -0.4 -0.9"),
+    p = beat(m, k, since) ? mix(g.pose, { ...g.pose, ...low }, w) : { ...g.pose, spine: V(0, 1, 0.45 + w * 0.35) };
   place(f, m, m.dir);
-  stand(f, beat(m, k, since) ? play(since, step)[0] : p);
+  if (!beat(m, k, since) || since > 0.36) return stride3d(f, g, p);
+  // a foot round the ball one way, and gone the other
+  const [step] = play(since, [
+    [0, { ...p, spine: V(0.35, 1, 0.3), thighR: V(0.35, -0.8, 0.9), shinR: V(0.1, -1, 0) }, 0],
+    [0.1, { ...STEP, thighL: p.thighL, shinL: p.shinL }, 0],
+    [0.22, { ...p, spine: V(0.5, 1, 0.6), armL: V(0.9, -0.3, 0.1), armR: V(-1, 0.2, 0.1) }, 0],
+    [0.36, p, 0],
+  ]);
+  stand(f, m, step);
 }
 
+/** Off the ground: thrown up by both arms, hung there, legs down to meet the grass; then the knees take it. */
+function jump(f: Footballer, m: Man, k: Kick, time: number, run: Pose) {
+  const l = track(f, m, time, false),
+    { y = 0, vy = 0 } = air(m),
+    since = time - l.down;
+  place(f, m, m.dir);
+  if (y > 0) {
+    const u = clamp((1 - vy / l.off) / 2, 0, 1), // 0 leaving, 0.5 at the top, 1 landing
+      [p] = play(u, [
+        [0, { ...SQUAT, armL: V(0.4, -0.6, -0.7), armR: V(-0.4, -0.6, -0.7) }, 0],
+        [0.13, TAKEOFF, 0],
+        [0.5, HANG, 0],
+        [0.85, DROP, 0],
+        [1, DROP, 0],
+      ]);
+    f.pose(p);
+    // measured from legs at full stretch, so tucking them does not drop him
+    f.root.position.y = Math.max(rests(f), y + 0.98 * f.root.scale.y - 0.25 * (1 - ease(u / 0.13)));
+    if (k.owner < 0 && k.ball.y > 1) watch(f, k.ball);
+    return true;
+  }
+  if (since > 0.3) return false;
+  const w = since < 0.08 ? 0.35 + 0.65 * ease(since / 0.08) : 1 - ease((since - 0.08) / 0.22);
+  stand(
+    f,
+    m,
+    mix(
+      run,
+      { ...SQUAT, armL: V(0.8, -0.4, 0.3), armR: V(-0.8, -0.4, 0.3) },
+      w * (Math.hypot(m.vx, m.vz) > 3 ? 0.6 : 0.85),
+    ),
+  );
+  return true;
+}
+
+/** A keeper at full stretch: the hands are where the rules put them, the body follows. */
+function dive(f: Footballer, m: Man, run: Pose) {
+  const s = m.side ? -1 : 1,
+    dz = m.hz - m.z,
+    far = clamp((Math.hypot(dz, Math.max(0, m.hy - 1.3)) - 0.3) / 0.8, 0, 1),
+    lean = Math.atan2(dz, Math.max(0.15, m.hy + 0.2)) * far,
+    hand = V(m.x + s * 0.12, m.hy, m.hz),
+    pelvis = V(m.x, 0.9, m.z).lerp(hand.clone().add(V(0, -1.24 * Math.cos(lean), -1.24 * Math.sin(lean))), far);
+  f.root.rotation.set(0, (s * Math.PI) / 2, lean * s);
+  f.root.position.copy(pelvis);
+  const p = {
+    ...run,
+    thighL: V(0.2, -1, dz * s < 0 ? 0.5 : -0.1),
+    shinL: V(0.05, -0.8, -0.5),
+    thighR: V(-0.2, -1, dz * s > 0 ? 0.5 : -0.1),
+    shinR: V(-0.05, -0.8, -0.5),
+  };
+  f.pose(p, hand);
+  const floor = rests(f);
+  if (floor > f.root.position.y) {
+    f.root.position.y = floor;
+    f.pose(p, hand);
+  }
+}
+
+const legsOf = ({ thighL, shinL, thighR, shinR }: Pose): Pose => ({ thighL, shinL, thighR, shinR });
 const DANCES = ["knees", "wide", "flip", "robot", "cradle"] as const;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-function celebrate(f: Footballer, m: Man, k: Kick, time: number) {
+function celebrate(f: Footballer, m: Man, k: Kick, time: number, g: Gait) {
   const over = k.phase === "over",
-    man = over ? { ...m, vx: 0, vz: 0 } : m, // nobody moves after the whistle, whatever his speed says
     star = k.men[k.scorer],
     mine = m === star && !over,
     h = hits.get(m),
     late = mine && h ? Math.max(0, k.t - (time - h.start - LASTS[h.act])) : 0, // he had to get up first
     t = k.t - late,
-    halt = 1 - ease(Math.hypot(man.vx, man.vz) / 2.5),
+    halt = 1 - ease((over ? 0 : Math.hypot(m.vx, m.vz)) / 2.5),
     pick = DANCES[hash(star?.card.id ?? "") % DANCES.length],
     dance = pick === "flip" && (late > 0.6 || calm()) ? "wide" : pick,
-    run = gait(man, time),
+    run = g.pose,
     wave = Math.sin(time * 9 + m.role) * 0.22,
     up = { ...run, ...UP };
   // once he stops he turns to the near touchline, where both cameras are; on his knees he cannot
@@ -375,54 +382,108 @@ function celebrate(f: Footballer, m: Man, k: Kick, time: number) {
     hop = mine ? 0 : Math.abs(Math.sin(time * 6.5 + m.role * 1.7)) * 0.28 * halt;
   }
   place(f, m, dir, pitch);
-  stand(f, p);
+  // on the move and upright, the legs are still his run
+  if (halt < 0.4 && !pitch && !hop && !(dance === "knees" && mine && t > 0.35))
+    stride3d(f, g, { ...p, ...legsOf(run) });
+  else stand(f, m, p);
   f.root.position.y += hop;
 }
 
-/** Poses a man doing something special; false leaves him to the plain run, kick, slide and dive. */
+/** Poses every man, every frame. */
 export function move(f: Footballer, m: Man, k: Kick, time: number): boolean {
   const goal = k.phase === "goal",
+    over = k.phase === "over",
     foe = m.side ? 0 : 1,
-    won = goal ? k.men[k.scorer]?.side === m.side : k.phase === "over" && k.score[m.side] > k.score[foe];
-  if (hitting(f, m, k, time)) return true;
-  if (won) {
-    // the rules stop his clocks at a goal; let him finish
-    if (goal && !m.act && Math.max(m.kick, m.slide) > k.t) return false;
-    celebrate(f, m, k, time);
-    return true;
-  }
-  if (goal || k.phase === "over" || (!m.role && m.dive)) return false;
-  const run = gait(m, time);
-  if ((k.powers[foe].freeze ?? 0) > 0) {
+    has = k.men[k.owner] === m,
+    won = goal ? k.men[k.scorer]?.side === m.side : over && k.score[m.side] > k.score[foe],
+    // the rules stop these clocks at a goal, and everything at the whistle
+    left = (v: number) => (over ? 0 : goal ? v - k.t : v),
+    l = track(f, m, time, has && m.role > 0),
+    g = gait(f, m, over ? { ...l, v: 0, push: 0, bend: 0 } : l, time),
+    run = g.pose;
+  if (!m.role && m.dive && !won) dive(f, m, run);
+  else if (hitting(f, m, k, time, run)) return true;
+  else if (left(m.slide) > 0) {
+    place(f, m, m.dir, -1.05);
+    stand(f, m, SLIDE);
+  } else if (left(m.kick) > 0 && !m.act) kick(f, m, left(m.kick), has || Math.abs(m.stun - m.kick - 0.15) < 0.01, run);
+  else if (won) celebrate(f, m, k, time, g);
+  else if ((k.powers[foe].freeze ?? 0) > 0) {
     // caught in mid-stride
+    const mid = gait(f, m, { phase: 0.3 + m.role * 0.5, v: 5, push: 0, bend: 0, ball: 0 }, 0).pose;
     place(f, m, m.dir);
     f.root.position.x += Math.sin(time * 70 + m.role) * 0.008;
-    const stiff = P("0 1 0.3, 0.8 -0.5 0.35, 0.5 0.2 0.8, -0.8 -0.5 -0.2, -0.6 0.3 0.5");
-    stand(f, { ...gait({ ...m, vx: 5, vz: 0 }, 0), ...stiff });
-    return true;
-  }
-  if (m.slide > 0) return false;
-  if (m.kick > 0) {
-    // only a poke leaves him with the ball at his feet, or flat-footed for 0.15 longer than the swing
-    if (k.men[k.owner] !== m && Math.abs(m.stun - m.kick - 0.15) > 0.01) return false;
+    stand(f, m, { ...mid, ...P("0 1 0.3, 0.8 -0.5 0.35, 0.5 0.2 0.8, -0.8 -0.5 -0.2, -0.6 0.3 0.5") });
+  } else if (!over && time - l.slid < 0.5) {
+    // up off the floor
+    const [p, pitch] = play(time - l.slid, [
+      [0, SLIDE, -1.05],
+      [0.28, SQUAT, -0.15],
+      [0.5, run, 0],
+    ]);
+    place(f, m, m.dir, pitch);
+    stand(f, m, p);
+  } else if (left(m.stun) > 0.05) {
+    const w = Math.min(1, m.stun * 2);
     place(f, m, m.dir);
-    stand(f, mix(run, POKE, ease(Math.min((0.25 - m.kick) / 0.07, m.kick / 0.12))));
-    return true;
-  }
-  if (m.stun > 0.05 || !m.role) return false;
-  const since = m.burst > 0 ? 0.28 - m.burst : 1.6 - m.cool;
-  if (since >= 0 && since < 0.45) {
-    dash(f, m, k, time, since);
-    return true;
-  }
-  if (windUp(f, m, k, time)) return true;
-  if (!m.armed) return false;
-  const s = Math.sin(time * 6) * 0.08;
-  place(f, m, m.dir);
-  stand(f, {
-    ...run,
-    ...P(`${s} 1 -0.04, 0.95 ${s - 0.25} 0.2, 0.75 0.25 0.5, -0.95 ${-s - 0.25} 0.2, -0.75 0.25 0.5`),
-  });
-  watch(f, V(k.ball.x, k.ball.y, k.ball.z));
+    stand(f, m, {
+      ...run,
+      ...P(`${Math.sin(time * 14) * 0.2 * w} 1 ${0.75 * w}, 1 0.1 0.4, 0.8 0.3 0.4, -1 -0.1 0.4, -0.8 0.2 0.4`),
+    });
+  } else if (jump(f, m, k, time, run)) return true;
+  else if (!m.role) keeper(f, m, k, g, has);
+  else upfield(f, m, k, time, g);
   return true;
+}
+/** Boot through the ball, or a foot poked in at somebody else's. The ball has gone by the first frame, so the hit comes first. */
+function kick(f: Footballer, m: Man, left: number, poke: boolean, run: Pose) {
+  const t = 0.3 - left,
+    p = poke
+      ? mix(run, POKE, ease(Math.min((0.25 - left) / 0.07, left / 0.12)))
+      : play(t, [
+          [0, BACK, 0],
+          [0.05, STRIKE, 0],
+          [0.15, THROUGH, 0],
+          [0.3, run, 0],
+        ])[0];
+  place(f, m, m.dir);
+  stand(f, m, p);
+}
+function keeper(f: Footballer, m: Man, k: Kick, g: Gait, has: boolean) {
+  place(f, m, m.dir);
+  // he hugs a ball he has caught
+  if (has) return stride3d(f, g, g.pose, V(m.x + Math.cos(m.dir) * 0.32, 1.05, m.z + Math.sin(m.dir) * 0.32));
+  const ready = { ...g.pose, ...P("0 1 0.34, 0.65 -0.6 0.35, 0.3 0.2 0.9, -0.65 -0.6 0.35, -0.3 0.2 0.9") };
+  if (g.go > 0.3) return stride3d(f, g, ready);
+  stand(f, m, {
+    ...ready,
+    thighL: V(0.35, -1, 0.42),
+    shinL: V(0.08, -1, -0.3),
+    thighR: V(-0.35, -1, 0.42),
+    shinR: V(-0.08, -1, -0.3),
+  });
+  watch(f, k.ball);
+}
+function upfield(f: Footballer, m: Man, k: Kick, time: number, g: Gait) {
+  const since = m.burst > 0 ? 0.28 - m.burst : 1.6 - m.cool,
+    loading = k.men[k.owner] === m ? k.charge[m.side] : 0;
+  if (since >= 0 && since < 0.45) return dash(f, m, k, g, since);
+  if (windUp(f, m, k, g.pose)) return;
+  place(f, m, m.dir);
+  if (m.armed) {
+    const s = Math.sin(time * 6) * 0.08;
+    stride3d(f, g, {
+      ...g.pose,
+      ...P(`${s} 1 -0.04, 0.95 ${s - 0.25} 0.2, 0.75 0.25 0.5, -0.95 ${-s - 0.25} 0.2, -0.75 0.25 0.5`),
+    });
+    watch(f, k.ball);
+  } else if (loading) {
+    // opening up to shoot
+    const arms = P("0.12 1 0.02, 0.95 -0.1 0.3, 0.8 0.2 0.4, -0.85 -0.35 -0.5, -0.6 -0.2 -0.4");
+    stride3d(f, g, { ...g.pose, ...mix(g.pose, arms, ease(loading * 3)) });
+  } else {
+    stride3d(f, g);
+    // nobody stands still without looking for the ball
+    if (g.go < 0.5 && k.men[k.owner] !== m) watch(f, k.ball);
+  }
 }
