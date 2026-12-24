@@ -8,6 +8,7 @@ import FACES from "../data/faces.json";
 import { CUT, NO_PHOTO_SET, PEAK_TIERS, slug } from "../engine/art";
 import HEAD_CROPPED from "../data/headCropped.json";
 import { moveOf } from "../engine/moves";
+import { nameEm } from "./lettering";
 import { usePhoto } from "./photos";
 import { SiuCard } from "./SiuCard";
 import "./cards.css";
@@ -491,7 +492,9 @@ export const CardView = memo(function CardView({
           </div>
         )}
         <div className="ih-side">
-          <b className="ih-ovr">{card.overall}</b>
+          <b className="ih-ovr" data-t={card.overall}>
+            {card.overall}
+          </b>
           <small>{card.positions[0]}</small>
           <Flag nation={card.nation} className="ih-flag" />
           {card.club !== "Icons" && <Crest club={card.club} className="ih-crest" />}
@@ -500,7 +503,11 @@ export const CardView = memo(function CardView({
           <span className="ih-move">
             <em>{moveOf(card)}</em>
           </span>
-          <div className="ih-name" style={{ "--n": Math.max(card.short.length, 6) } as React.CSSProperties}>
+          <div
+            className="ih-name"
+            data-t={card.short}
+            style={{ "--em": nameEm(card.short, card.tier === "icon" || card.tier === "goat") } as React.CSSProperties}
+          >
             {card.short}
           </div>
           <div className="ih-stats">
