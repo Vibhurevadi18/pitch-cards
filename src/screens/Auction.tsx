@@ -40,7 +40,7 @@ import { bandOf } from "../engine/draft";
 import { CardView, cutUrl, Crest, Flag } from "../ui/CardView";
 import { Pyro } from "../ui/Pyro";
 import { Confetti, glowOf } from "../ui/PackOpening";
-import { ask, Coin, openDetail, sfx, toast } from "../ui/kit";
+import { ask, Coin, focusStill, openDetail, sfx, toast } from "../ui/kit";
 import { useDriver } from "../ui/useDriver";
 import { FullTime, Highlights } from "../ui/Highlights";
 import { PlayMatch } from "../ui/PlayMatch";
@@ -1690,7 +1690,7 @@ function FinalResult({
         {st.setup.ai?.[1] && <Ladder streak={streak} />}
         <div className="row center">
           {local || me.includes(0) ? (
-            <button className="btn go big" onClick={() => send({ type: "rematch" })} autoFocus>
+            <button className="btn go big" onClick={() => send({ type: "rematch" })} ref={focusStill}>
               {st.setup.ai ? "Play again" : "Rematch"}
             </button>
           ) : (

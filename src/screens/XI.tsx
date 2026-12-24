@@ -54,6 +54,11 @@ export default function XI({ goPacks }: { goPacks: () => void }) {
   useEffect(() => {
     if (location.hash.startsWith("#xi=")) history.replaceState(history.state, "", location.pathname);
   }, []);
+  // first visit, also straight from an invite: start from the best XI you own
+  const { cards, team, players, setTeam } = useMyXI();
+  useEffect(() => {
+    if (!xiSquad(team).cards.some(Boolean) && players >= 11) setTeam(autoXI(cards));
+  }, []);
   const leave = () => setMode(null);
   if (mode?.kind === "ai") return <AIGame onLeave={leave} />;
   if (mode)
@@ -326,10 +331,6 @@ function Lobby({ onGo, goPacks }: { onGo: (m: Mode) => void; goPacks: () => void
   useEffect(() => {
     useGame.getState().xiSettle();
   }, []); // a match left half-watched pays out here
-  // first visit: start from the best XI you own
-  useEffect(() => {
-    if (!xiSquad(team).cards.some(Boolean) && players >= 11) setTeam(autoXI(cards));
-  }, []);
   const join = () => code.length === 4 && onGo({ kind: "guest", code });
   if (players < 11)
     return (
