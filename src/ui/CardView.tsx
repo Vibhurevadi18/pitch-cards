@@ -11,6 +11,9 @@ import { moveOf } from "../engine/moves";
 import { usePhoto } from "./photos";
 import { SiuCard } from "./SiuCard";
 import "./cards.css";
+import "./cards-art.css";
+import "./cards-type.css";
+import "./cards-finish.css";
 
 /** Real flag image (flagcdn.com); drawn stripes if there's no code or it fails to load. */
 export const Flag = memo(function Flag({ nation, className }: { nation: string; className?: string }) {
