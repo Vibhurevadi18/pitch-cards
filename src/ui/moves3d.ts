@@ -1,34 +1,44 @@
 /* Everything a footballer does, posed by hand from what the rules say he is doing: kicks, tackles, saves, jumps, dashes
    and goal celebrations. His running is run3d.ts. */
 import * as THREE from "three";
-import { LX, type Act, type Kick, type Man } from "../engine/kick";
+import { LX, SWING, TRICKS, type Act, type Air, type Kick, type Man, type Strike, type Trick } from "../engine/kick";
 import { hash } from "../engine/rng";
 import type { Footballer, Pose } from "./body3d";
-import { air, angle, at, clamp, ease, gait, mix, rests, rig, stride3d, track, turn, V, type Gait } from "./run3d";
+import { air, angle, at, boot, clamp, ease, gait, mix, rests, rig, stride3d, track, turn, V, type Gait } from "./run3d";
 
 const G = 14; // the match's own gravity
 const LIMBS = ["spine", "armL", "foreL", "armR", "foreR", "thighL", "shinL", "thighR", "shinR"] as const;
 /** Nine limb directions in that order: x to his left, y up, z forwards. */
 const P = (s: string): Pose =>
   Object.fromEntries(s.split(",").map((d, i) => [LIMBS[i], V(...d.trim().split(" ").map(Number))]));
-/** Seconds, pose, and how far the whole body is tipped: forwards is plus. */
-type Frame = [number, Pose, number];
-function play(t: number, frames: Frame[]): [Pose, number] {
-  const i = frames.findIndex((f) => f[0] > t);
-  if (i === 0) return [frames[0][1], frames[0][2]];
-  if (i < 0) return [frames.at(-1)![1], frames.at(-1)![2]];
-  const [a, b] = [frames[i - 1], frames[i]],
-    k = ease((t - a[0]) / (b[0] - a[0]));
-  return [mix(a[1], b[1], k), a[2] + (b[2] - a[2]) * k];
+/** When, pose, how far the whole body is tipped (forwards is plus) and turned (to his left is plus). */
+type Frame = [number, Pose, number, number?];
+function play(t: number, frames: Frame[]): [Pose, number, number] {
+  const i = frames.findIndex((f) => f[0] > t),
+    b = frames.at(i)!, // -1, past the end, is the last one
+    a = i > 0 ? frames[i - 1] : b,
+    k = a === b ? 1 : ease((t - a[0]) / (b[0] - a[0])),
+    [turnA, turnB] = [a[3] ?? 0, b[3] ?? 0];
+  return [k === 1 ? b[1] : mix(a[1], b[1], k), a[2] + (b[2] - a[2]) * k, turnA + (turnB - turnA) * k];
 }
 
 const place = (f: Footballer, m: Man, dir: number, pitch = 0) => {
   f.root.rotation.set(pitch, Math.PI / 2 - dir, 0);
   f.root.position.set(m.x, 1 + (air(m).y ?? 0), m.z);
 };
+/** A pose whose boots follow the shins: a leg swung back trails its toe. */
+function strike(f: Footballer, p: Pose, hands?: THREE.Vector3) {
+  f.pose(p, hands);
+  const q = f.root.getWorldQuaternion(new THREE.Quaternion());
+  for (const j of ["L", "R"] as const) {
+    const { x, y, z } = p[`shin${j}`]!,
+      l = Math.hypot(x, y, z);
+    boot(f, j, V((j === "L" ? 0.2 : -0.2) + (x / l) * 0.4, (z + y * 0.4) / l, (z * 0.4 - y) / l), q);
+  }
+}
 /** Lowest part on the grass, or as far above it as he has jumped. */
 function stand(f: Footballer, m: Man, p: Pose, hands?: THREE.Vector3) {
-  f.pose(p, hands);
+  strike(f, p, hands);
   f.root.position.y = rests(f) + (air(m).y ?? 0);
 }
 /** Turn his head to a point, as far as a neck goes. */
@@ -52,7 +62,7 @@ const [
   FALL,
   BELLY,
   COCK,
-  SWING,
+  SCISSOR,
   ACROSS,
   KNEES,
   TUCK,
@@ -60,9 +70,6 @@ const [
   POKE,
   STEP,
   UP,
-  BACK,
-  THROUGH,
-  STRIKE,
   SLIDE,
   TAKEOFF,
   HANG,
@@ -85,17 +92,23 @@ const [
 0.1 1 0.15, 0.9 -0.1 0.3, 0.7 0.2 0.5, -0.9 -0.2 -0.4, -0.8 0.1 -0.2, 0.2 -0.75 0.75, 0 -0.8 -0.75, -0.1 -0.75 1, 0 -0.62 1
 -0.6 1 0.4, 1 0.2 0.1, 0.8 0.5 0.2, -0.9 -0.3 0.1, -0.8 0 0.4, 0 -1 0, 0 -1 0, -0.8 -0.7 0.8, -0.25 -1 0
 0 1 0.05, 0.55 0.9 0.1, 0.15 1 0.1, -0.55 0.9 0.1, -0.15 1 0.1
-0.1 1 -0.15, 0.95 0.1 0.35, 0.8 0.3 0.4, -0.8 -0.3 -0.6, -0.6 -0.2 -0.5, 0.12 -1 0.25, 0.02 -1 -0.1, -0.12 -0.9 -0.7, -0.05 -0.35 -1
-0.05 1 0.3, 0.7 -0.2 -0.7, 0.5 -0.1 -0.7, -0.8 0 0.7, -0.4 0.3 0.8, 0.1 -1 -0.15, 0.02 -1 -0.4, 0.1 -0.35 1, 0.12 -0.15 1
-0.15 1 0.1, 0.95 0 0.1, 0.8 0.1 0.2, -0.9 -0.1 -0.2, -0.7 0 -0.1, 0.1 -1 0.1, 0.02 -1 -0.25, -0.05 -1 0.45, -0.02 -1 0.55
 0 1 0.35, 0.9 -0.3 -0.5, 0.6 -0.5 -0.4, -0.9 0.2 0.1, -0.6 0.4 0.2, 0.25 -0.7 0.75, 0 -0.9 -0.6, -0.08 -1 0.25, 0 -1 0.1
 0 1 0.12, 0.35 0.3 0.8, 0.1 0.8 0.6, -0.35 0.3 0.8, -0.1 0.8 0.6, 0.12 -0.35 1, 0.03 -1 -0.4, -0.1 -1 -0.25, -0.03 -1 -0.35
 0 1 -0.12, 0.85 0.55 0.15, 0.5 0.9 0.2, -0.85 0.55 0.15, -0.5 0.9 0.2, 0.18 -0.75 0.6, 0.05 -0.55 -1, -0.15 -1 0.15, -0.05 -0.4 -1
 0 1 0.15, 0.9 0.05 0.2, 0.7 0.1 0.5, -0.9 0.05 0.2, -0.7 0.1 0.5, 0.18 -1 0.3, 0.05 -1 0, -0.18 -1 0.2, -0.05 -1 -0.1`
   .split("\n")
   .map(P);
+const ARROW = P(
+    "0 1 -0.2, 0.75 -0.5 -0.35, 0.6 -0.7 -0.5, -0.75 -0.5 -0.35, -0.6 -0.7 -0.5, 0.1 -1 -0.15, 0.05 -1 -0.4, -0.1 -1 -0.05, -0.05 -1 -0.15",
+  ),
+  STING = P(
+    "0 1 -0.1, 0.8 0.4 0.6, 0.5 0.5 0.9, -0.8 0.4 0.6, -0.5 0.5 0.9, 0.15 -1 -0.45, 0.05 -0.5 -1, -0.12 -1 -0.65, -0.05 -0.3 -1",
+  ),
+  STUNG = P(
+    "0 1 -0.4, 0.4 0.4 1, 0.15 0.4 1, -0.4 0.4 1, -0.15 0.4 1, 0.15 -0.5 -1, 0.05 0.7 -0.8, -0.15 -0.3 -1, -0.05 0.9 -0.6",
+  );
 /** A first-time hit, `t` seconds either side of touching the ball: `y` is its height, `run` what he comes from and goes to. */
-function hitFrames(act: Act, y: number, run: Pose): Frame[] {
+function hitFrames(act: Air, y: number, run: Pose): Frame[] {
   // where the pelvis can be at contact, and so how steeply the leg goes up to the ball
   const rise = (drop: number, low: number, high: number) => clamp((y - clamp(y - drop, low, high)) / 0.9, -0.8, 0.95);
   if (act === "bicycle") {
@@ -115,12 +128,34 @@ function hitFrames(act: Act, y: number, run: Pose): Frame[] {
   if (act === "header")
     return [
       [-0.28, run, 0],
-      [-0.12, LEAP, 0.35],
-      [0, NOD, 1],
-      [0.38, FALL, 1.5],
-      [0.58, BELLY, 1.5],
-      [0.8, SQUAT, 0.35],
-      [1, run, 0],
+      [-0.1, LEAP, -0.25],
+      [0, NOD, 0.4],
+      [0.12, NOD, 0.55],
+      [0.32, DROP, 0.1],
+      [0.42, SQUAT, 0],
+      [0.62, run, 0],
+    ];
+  if (act === "diving")
+    return [
+      [-0.28, run, 0],
+      [-0.12, LEAP, 0.7],
+      [0, ARROW, 1.35],
+      [0.22, FALL, 1.5],
+      [0.4, BELLY, 1.5],
+      [0.75, BELLY, 1.5],
+      [1, SQUAT, 0.35],
+      [1.2, run, 0],
+    ];
+  if (act === "scorpion")
+    return [
+      [-0.28, run, 0],
+      [-0.14, LEAP, 0.2],
+      [0, STING, 0.85], // it is behind him and dropping to his heels
+      [0.16, STUNG, 1.85],
+      [0.36, STUNG, 1.8],
+      [0.6, BELLY, 1.5],
+      [0.85, SQUAT, 0.35],
+      [1.05, run, 0],
     ];
   const e = rise(0.3, 0.92, 1.5),
     out = Math.sqrt(1 - e * e),
@@ -130,25 +165,28 @@ function hitFrames(act: Act, y: number, run: Pose): Frame[] {
   return [
     [-0.28, run, 0],
     [-0.1, COCK, 0],
-    [0, { ...SWING, ...under, thighR: leg, shinR: leg }, 0],
+    [0, { ...SCISSOR, ...under, thighR: leg, shinR: leg }, 0],
     [0.16, ACROSS, 0],
     [0.45, run, 0],
   ];
 }
-const LASTS: Partial<Record<Act, number>> = { bicycle: 1.05, header: 1, volley: 0.45 };
+const LASTS: Record<Air, number> = { bicycle: 1.05, header: 0.62, volley: 0.45, diving: 1.2, scorpion: 1.05 };
+const flying = (act?: Act): act is Air => !!act && act in LASTS;
 /** Which way he looks as he makes contact. */
-const faces = (act: Act, m: Man, ball: THREE.Vector3, shot: number) =>
-  act === "bicycle" ? shot + Math.PI : act === "header" ? shot : Math.atan2(ball.z - m.z, ball.x - m.x) - 0.9;
+const faces = (act: Air, m: Man, ball: THREE.Vector3, shot: number) =>
+  act === "bicycle" ? shot + Math.PI : act !== "volley" ? shot : Math.atan2(ball.z - m.z, ball.x - m.x) - 0.9;
 /** Where his pelvis is with the boot, or the forehead, on the ball. */
-function touches(f: Footballer, m: Man, act: Act, ball: THREE.Vector3, dir: number, run: Pose) {
+function touches(f: Footballer, m: Man, act: Air, ball: THREE.Vector3, dir: number, run: Pose) {
   const [p, pitch] = play(0, hitFrames(act, ball.y, run));
   place(f, m, dir, pitch);
-  f.pose(p);
+  strike(f, p);
   const s = f.root.scale.y,
     part =
-      act === "header"
-        ? at(f, "spine005").add(V(0, 0.14 * s, 0.24 * s).applyQuaternion(f.root.quaternion))
-        : at(f, "toeR").addScaledVector(p.shinR!.clone().normalize().applyQuaternion(f.root.quaternion), 0.1 * s);
+      act === "scorpion"
+        ? at(f, "footR").add(V(0, 0.1 * s))
+        : act === "header" || act === "diving"
+          ? at(f, "spine005").add(V(0, 0.14 * s, 0.24 * s).applyQuaternion(f.root.quaternion))
+          : at(f, "toeR").addScaledVector(p.shinR!.clone().normalize().applyQuaternion(f.root.quaternion), 0.1 * s);
   return ball.clone().sub(part).add(f.root.position);
 }
 /** A ball he is about to meet: when, where, and how the rules will have him hit it. Runs the next moments ahead,
@@ -187,7 +225,7 @@ export function soon(m: Man, k: Kick) {
   }
 }
 interface Hit {
-  act: Act;
+  act: Air;
   start: number;
   kick: number;
   y: number;
@@ -198,9 +236,9 @@ const hits = new WeakMap<Man, Hit>();
 /** The hit itself, then coming down and getting up, which outlasts the rules' own `kick`. */
 function hitting(f: Footballer, m: Man, k: Kick, time: number, run: Pose) {
   let h = hits.get(m);
-  if (m.act && (!h || m.kick > h.kick)) {
+  if (flying(m.act) && (!h || m.kick > h.kick)) {
     // the ball has already left: wind it back to where he met it
-    const since = (m.act === "bicycle" ? 0.7 : 0.4) - m.kick,
+    const since = SWING[m.act] - m.kick,
       t = since + 1 / 60,
       b = k.ball,
       ball = V(b.x - b.vx * t, clamp(b.y - b.vy * t - (G / 2) * t * t, 0.4, 2.4), b.z - b.vz * t),
@@ -218,24 +256,25 @@ function hitting(f: Footballer, m: Man, k: Kick, time: number, run: Pose) {
   if (!h) return false;
   h.kick = m.kick;
   const t = time - h.start,
-    last = LASTS[h.act] ?? 0.7;
+    last = LASTS[h.act];
   if (k.phase === "ready" || t > last) {
-    if (!m.act) hits.delete(m);
+    if (!flying(m.act)) hits.delete(m);
     return false;
   }
   const [p, pitch] = play(t, hitFrames(h.act, h.y, run)),
-    home = ease(t / 0.4),
+    home = ease(t / (h.act === "diving" ? 0.8 : 0.4)), // a dive slides on to where he is
     turn = h.act === "volley" ? ease(t / 0.3) : ease((t - last + 0.35) / 0.35);
   place(f, m, angle(h.dir, m.dir, turn), pitch);
   f.root.position.x += (h.from.x - m.x) * (1 - home);
   f.root.position.z += (h.from.z - m.z) * (1 - home);
-  f.pose(p);
+  strike(f, p);
   f.root.position.y = Math.max(rests(f) + (air(m).y ?? 0), h.from.y - (G / 2) * t * t);
   return true;
 }
+/** Getting ready for the hit he expects; names it, so a change of mind melts too. */
 function windUp(f: Footballer, m: Man, k: Kick, run: Pose) {
   const s = soon(m, k);
-  if (!s) return false;
+  if (!s) return;
   const goal = Math.atan2(-m.z, (m.side ? -LX : LX) - m.x),
     dir = faces(s.act, m, s.p, goal),
     to = touches(f, m, s.act, s.p, dir, run),
@@ -244,11 +283,11 @@ function windUp(f: Footballer, m: Man, k: Kick, run: Pose) {
   place(f, m, angle(m.dir, dir, ease(u)), pitch);
   f.root.position.x += (to.x - m.x) * u;
   f.root.position.z += (to.z - m.z) * u;
-  f.pose(p);
+  strike(f, p);
   const floor = rests(f) + (air(m).y ?? 0);
   f.root.position.y = Math.max(floor, floor + (to.y - floor) * Math.sin((u * Math.PI) / 2));
   watch(f, s.p);
-  return true;
+  return `wind ${s.act}`;
 }
 
 /** He has just gone past somebody: the rules stun the beaten man for 0.6 as the 0.28 dash starts. */
@@ -282,15 +321,16 @@ function jump(f: Footballer, m: Man, k: Kick, time: number, run: Pose) {
   if (y > 0) {
     const u = clamp((1 - vy / l.off) / 2, 0, 1), // 0 leaving, 0.5 at the top, 1 landing
       [p] = play(u, [
-        [0, { ...SQUAT, armL: V(0.4, -0.6, -0.7), armR: V(-0.4, -0.6, -0.7) }, 0],
-        [0.13, TAKEOFF, 0],
+        [0.04, { ...SQUAT, armL: V(0.4, -0.6, -0.7), armR: V(-0.4, -0.6, -0.7) }, 0],
+        [0.18, TAKEOFF, 0],
         [0.5, HANG, 0],
         [0.85, DROP, 0],
         [1, DROP, 0],
       ]);
-    f.pose(p);
-    // measured from legs at full stretch, so tucking them does not drop him
-    f.root.position.y = Math.max(rests(f), y + 0.98 * f.root.scale.y - 0.25 * (1 - ease(u / 0.13)));
+    strike(f, p);
+    // measured from legs at full stretch, so tucking them does not drop him; the boots push off before he follows
+    const floor = rests(f);
+    f.root.position.y = Math.max(floor, floor + (y + 0.98 * f.root.scale.y - floor) * ease(u / 0.2));
     if (k.owner < 0 && k.ball.y > 1) watch(f, k.ball);
     return true;
   }
@@ -341,7 +381,7 @@ function celebrate(f: Footballer, m: Man, k: Kick, time: number, g: Gait) {
     star = k.men[k.scorer],
     mine = m === star && !over,
     h = hits.get(m),
-    late = mine && h ? Math.max(0, k.t - (time - h.start - (LASTS[h.act] ?? 0.7))) : 0, // he had to get up first
+    late = mine && h ? Math.max(0, k.t - (time - h.start - LASTS[h.act])) : 0, // he had to get up first
     t = k.t - late,
     halt = 1 - ease((over ? 0 : Math.hypot(m.vx, m.vz)) / 2.5),
     pick = DANCES[hash(star?.card.id ?? "") % DANCES.length],
@@ -398,32 +438,86 @@ function celebrate(f: Footballer, m: Man, k: Kick, time: number, g: Gait) {
   f.root.position.y += hop;
 }
 
+/** Seconds he takes to change from whatever he was doing into this. */
+const INTO: Record<string, number> = { hit: 0.05, kick: 0.04, jump: 0.05, trick: 0.07, slide: 0.08, dive: 0.08 };
+interface Shown {
+  how: string;
+  since: number;
+  now: THREE.Quaternion[];
+  old: THREE.Quaternion[];
+  /** the body, from where the rules have him */
+  at: THREE.Vector3;
+  from: THREE.Vector3;
+}
+const shown = new WeakMap<Footballer, Shown>();
+/** Whatever he did last melts into what he does now, so a wrong guess or a cut-off move never snaps. */
+function melt(f: Footballer, m: Man, how: string, time: number) {
+  const parts = [f.root, ...rig(f).joints];
+  let s = shown.get(f);
+  if (!s) {
+    const copy = () => parts.map((o) => o.quaternion.clone());
+    s = { how, since: -9, now: copy(), old: copy(), at: V(), from: V() };
+    shown.set(f, s);
+  }
+  if (how !== s.how) {
+    [s.old, s.now] = [s.now, s.old];
+    s.from.copy(s.at);
+    s.how = how;
+    s.since = time;
+  }
+  const k = 1 - ease((time - s.since + 1 / 60) / (INTO[how] ?? 0.15)),
+    { position: p } = f.root;
+  if (k > 0) {
+    for (const [i, o] of parts.entries()) o.quaternion.slerp(s.old[i], k);
+    p.lerp(V(m.x, 0, m.z).add(s.from), k);
+    f.root.updateWorldMatrix(false, true);
+    p.y = Math.max(p.y, rests(f));
+  }
+  for (const [i, o] of parts.entries()) s.now[i].copy(o.quaternion);
+  s.at.set(p.x - m.x, p.y, p.z - m.z);
+}
 /** Poses every man, every frame. */
-export function move(f: Footballer, m: Man, k: Kick, time: number): boolean {
+export function move(f: Footballer, m: Man, k: Kick, time: number) {
+  melt(f, m, act(f, m, k, time), time);
+}
+/** Poses him and names what he is doing. */
+function act(f: Footballer, m: Man, k: Kick, time: number): string {
   const goal = k.phase === "goal",
     over = k.phase === "over",
     foe = m.side ? 0 : 1,
     has = k.men[k.owner] === m,
     won = goal ? k.men[k.scorer]?.side === m.side : over && k.score[m.side] > k.score[foe],
-    // the rules stop these clocks at a goal, and everything at the whistle
-    left = (v: number) => (over ? 0 : goal ? v - k.t : v),
     l = track(f, m, time, has && m.role > 0),
     g = gait(f, m, over ? { ...l, v: 0, push: 0, bend: 0 } : l, time),
     run = g.pose;
-  if (!m.role && m.dive && !won) dive(f, m, run);
-  else if (hitting(f, m, k, time, run)) return true;
-  else if (left(m.slide) > 0) {
+  if (!m.role && m.dive && !won) {
+    dive(f, m, run);
+    return "dive";
+  }
+  if (hitting(f, m, k, time, run)) return "hit";
+  // the rules stop this clock at a goal, and every clock at the whistle
+  if (!over && m.slide - (goal ? k.t : 0) > 0) {
     place(f, m, m.dir, -1.05);
     stand(f, m, SLIDE);
-  } else if (left(m.kick) > 0 && !m.act) kick(f, m, left(m.kick), has || Math.abs(m.stun - m.kick - 0.15) < 0.01, run);
-  else if (won) celebrate(f, m, k, time, g);
-  else if ((k.powers[foe].freeze ?? 0) > 0) {
+    return "slide";
+  }
+  if (!over && m.kick > 0 && !flying(m.act)) {
+    kick(f, m, k, run);
+    return "kick";
+  }
+  if (won) {
+    celebrate(f, m, k, time, g);
+    return "won";
+  }
+  if ((k.powers[foe].freeze ?? 0) > 0) {
     // caught in mid-stride
     const mid = gait(f, m, { phase: 0.3 + m.role * 0.5, v: 5, push: 0, bend: 0, ball: 0 }, 0).pose;
     place(f, m, m.dir);
     f.root.position.x += Math.sin(time * 70 + m.role) * 0.008;
-    stand(f, m, { ...mid, ...P("0 1 0.3, 0.8 -0.5 0.35, 0.5 0.2 0.8, -0.8 -0.5 -0.2, -0.6 0.3 0.5") });
-  } else if (!over && time - l.slid < 0.5) {
+    stand(f, m, { ...mid, ...FROZEN });
+    return "ice";
+  }
+  if (!over && time - l.slid < 0.5) {
     // up off the floor
     const [p, pitch] = play(time - l.slid, [
       [0, SLIDE, -1.05],
@@ -432,38 +526,158 @@ export function move(f: Footballer, m: Man, k: Kick, time: number): boolean {
     ]);
     place(f, m, m.dir, pitch);
     stand(f, m, p);
-  } else if (left(m.stun) > 0.05) {
+    return "rise";
+  }
+  if (!over && m.stun > 0.05) {
     const w = Math.min(1, m.stun * 2);
     place(f, m, m.dir);
-    stand(f, m, {
-      ...run,
-      ...P(`${Math.sin(time * 14) * 0.2 * w} 1 ${0.75 * w}, 1 0.1 0.4, 0.8 0.3 0.4, -1 -0.1 0.4, -0.8 0.2 0.4`),
-    });
-  } else if (jump(f, m, k, time, run)) return true;
-  else if (!m.role) keeper(f, m, k, g, has);
-  else upfield(f, m, k, time, g);
-  return true;
+    stand(f, m, { ...run, ...REEL, spine: V(Math.sin(time * 14) * 0.2 * w, 1, 0.75 * w) });
+    return "stun";
+  }
+  if (!over && m.trick && m.tricking > 0) {
+    trick(f, m, m.trick, run);
+    return "trick";
+  }
+  if (jump(f, m, k, time, run)) return m.y > 0 ? "jump" : "land";
+  if (!m.role) return keeper(f, m, k, g, has);
+  return upfield(f, m, k, time, g);
 }
-/** Boot through the ball, or a foot poked in at somebody else's. The ball has gone by the first frame, so the hit comes first. */
-function kick(f: Footballer, m: Man, left: number, poke: boolean, run: Pose) {
-  const t = 0.3 - left,
-    p = poke
-      ? mix(run, POKE, ease(Math.min((0.25 - left) / 0.07, left / 0.12)))
-      : play(t, [
-          [0, BACK, 0],
-          [0.05, STRIKE, 0],
-          [0.15, THROUGH, 0],
-          [0.3, run, 0],
-        ])[0];
+const FROZEN = P("0 1 0.3, 0.8 -0.5 0.35, 0.5 0.2 0.8, -0.8 -0.5 -0.2, -0.6 0.3 0.5"),
+  REEL = P("0 1 0, 1 0.1 0.4, 0.8 0.3 0.4, -1 -0.1 0.4, -0.8 0.2 0.4"),
+  /** A line a frame: when, how far he is turned to his left, and the pose. */
+  frames = (all: string): Frame[] =>
+    all.split("\n").map((line) => {
+      const [head, pose] = line.split(":"),
+        [t, yaw] = head.split(" ").map(Number);
+      return [t, P(pose), 0, yaw];
+    });
+/** Shots and tricks, timed as a share of what the rules give them. The ball has gone by the first frame of a shot. */
+const KICKS: Record<Strike | "shot" | "pass", Frame[]> = {
+  shot: frames(`0.09 -0.3 : 0.15 1 -0.2, 1 0.35 -0.35, 0.8 0.5 -0.5, -0.8 -0.3 0.5, -0.5 0.1 0.8, 0.12 -1 0.25, 0.02 -1 -0.15, -0.15 -0.8 -0.9, -0.05 -0.1 -1
+0.25 0 : 0.12 1 0.2, 0.95 0.1 0.3, 0.6 0.3 0.6, -0.9 -0.2 -0.3, -0.7 0 -0.4, 0.1 -1 0.05, 0.02 -1 -0.25, -0.05 -1 0.3, -0.02 -1 0.4
+0.5 0.3 : 0.1 1 0.05, 0.5 0 1, -0.5 0.2 0.8, -0.9 0 -0.8, -0.7 0 -0.9, 0.08 -1 -0.15, 0 -1 -0.3, 0.12 0.1 1, 0.15 0.35 1
+1 0.1 : 0.05 1 0.25, 0.6 -0.3 0.6, -0.2 0.2 0.8, -0.8 -0.4 -0.6, -0.5 -0.2 -0.7, 0.1 -1 -0.35, 0 -1 -0.6, 0.05 -0.6 0.9, 0.02 -1 0.1`),
+  pass: frames(`0 -0.15 : 0.05 1 0.1, 0.9 -0.3 -0.1, 0.7 0.1 0.3, -0.8 -0.5 0.2, -0.5 0 0.7, 0.1 -1 0.2, 0.02 -1 -0.25, -0.25 -1 -0.45, -0.1 -0.7 -0.7
+0.2 0 : 0.05 1 0.2, 0.9 -0.4 0.1, 0.6 0 0.5, -0.8 -0.6 -0.1, -0.5 -0.2 0.3, 0.1 -1 0, 0.02 -1 -0.3, -0.1 -1 0.3, 0 -1 0.3
+0.55 0.1 : 0.05 1 0.15, 0.8 -0.5 0.4, 0.3 0 0.8, -0.8 -0.5 -0.4, -0.5 -0.2 -0.2, 0.1 -1 -0.1, 0.02 -1 -0.4, 0.05 -0.75 0.75, 0.1 -0.85 0.6
+1 0 : 0 1 0.2, 0.6 -0.7 0.3, 0.2 -0.2 0.8, -0.6 -0.7 -0.2, -0.3 -0.3 0.3, 0.1 -1 -0.2, 0 -1 -0.5, 0 -0.85 0.6, 0 -1 0`),
+  // the leg whips across him and he falls away the other side
+  trivela:
+    frames(`0.06 0.45 : 0.35 1 0, 1 0.3 0, 0.9 0.5 0.1, -0.9 0 0.4, -0.6 0.3 0.6, 0.15 -1 0.2, 0.02 -1 -0.2, -0.5 -0.8 -0.8, -0.2 -0.2 -1
+0.17 0.2 : -0.1 1 0.15, 1 0 -0.1, 0.9 0.2 -0.2, -1 0 -0.1, -0.9 0.3 -0.1, 0.05 -1 0.05, 0 -1 -0.25, 0.1 -1 0.35, 0.2 -1 0.3
+0.42 -0.35 : -0.55 1 -0.1, 0.9 -0.4 -0.6, 0.7 -0.5 -0.7, -1 0.6 0, -0.9 0.9 0, -0.15 -1 0, -0.1 -1 -0.2, 0.95 -0.3 0.7, 1 0 0.35
+0.75 -0.45 : -0.5 1 -0.05, 0.9 -0.3 -0.6, 0.7 -0.4 -0.7, -1 0.5 0, -0.9 0.8 0, -0.15 -1 -0.05, -0.1 -1 -0.25, 0.9 -0.35 0.6, 0.95 -0.2 0.2
+1 -0.1 : -0.1 1 0.2, 0.8 -0.5 -0.2, 0.5 -0.1 0.3, -0.9 -0.1 0.1, -0.7 0.3 0.3, 0.05 -1 -0.3, 0 -1 -0.5, 0.35 -0.8 0.5, 0.2 -1 0`),
+  // hips open, then the whole man wraps round it
+  curler:
+    frames(`0.06 -0.75 : 0.45 1 -0.15, 1 0.4 0.1, 1 0.5 0, -0.9 -0.4 -0.3, -0.8 -0.2 -0.2, 0.3 -1 0.2, 0.15 -1 -0.1, -0.95 -0.7 -0.6, -0.5 -0.35 -1
+0.2 -0.2 : 0.45 1 0, 1 0.1 0.2, 0.9 0.3 0.4, -1 0 -0.3, -0.9 0.1 -0.4, 0.25 -1 0.05, 0.15 -1 -0.2, -0.45 -1 0.45, -0.1 -1 0.5
+0.5 0.75 : 0.4 1 -0.25, 0.9 -0.2 -0.6, 0.7 -0.1 -0.8, -0.9 0.3 0.5, -0.4 0.4 0.9, 0.2 -1 0, 0.1 -1 -0.2, 0.25 -0.1 1, 0.75 0.1 0.8
+0.8 0.95 : 0.2 1 -0.1, 0.9 -0.2 -0.6, 0.7 -0.1 -0.8, -0.8 0.2 0.7, -0.2 0.3 0.9, 0.15 -1 -0.1, 0.05 -1 -0.3, 0.35 -0.3 1, 0.6 -0.4 0.5
+1 0.4 : 0.1 1 0.2, 0.8 -0.5 -0.2, 0.5 -0.1 0.2, -0.7 -0.3 0.4, -0.3 0.2 0.8, 0.1 -1 -0.3, 0 -1 -0.5, 0.2 -0.8 0.6, 0.1 -1 0`),
+  // a stab that stops dead, over the ball
+  knuckle:
+    frames(`0 0 : 0 1 0.35, 0.9 0 -0.4, 0.8 0.2 -0.3, -0.9 0 -0.4, -0.8 0.2 -0.3, 0.12 -1 0.35, 0.02 -1 -0.5, -0.1 -0.95 -0.05, -0.05 -0.15 -1
+0.13 0 : 0 1 0.6, 0.8 -0.3 -0.7, 0.6 -0.2 -0.9, -0.8 -0.3 -0.7, -0.6 -0.2 -0.9, 0.12 -1 0.15, 0.02 -1 -0.5, -0.05 -0.85 0.6, -0.02 -0.9 0.55
+0.7 0 : 0 1 0.5, 0.9 -0.3 -0.5, 0.7 -0.2 -0.7, -0.9 -0.3 -0.5, -0.7 -0.2 -0.7, 0.12 -1 0.15, 0.02 -1 -0.55, -0.05 -0.85 0.6, -0.02 -0.9 0.5
+1 0 : 0 1 0.3, 0.7 -0.6 -0.1, 0.4 -0.1 0.5, -0.7 -0.6 -0.1, -0.4 -0.1 0.5, 0.1 -1 -0.2, 0 -1 -0.6, 0 -0.9 0.5, 0 -1 0`),
+  // everything says thunder, then a toe under it
+  panenka:
+    frames(`0 -0.45 : 0.1 1 -0.45, 1 0.8 -0.1, 0.8 1 -0.2, -1 0.1 0.4, -0.7 0.4 0.7, 0.12 -1 0.35, 0.02 -1 -0.1, -0.2 -0.5 -1, -0.05 0.5 -1
+0.09 -0.45 : 0.1 1 -0.4, 1 0.8 -0.1, 0.8 1 -0.2, -1 0.1 0.4, -0.7 0.4 0.7, 0.12 -1 0.35, 0.02 -1 -0.1, -0.2 -0.5 -1, -0.05 0.5 -1
+0.28 0 : 0 1 -0.3, 0.9 -0.5 0.1, 0.7 0 0.6, -0.9 -0.5 0.1, -0.7 0 0.6, 0.12 -1 0.3, 0.02 -1 -0.6, -0.05 -0.95 0.35, -0.02 -0.8 0.7
+0.85 0 : 0 1 -0.35, 0.9 -0.6 0.2, 0.6 0.2 0.8, -0.9 -0.6 0.2, -0.6 0.2 0.8, 0.12 -1 0.3, 0.02 -1 -0.6, -0.05 -0.7 0.7, -0.02 -0.5 0.9
+1 0 : 0 1 0, 0.7 -0.7 0.1, 0.4 0 0.7, -0.7 -0.7 0.1, -0.4 0 0.7, 0.1 -1 0, 0 -1 -0.4, 0 -0.85 0.55, 0 -1 0.1`),
+  // round the back of the standing leg
+  rabona:
+    frames(`0.05 -0.5 : -0.3 1 0.1, 1 0.4 0.2, 0.9 0.6 0.1, -1 0.2 0, -0.9 0.4 0, 0.05 -0.9 0.4, 0 -1 -0.35, -0.55 -0.7 -0.85, -0.1 -0.3 -1
+0.2 -0.6 : -0.5 1 0.2, 1 0.5 0, 0.9 0.8 0, -1 0 0, -0.9 0.3 0, -0.1 -0.9 0.35, -0.1 -1 -0.45, 0.55 -0.9 -0.45, 0.85 -0.7 0.1
+0.5 -0.7 : -0.65 1 0.15, 1 0.6 0, 0.8 1 0, -1 -0.1 0, -0.9 0.2 0, -0.15 -0.9 0.3, -0.1 -1 -0.45, 0.75 -0.8 -0.4, 1 -0.15 0.65
+0.75 -0.6 : -0.55 1 0.15, 1 0.5 0, 0.8 0.9 0, -1 -0.1 0, -0.9 0.2 0, -0.1 -0.9 0.3, -0.1 -1 -0.45, 0.7 -0.85 -0.4, 0.95 -0.4 0.45
+1 -0.1 : -0.1 1 0.25, 0.9 -0.2 0, 0.7 0.1 0.3, -0.9 -0.3 0, -0.7 0 0.3, 0.1 -0.95 0.3, 0 -1 -0.4, -0.1 -1 -0.3, 0 -0.8 -0.7`),
+  backheel:
+    frames(`0.05 0 : 0 1 -0.05, 0.9 -0.1 0.4, 0.6 0.2 0.7, -0.9 -0.3 -0.4, -0.7 -0.1 -0.4, 0.12 -1 0, 0.02 -1 -0.2, -0.05 -0.6 0.85, 0 -1 0.3
+0.22 0 : 0 1 0.4, 0.9 -0.1 -0.2, 0.7 0.1 -0.1, -0.9 0 0.4, -0.6 0.3 0.6, 0.12 -1 0.2, 0.02 -1 -0.3, -0.05 -1 -0.25, 0 -0.55 -0.9
+0.65 0 : 0 1 0.6, 0.9 0.1 -0.3, 0.8 0.3 -0.3, -0.9 0 0.6, -0.5 0.3 0.8, 0.12 -1 0.2, 0.02 -1 -0.3, -0.05 -0.75 -0.8, 0 0.25 -1
+1 0 : 0 1 0.25, 0.7 -0.6 0, 0.4 -0.1 0.5, -0.7 -0.6 0, -0.4 -0.1 0.5, 0.1 -1 0, 0 -1 -0.4, 0 -1 -0.4, 0 -0.7 -0.7`),
+};
+const FEINTS: Record<Trick, Frame[]> = {
+  // round the outside of the ball and down, his weight thrown after it
+  stepover:
+    frames(`0 0.25 : 0.2 1 0.3, 0.9 0 0.2, 0.7 0.3 0.4, -0.9 0 0.2, -0.7 0.3 0.4, 0.15 -0.9 0.3, 0.05 -1 -0.45, 0.45 -0.7 0.7, 0.35 -1 0.1
+0.35 0 : 0.25 1 0, 1 0.1 -0.2, 0.9 0.3 -0.2, -1 0.4 0.1, -0.9 0.7 0.1, 0.15 -0.95 0.2, 0.05 -1 -0.45, 0.05 -0.1 1, 0.05 -0.55 0.85
+0.68 -0.35 : -0.75 1 0.4, 1 0.5 0, 0.8 0.9 0, -0.9 -0.5 0.2, -0.8 -0.2 0.4, 0.35 -1 -0.1, 0.45 -1 -0.4, -1 -0.6 0.5, -0.35 -1 -0.1
+1 0.2 : 0.55 1 0.5, 0.9 -0.4 -0.3, 0.7 -0.1 -0.2, -1 0.1 0.2, -0.8 0.4 0.4, 0.6 -0.8 0.5, 0.2 -1 -0.4, -0.55 -1 -0.4, -0.3 -0.8 -0.8`),
+  // one sole on the ball, all the way round, then the other
+  roulette:
+    frames(`0 0 : 0 1 0.25, 1 0 0.2, 0.9 0.2 0.3, -1 0 0.2, -0.9 0.2 0.3, 0.12 -0.95 0.1, 0.02 -1 -0.4, 0 -0.35 1, 0 -1 0.15
+0.3 1.885 : 0.3 1 0.1, 1 0.3 0, 0.9 0.5 0, -1 -0.1 0, -0.9 0.1 0, 0.3 -0.9 -0.35, 0.1 -0.7 -0.8, -0.15 -1 0.1, -0.05 -1 -0.25
+0.65 4.3982 : 0.3 1 0.1, 1 0.3 0, 0.9 0.5 0, -1 -0.1 0, -0.9 0.1 0, 0.1 -0.35 1, 0.05 -1 0.1, -0.15 -1 0, -0.05 -1 -0.35
+1 6.2832 : 0 1 0.4, 0.9 -0.3 -0.3, 0.6 -0.1 0, -0.9 -0.3 0.4, -0.5 0.2 0.7, 0.12 -1 -0.4, 0.02 -0.9 -0.7, -0.1 -0.6 0.9, 0 -1 -0.1`),
+  // nudged out, snatched back in; the hips go with it
+  elastico:
+    frames(`0 0 : 0 1 0.3, 0.9 -0.2 0.2, 0.7 0.2 0.5, -0.9 -0.2 0.2, -0.7 0.2 0.5, 0.15 -0.95 0.2, 0.05 -1 -0.5, -0.2 -0.75 0.8, -0.1 -1 0.2
+0.35 -0.55 : -0.7 1 0.3, 1 0.5 0.1, 0.9 0.8 0.1, -1 -0.4 0.1, -0.9 -0.1 0.3, 0.3 -1 0, 0.3 -1 -0.45, -0.85 -0.6 0.8, -0.6 -0.9 0.35
+0.68 0.7 : 0.7 1 0.35, 1 -0.5 0, 0.9 -0.2 0.2, -1 0.5 0, -0.9 0.8 0, 0.25 -1 0, 0 -1 -0.5, 0.6 -0.65 0.8, 0.75 -0.85 0.3
+1 0.25 : 0.35 1 0.5, 0.9 -0.4 -0.3, 0.6 -0.1 0, -0.9 0 0.3, -0.6 0.3 0.6, 0.4 -0.8 0.6, 0.15 -1 -0.3, -0.2 -1 -0.4, -0.1 -0.8 -0.8`),
+  // rolled up the calf, heeled over his own head
+  rainbow:
+    frames(`0 0 : 0 1 0.7, 0.9 -0.2 -0.4, 0.7 0 -0.5, -0.9 -0.2 -0.4, -0.7 0 -0.5, 0.1 -0.8 0.55, 0 -1 -0.5, -0.05 -0.95 0.05, 0 -0.8 -0.7
+0.27 0 : 0 1 0.85, 1 0.3 -0.2, 0.9 0.5 -0.2, -1 0.3 -0.2, -0.9 0.5 -0.2, 0.1 -1 0.05, 0 -1 -0.25, -0.05 -0.55 -1, 0 0.6 -1
+0.55 0 : 0 1 -0.25, 0.9 0.6 0.1, 0.6 0.9 0.1, -0.9 0.6 0.1, -0.6 0.9 0.1, 0.18 -0.6 0.7, 0.05 -0.8 -0.7, -0.15 -0.9 -0.3, -0.05 -0.4 -1
+0.85 0 : 0 1 0.1, 0.9 0.1 0.2, 0.7 0.3 0.4, -0.9 0.1 0.2, -0.7 0.3 0.4, 0.18 -1 0.3, 0.05 -1 0, -0.18 -1 0.1, -0.05 -1 -0.2
+1 0 : 0 1 0.5, 0.7 -0.5 0.2, 0.4 -0.1 0.6, -0.7 -0.5 0.2, -0.4 -0.1 0.6, 0.2 -0.75 0.75, 0.05 -1 -0.45, -0.15 -0.9 0.1, -0.05 -0.9 -0.7`),
+  // through his legs, and round him
+  nutmeg:
+    frames(`0 0 : 0 1 0, 0.9 0 -0.2, 0.8 0.2 0, -0.9 0 0.3, -0.7 0.3 0.4, 0.12 -0.95 0.2, 0.02 -1 -0.5, 0 -0.8 0.6, 0 -0.9 0.5
+0.28 0 : 0 1 -0.2, 1 0.1 -0.3, 0.9 0.3 -0.2, -1 0.1 0.1, -0.9 0.3 0.2, 0.12 -0.95 0.25, 0.02 -1 -0.6, 0.05 -0.45 1, 0.05 -0.55 0.9
+0.7 0.45 : 0.75 1 0.35, 1 -0.4 0, 0.9 -0.1 0.2, -1 0.5 0, -0.9 0.8 0.1, 1 -0.7 0.3, 0.35 -1 -0.1, -0.45 -1 -0.2, -0.45 -1 -0.4
+1 -0.1 : 0.2 1 0.55, 0.8 -0.5 -0.4, 0.5 -0.2 -0.3, -0.8 -0.2 0.5, -0.4 0.3 0.8, 0.2 -1 -0.4, 0.1 -0.9 -0.7, 0.1 -0.6 0.9, 0 -1 -0.1`),
+};
+/** Only the drawing turns, hops and steps aside: the rules keep him running. */
+function trick(f: Footballer, m: Man, how: Trick, run: Pose) {
+  const u = 1 - m.tricking / TRICKS[how],
+    [p, , yaw] = play(u, FEINTS[how]),
+    arc = (a: number, b: number) => Math.sin(clamp((u - a) / (b - a), 0, 1) * Math.PI),
+    on = how === "roulette" ? arc(0, 1) * 0.35 : 0, // over the ball
+    aside = how === "nutmeg" ? arc(0.3, 1) * 0.3 : 0;
   place(f, m, m.dir);
+  f.root.rotation.y += yaw;
+  f.root.position.x += Math.cos(m.dir) * on + Math.sin(m.dir) * aside;
+  f.root.position.z += Math.sin(m.dir) * on - Math.cos(m.dir) * aside;
+  stand(f, m, how === "roulette" ? p : mix(p, run, 0.15));
+  if (how === "rainbow") f.root.position.y += Math.max(0, arc(0.25, 0.88) * 0.45 - (air(m).y ?? 0));
+}
+
+/** Ball struck: which way it went, whether it was only a pass, or a foot poked in at somebody else's (a shorter clock). */
+const swings = new WeakMap<Man, { left: number; dir: number; pass: boolean; poke: boolean }>();
+function kick(f: Footballer, m: Man, k: Kick, run: Pose) {
+  let s = swings.get(m);
+  if (!s || m.kick > s.left) {
+    const b = k.ball;
+    s = { left: 0, dir: Math.atan2(b.vz, b.vx), pass: k.beats.includes("pass"), poke: !m.act && m.kick < 0.26 };
+    swings.set(m, s);
+  }
+  s.left = m.kick;
+  place(f, m, m.dir);
+  if (s.poke) return stand(f, m, mix(run, POKE, ease(Math.min((0.25 - m.kick) / 0.07, m.kick / 0.12))));
+  const how = m.act as Strike | undefined,
+    [p, , yaw] = play(1 - m.kick / (how ? SWING[how] : 0.3), KICKS[how ?? (s.pass ? "pass" : "shot")]);
+  f.root.rotation.y = Math.PI / 2 - (how === "backheel" ? s.dir + Math.PI : m.dir) + yaw;
   stand(f, m, p);
 }
 function keeper(f: Footballer, m: Man, k: Kick, g: Gait, has: boolean) {
   place(f, m, m.dir);
   // he hugs a ball he has caught
-  if (has) return stride3d(f, g, g.pose, V(m.x + Math.cos(m.dir) * 0.32, 1.05, m.z + Math.sin(m.dir) * 0.32));
+  if (has) {
+    stride3d(f, g, g.pose, V(m.x + Math.cos(m.dir) * 0.32, 1.05, m.z + Math.sin(m.dir) * 0.32));
+    return "hug";
+  }
   const ready = { ...g.pose, ...P("0 1 0.34, 0.65 -0.6 0.35, 0.3 0.2 0.9, -0.65 -0.6 0.35, -0.3 0.2 0.9") };
-  if (g.go > 0.3) return stride3d(f, g, ready);
+  if (g.go > 0.3) {
+    stride3d(f, g, ready);
+    return "run";
+  }
   stand(f, m, {
     ...ready,
     thighL: V(0.35, -1, 0.42),
@@ -472,12 +686,17 @@ function keeper(f: Footballer, m: Man, k: Kick, g: Gait, has: boolean) {
     shinR: V(-0.08, -1, -0.3),
   });
   watch(f, k.ball);
+  return "ready";
 }
 function upfield(f: Footballer, m: Man, k: Kick, time: number, g: Gait) {
   const since = m.burst > 0 ? 0.28 - m.burst : 1.6 - m.cool,
     loading = k.men[k.owner] === m ? k.charge[m.side] : 0;
-  if (since >= 0 && since < 0.45) return dash(f, m, k, g, since);
-  if (windUp(f, m, k, g.pose)) return;
+  if (since >= 0 && since < 0.45) {
+    dash(f, m, k, g, since);
+    return "dash";
+  }
+  const wind = windUp(f, m, k, g.pose);
+  if (wind) return wind;
   place(f, m, m.dir);
   if (m.armed) {
     const s = Math.sin(time * 6) * 0.08;
@@ -495,4 +714,5 @@ function upfield(f: Footballer, m: Man, k: Kick, time: number, g: Gait) {
     // nobody stands still without looking for the ball
     if (g.go < 0.5 && k.men[k.owner] !== m) watch(f, k.ball);
   }
+  return m.armed ? "armed" : loading ? "load" : "run";
 }

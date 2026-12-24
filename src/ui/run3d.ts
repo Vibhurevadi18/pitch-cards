@@ -11,10 +11,18 @@ export const ease = (k: number) => THREE.MathUtils.smoothstep(k, 0, 1);
 export const angle = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const Q = () => new THREE.Quaternion();
 const Y = V(0, 1);
+/** Limbs swing round their joints at an even speed; a straight line between two far-off directions would whip past the middle. */
 export function mix(a: Pose, b: Pose, k: number): Pose {
   const out: Pose = {};
-  for (const j of Object.keys(b) as (keyof Pose)[])
-    out[j] = a[j]!.clone().normalize().lerp(b[j]!.clone().normalize(), k);
+  for (const j of Object.keys(b) as (keyof Pose)[]) {
+    const from = a[j]!.clone().normalize(),
+      to = b[j]!.clone().normalize(),
+      far = Math.acos(clamp(from.dot(to), -1, 1));
+    out[j] =
+      far < 0.5 || far > 3.1
+        ? from.lerp(to, k)
+        : from.multiplyScalar(Math.sin((1 - k) * far)).addScaledVector(to, Math.sin(k * far));
+  }
   return out;
 }
 
@@ -34,8 +42,13 @@ const FLESH: Record<string, number> = {
   spine003: 0.17,
   spine005: 0.17,
 };
+const JOINTS = ["upper_arm", "forearm", "thigh", "shin", "foot"].flatMap((n) => [`${n}L`, `${n}R`]);
 interface Rig {
   b: Record<string, THREE.Object3D>;
+  /** what can touch the grass, and how thick it is there */
+  skin: [THREE.Object3D, number][];
+  /** every joint a pose can bend */
+  joints: THREE.Object3D[];
   /** pelvis to hip, thigh, shin, ankle to toe: in his own size, so a tall man strides longer */
   hip: number;
   thigh: number;
@@ -53,6 +66,8 @@ export function rig(f: Footballer) {
       s = f.root.scale.y;
     r = {
       b,
+      skin: Object.entries(FLESH).map(([n, deep]) => [b[n], deep]),
+      joints: ["spine001", "spine003", "spine004", "spine005", ...JOINTS].map((n) => f.root.getObjectByName(n)!),
       hip: (f.root.getWorldPosition(V()).y - w("thighR").y) / s,
       thigh: w("thighR").distanceTo(w("shinR")) / s,
       shin: w("shinR").distanceTo(w("footR")) / s,
@@ -62,15 +77,27 @@ export function rig(f: Footballer) {
   }
   return r;
 }
-export const at = (f: Footballer, bone: string) => rig(f).b[bone].getWorldPosition(V());
+/** Matrices are current after every pose and turn, so read them as they are. */
+export const at = (f: Footballer, bone: string) => V().setFromMatrixPosition(rig(f).b[bone].matrixWorld);
 /** How high the pelvis sits when the lowest part of this pose just touches the grass. */
-export const rests = (f: Footballer) =>
-  f.root.position.y - Math.min(...Object.entries(FLESH).map(([n, r]) => at(f, n).y - r * f.root.scale.y));
+export function rests(f: Footballer) {
+  let low = 1e9;
+  for (const [o, deep] of rig(f).skin) low = Math.min(low, o.matrixWorld.elements[13] - deep * f.root.scale.y);
+  return f.root.matrixWorld.elements[13] - low;
+}
 /** Turn one joint, in the world. */
 export function turn(o: THREE.Object3D, q: THREE.Quaternion) {
   const up = o.parent!.getWorldQuaternion(Q());
   o.quaternion.premultiply(up).premultiply(q).premultiply(up.invert());
   o.updateWorldMatrix(false, true);
+}
+
+/** Point a boot along a line in his own space. */
+export function boot(f: Footballer, j: "L" | "R", want: THREE.Vector3, body: THREE.Quaternion) {
+  const now = at(f, `toe${j}`)
+    .sub(at(f, `foot${j}`))
+    .normalize();
+  turn(rig(f).b[`foot${j}`], Q().setFromUnitVectors(now, want.normalize().applyQuaternion(body)));
 }
 
 /** What his legs have been doing: the engine only knows where he is now. */
@@ -319,15 +346,7 @@ export function stride3d(f: Footballer, g: Gait, p: Pose = g.pose, hands?: THREE
   f.root.rotation.set(0, base + g.twist, g.roll);
   f.pose(p, hands);
   const q = f.root.getWorldQuaternion(Q());
-  for (const j of ["L", "R"] as const) {
-    const want = way(j === "L" ? 0.12 : -0.12, g.boots[j])
-        .normalize()
-        .applyQuaternion(q),
-      now = at(f, `toe${j}`)
-        .sub(at(f, `foot${j}`))
-        .normalize();
-    turn(b[`foot${j}`], Q().setFromUnitVectors(now, want));
-  }
+  for (const j of ["L", "R"] as const) boot(f, j, way(j === "L" ? 0.12 : -0.12, g.boots[j]), q);
   if (!hands) turn(b.spine003, Q().setFromAxisAngle(Y, -g.twist * 2.4));
   turn(
     b.spine004,
