@@ -87,9 +87,10 @@ const TIPS: { ball: boolean; say: (b: By) => string }[] = [
   { ball: true, say: (b) => `Hold ${b === "touch" ? "Shoot" : HINT.shoot[b]}, aim, let go in the gold` },
   { ball: false, say: () => "Slide or poke to win it back" },
   { ball: true, say: (b) => `Hold ${b === "touch" ? "Pass" : HINT.pass[b]} and he runs. Let go to play him in` },
+  { ball: true, say: () => "Burst at a man does a trick. Push forward, sideways or back" },
   { ball: true, say: () => "Jump over slides, and up for headers" },
 ];
-const SEEN = "tw-match-tips";
+const SEEN = "tw-match-tips-2";
 const firstMatch = () => {
   try {
     if (localStorage.getItem(SEEN)) return false;
@@ -291,7 +292,7 @@ export function PlayMatch({
         m = meters.current?.style;
       m?.setProperty("--charge", c.toFixed(3));
       m?.setProperty("--aim", match.aim[0].toFixed(3));
-      m?.setProperty("--cool", Math.min(1, a.cool / 1.6).toFixed(2));
+      m?.setProperty("--cool", Math.min(1, a.cool / 2.2).toFixed(2));
       m?.setProperty("--star", (match.fire[0] > 0 ? match.fire[0] / FIRE : match.star[0]).toFixed(2));
       const h: Hud = {
           score: [...match.score],

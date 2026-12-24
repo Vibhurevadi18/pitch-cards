@@ -8,7 +8,7 @@ import type { Keep } from "./scene3d";
 
 /** Must match the rules: seconds a pickup lies there, how much a goal widens, how big a giant is drawn. */
 const STAY = 9,
-  WIDER = 1.4,
+  WIDER = 1.5,
   BIG = 1.35;
 const FALL = 0.45;
 const POWER_COLOR: Record<Power, string> = {
