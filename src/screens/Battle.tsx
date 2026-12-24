@@ -33,7 +33,7 @@ export default function Battle() {
     return m ? { kind: "guest", code: m[1].toUpperCase() } : null;
   });
   useEffect(() => {
-    if (location.hash.startsWith("#pb=")) history.replaceState(null, "", location.pathname);
+    if (location.hash.startsWith("#pb=")) history.replaceState(history.state, "", location.pathname);
   }, []);
   useEffect(() => {
     if (import.meta.env.MODE !== "test") loadFoil().catch(() => {});

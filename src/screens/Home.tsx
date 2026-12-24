@@ -364,8 +364,8 @@ export default function Home({ go }: { go: (t: TabId) => void }) {
             <button
               className="tn-go lk-home"
               onClick={() => {
-                history.replaceState(null, "", "#lucky");
                 go("auction");
+                history.replaceState(history.state, "", "#lucky");
               }}
             >
               🎰 Lucky draw

@@ -43,7 +43,7 @@ export default function Combined() {
   const [code, setCode] = useState("");
   const [clubs, setClubs] = useState<[string, string]>(["Arsenal", "Real Madrid"]);
   useEffect(() => {
-    if (location.hash.startsWith("#cxi=")) history.replaceState(null, "", location.pathname);
+    if (location.hash.startsWith("#cxi=")) history.replaceState(history.state, "", location.pathname);
   }, []);
   const leave = () => setMode(null);
   if (mode?.kind === "host" || mode?.kind === "guest")

@@ -52,7 +52,7 @@ export default function XI({ goPacks }: { goPacks: () => void }) {
     return m ? { kind: "guest", code: m[1].toUpperCase() } : null;
   });
   useEffect(() => {
-    if (location.hash.startsWith("#xi=")) history.replaceState(null, "", location.pathname);
+    if (location.hash.startsWith("#xi=")) history.replaceState(history.state, "", location.pathname);
   }, []);
   const leave = () => setMode(null);
   if (mode?.kind === "ai") return <AIGame onLeave={leave} />;

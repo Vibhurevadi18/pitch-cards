@@ -26,7 +26,7 @@ export default function Quiz() {
   const [game, setGame] = useState<"who" | "six">(kind === "duel" ? "six" : "who");
   const [duel, setDuel] = useState<Duel | null>(kind === "who" && code ? { role: "guest", code } : null);
   useEffect(() => {
-    if (/^#(duel|who)=/i.test(location.hash)) history.replaceState(null, "", location.pathname);
+    if (/^#(duel|who)=/i.test(location.hash)) history.replaceState(history.state, "", location.pathname);
   }, []);
   return (
     <>

@@ -2,7 +2,7 @@ import { ProfileButton } from "./ui/Profile";
 import { AccountChip, GuestPrompt, SyncChoice } from "./ui/Account";
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useGame } from "./store";
-import { AskModal, Coin, DetailModal, Toasts, sfx } from "./ui/kit";
+import { ask, AskModal, closeDetail, Coin, DetailModal, Toasts, sfx } from "./ui/kit";
 import { Radio } from "./ui/Radio";
 import "./screens/home.css"; // the site theme: needed by every screen, also when an invite link skips Home
 import { OBJECTIVES, levelOf } from "./engine/progress";
@@ -31,6 +31,10 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "goals", label: "Objectives" },
   { id: "club", label: "Collection" },
 ];
+
+/** An auction or match under way: leaving it any way at all throws it away, so ask first. */
+const playing = () => !!document.querySelector(".auc, .pm3");
+const covered = () => !!document.querySelector(".opening, .lk, .modal, .overlay, dialog[open]");
 
 /** A screen that crashes, or whose file is gone after a new release, must not take the whole game with it. */
 class Screen extends Component<{ children: ReactNode }> {
@@ -86,15 +90,58 @@ export function App() {
       row = el?.parentElement;
     if (el && row) row.scrollLeft = el.offsetLeft - row.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
   }, [tab]);
-  const go = (t: TabId) => {
+  const show = (t: TabId) => {
+    closeDetail();
     setTab(t);
     sfx("tap");
     window.scrollTo({ top: 0 });
   };
-  // Q / E switch tabs like a controller's shoulder buttons (not while typing)
+  const leaveFirst = (then: () => void) =>
+    playing()
+      ? ask({
+          title: "Leave this game?",
+          text: "You lose your squad and this match.",
+          yes: "Leave",
+          no: "Stay",
+          onYes: then,
+        })
+      : then();
+  const go = (t: TabId) => {
+    if (t === tab) return;
+    leaveFirst(() => {
+      history.pushState({ tab: t }, "", location.pathname);
+      show(t);
+    });
+  };
+  // the browser's back button walks back through the tabs, and never out of a game without asking
+  useEffect(() => history.replaceState({ tab }, ""), []);
+  useEffect(() => {
+    const back = (e: PopStateEvent) => {
+      if (playing()) history.pushState({ tab }, "");
+      leaveFirst(() => show(e.state?.tab ?? "home"));
+    };
+    const unload = (e: BeforeUnloadEvent) => {
+      if (playing()) e.preventDefault();
+    };
+    // an invite link pasted into a tab that is already open only changes the hash: start again from it
+    const hash = () => {
+      if (/^#(join|xi|cxi|pb|duel|who)=/i.test(location.hash)) location.reload();
+    };
+    addEventListener("popstate", back);
+    addEventListener("beforeunload", unload);
+    addEventListener("hashchange", hash);
+    return () => {
+      removeEventListener("popstate", back);
+      removeEventListener("beforeunload", unload);
+      removeEventListener("hashchange", hash);
+    };
+  });
+  // Q / E switch tabs like a controller's shoulder buttons (not while typing or playing: E is a match key)
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (
+        playing() ||
+        covered() ||
         e.metaKey ||
         e.ctrlKey ||
         e.altKey ||

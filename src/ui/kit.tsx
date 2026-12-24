@@ -207,6 +207,7 @@ export function AskModal() {
 /* player detail */
 const useDetail = create<{ card: Card | null; uid?: string }>(() => ({ card: null }));
 export const openDetail = (card: Card, uid?: string) => useDetail.setState({ card, uid });
+export const closeDetail = () => useDetail.setState({ card: null });
 const color = (v: number) =>
   v >= 85 ? "#b6f24a" : v >= 75 ? "#5ee08c" : v >= 65 ? "#ffcf4a" : v >= 50 ? "#ff9f43" : "#ff5f6d";
 export function DetailModal() {

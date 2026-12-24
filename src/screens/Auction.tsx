@@ -125,11 +125,11 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
     const m = location.hash.match(/^#join=([A-Z0-9]{4})$/i);
     if (location.hash === "#lucky") {
       // the Lucky draw button on Home
-      history.replaceState(null, "", location.pathname);
+      history.replaceState(history.state, "", location.pathname);
       return onGo({ kind: "lucky", name: myName("You") });
     }
     if (!m) return;
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(history.state, "", location.pathname);
     onGo({ kind: "guest", code: m[1].toUpperCase(), name: myName("Player 2") });
   }, []);
   // fetch the online code while you read the lobby, so a room opens the moment you tap
