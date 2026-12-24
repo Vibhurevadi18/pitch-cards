@@ -10,6 +10,7 @@ import HEAD_CROPPED from "../data/headCropped.json";
 import { moveOf } from "../engine/moves";
 import { nameEm } from "./lettering";
 import { MoveIcon } from "./moveIcons";
+import { CardArt } from "./CardArt";
 import { usePhoto } from "./photos";
 import { SiuCard } from "./SiuCard";
 import "./cards.css";
@@ -376,14 +377,14 @@ function kitVars(club: string) {
 }
 
 /** Epic theme: the club's kit, or the nation's colours for Icons (club "Icons"). */
-const sat = (h: string) => {
+export const sat = (h: string) => {
   const n = parseInt(h.slice(1), 16),
     r = n >> 16,
     g = (n >> 8) & 255,
     b = n & 255;
   return Math.max(r, g, b) - Math.min(r, g, b);
 };
-function themeVars(card: Card) {
+export function themeVars(card: Card) {
   if (CLUBS[card.club] && card.club !== "Icons") return kitVars(card.club);
   const cols = (NATIONS[card.nation]?.colors ?? ["#1c2c5b", "#f0c24b"]).filter((c) => sat(c) > 40);
   const [k1, k2] = [cols[0] ?? "#1c2c5b", cols.find((c) => c !== cols[0]) ?? "#f0c24b"];
@@ -480,11 +481,7 @@ export const CardView = memo(function CardView({
       {badge && <span className="badge">{badge}</span>}
       <div className="cf" ref={ref}>
         <span className="ih-stamp">{TIER_INFO[card.tier].label}</span>
-        <div className="ih-panel">
-          <div className="ih-scene">
-            <i className="ih-glint" />
-          </div>
-        </div>
+        <CardArt card={card} small={size === "xs" || size === "sm"} />
         <div className="ih-art">
           <Portrait card={card} small={size === "xs" || size === "sm"} />
           <i className="ih-tone" />
