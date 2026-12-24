@@ -1,6 +1,6 @@
 /* The boss you face next: a two-second card before the match, and the ten steps on the result screen. */
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { RIVALS, rivalFor } from "../engine/rivals";
+import { PLACES, RIVALS, rivalFor } from "../engine/rivals";
 import "./rivals.css";
 
 const INK = "#23263f";
@@ -192,6 +192,7 @@ export function RivalIntro({ streak, onGone }: { streak: number; onGone?: () => 
         <h2>{r.name}</h2>
         <p>“{r.taunt}”</p>
         <span className="rv-tags">
+          <b>{PLACES[r.venue]}</b>
           <b>{r.style}</b>
           <b>
             Loves <i>{r.power}</i>

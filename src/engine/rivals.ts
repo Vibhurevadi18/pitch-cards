@@ -1,7 +1,7 @@
 /* The faces on the win streak: ten made-up bosses, one per win in a row, then round again. */
 import { rival, type Power } from "./kick";
 
-/** The grounds, smallest first, and what the intro calls them. Drawn in ui/venues3d.ts. */
+/** The grounds and what the intro calls them. The arena comes first too: a lost streak starts there again. Drawn in ui/venues3d.ts. */
 export const PLACES = {
   park: "Muddy Lane",
   beach: "Flipflop Bay",
@@ -31,7 +31,7 @@ export const RIVALS: Omit<Rival, "skill">[] = [
     kit: ["#f28c28", "#23263f"],
     style: "Sunday league",
     power: "wide",
-    venue: "park",
+    venue: "arena",
   },
   {
     name: "Granny Nutmeg",
@@ -55,7 +55,7 @@ export const RIVALS: Omit<Rival, "skill">[] = [
     kit: ["#b5432e", "#5a2a22"],
     style: "The wall",
     power: "giant",
-    venue: "roof",
+    venue: "park",
   },
   {
     name: "Captain Longshot",
