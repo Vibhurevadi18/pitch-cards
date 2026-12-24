@@ -181,21 +181,6 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.lk-back {
-  display: grid;
-  place-items: center;
-  border-radius: 7px;
-  border: 2px solid color-mix(in srgb, var(--glow, #8fa0bd) 80%, #000);
-  background:
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--glow, #54627c) 55%, transparent), transparent 62%),
-    repeating-conic-gradient(from 0deg, #0b101b 0 9deg, #121a2a 9deg 18deg);
-}
-.lk-back b {
-  font: 900 calc(var(--w) * 0.3) / 1 var(--ff);
-  font-stretch: 125%;
-  letter-spacing: -0.06em;
-  color: #fff;
-}
 .lk-strip .lk-back {
   position: relative;
   aspect-ratio: 0.716;
