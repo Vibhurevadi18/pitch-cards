@@ -300,7 +300,7 @@ export class Kick {
     for (const p of this.powers) delete p.freeze;
     this.hot = false;
     this.mate = -1;
-    this.ball = { x: 0, y: BALL, z: 0, vx: 0, vy: 0, vz: 0 };
+    this.ball = { x: 0, y: BALL, z: 0, vx: 0, vy: 0, vz: 0, spin: 0 };
     this.owner = side * SIZE + 4;
     this.last = this.owner;
     this.to = -1;

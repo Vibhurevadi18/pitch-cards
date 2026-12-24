@@ -135,7 +135,7 @@ function hitFrames(act: Act, y: number, run: Pose): Frame[] {
     [0.45, run, 0],
   ];
 }
-const LASTS = { bicycle: 1.05, header: 1, volley: 0.45 };
+const LASTS: Partial<Record<Act, number>> = { bicycle: 1.05, header: 1, volley: 0.45 };
 /** Which way he looks as he makes contact. */
 const faces = (act: Act, m: Man, ball: THREE.Vector3, shot: number) =>
   act === "bicycle" ? shot + Math.PI : act === "header" ? shot : Math.atan2(ball.z - m.z, ball.x - m.x) - 0.9;
@@ -218,7 +218,7 @@ function hitting(f: Footballer, m: Man, k: Kick, time: number, run: Pose) {
   if (!h) return false;
   h.kick = m.kick;
   const t = time - h.start,
-    last = LASTS[h.act];
+    last = LASTS[h.act] ?? 0.7;
   if (k.phase === "ready" || t > last) {
     if (!m.act) hits.delete(m);
     return false;
@@ -341,7 +341,7 @@ function celebrate(f: Footballer, m: Man, k: Kick, time: number, g: Gait) {
     star = k.men[k.scorer],
     mine = m === star && !over,
     h = hits.get(m),
-    late = mine && h ? Math.max(0, k.t - (time - h.start - LASTS[h.act])) : 0, // he had to get up first
+    late = mine && h ? Math.max(0, k.t - (time - h.start - (LASTS[h.act] ?? 0.7))) : 0, // he had to get up first
     t = k.t - late,
     halt = 1 - ease((over ? 0 : Math.hypot(m.vx, m.vz)) / 2.5),
     pick = DANCES[hash(star?.card.id ?? "") % DANCES.length],
