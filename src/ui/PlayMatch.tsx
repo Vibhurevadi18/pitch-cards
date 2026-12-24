@@ -3,23 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { squadOf, type Bidder, type MatchResult } from "../engine/auction";
 import type { Card } from "../engine/catalog";
+import { rivalFor } from "../engine/rivals";
 import { FIRE, fours, FULL, GOLD, Kick, POWERS, rival, type Beat, type Power } from "../engine/kick";
 import { CardView } from "./CardView";
-import { sfx } from "./kit";
+import { makeMatchSound } from "./matchSound";
+import { RivalIntro } from "./Rivals";
 import type { Kick3D } from "./kick3d";
 import { modeOf, Pad, type Btn, type Mode } from "./matchPad";
 import "./match.css";
 
 const STEP = 1 / 60;
-const NOISE: Partial<Record<Beat, Parameters<typeof sfx>[0]>> = {
-  kick: "boom",
-  pass: "flip",
-  goal: "goal",
-  save: "win",
-  post: "boom",
-  tackle: "beat",
-  whistle: "whistle",
-};
 const GOALS: Record<NonNullable<Kick["how"]>, string> = {
   bicycle: "BICYCLE KICK!",
   volley: "VOLLEY!",
@@ -119,7 +112,8 @@ export function PlayMatch({
   formation: string;
   streak: number;
   onDone: (r: MatchResult) => void;
-  onSkip: () => void;
+  /** `started`: he walked off a live match */
+  onSkip: (started: boolean) => void;
 }) {
   const [teams] = useState(() => bs.map((b) => fours(b, formation)) as [Card[], Card[]]);
   const view = useRef<HTMLDivElement>(null),
@@ -172,7 +166,9 @@ export function PlayMatch({
       level = false,
       tipAt = 1.5,
       moved = false;
-    const was = new Set<number>();
+    const was = new Set<number>(),
+      sound = makeMatchSound();
+    let hype: ((k: Kick) => number) | undefined;
     const say = (c: Call, secs: number) => {
       call = c;
       until = clock + secs;
@@ -224,9 +220,8 @@ export function PlayMatch({
         }
       }
       match.beats = beats;
+      sound.tick(dt, match, { hype: hype?.(match) ?? 0 });
       for (const b of new Set(beats)) {
-        const n = NOISE[b];
-        if (n) sfx(n);
         if (b === "kick") how = match.how;
         // played on since: a goal now is not that shot
         else if (b === "touch" || b === "pass" || b === "tackle") how = undefined;
@@ -298,7 +293,10 @@ export function PlayMatch({
       return match;
     };
     import("./kick3d")
-      .then((x) => x.makeKick(view.current!, teams, calm))
+      .then((x) => {
+        hype = x.hypeOf;
+        return x.makeKick(view.current!, teams, [bs[0].name, bs[1].name], rivalFor(streak).kit, calm);
+      })
       .then((w) => {
         if (dead) return w.stop();
         world = w;
@@ -306,10 +304,11 @@ export function PlayMatch({
         setReady(true);
       })
       // no 3D on this device, or offline: the simulated result stands
-      .catch(() => dead || cb.current.onSkip());
+      .catch(() => dead || cb.current.onSkip(false));
     return () => {
       dead = true;
       world?.stop();
+      sound.stop();
     };
     // one match per mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -456,8 +455,8 @@ export function PlayMatch({
             <span>{bs[1].name}</span>
           </div>
         </div>
-        <button className="pm3-skip" onClick={onSkip}>
-          Skip
+        <button className="pm3-skip" onClick={() => onSkip(on)}>
+          {on ? "Give up" : "Skip"}
         </button>
       </header>
       {on && hud && (
@@ -535,6 +534,7 @@ export function PlayMatch({
           </button>
         </div>
       )}
+      {!on && <RivalIntro streak={streak} />}
     </section>
   );
 }

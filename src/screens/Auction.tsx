@@ -1,5 +1,6 @@
 /* Auction Draft: two players, same device or online. Players come up one at a time, you
    bid against each other (live, or sealed bids). When both XIs are full the stronger one wins. */
+import { rivalFor } from "../engine/rivals";
 import { Ladder } from "../ui/Rivals";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -145,7 +146,7 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
       auto,
       setup: {
         ...clean(),
-        names: [myName("You"), RIVALS[Math.floor(Math.random() * RIVALS.length)]],
+        names: [myName("You"), rivalFor(useGame.getState().aucStreak).name],
         ai: [false, true],
       },
     });
@@ -367,7 +368,6 @@ function Showcase() {
 }
 
 /* ── the four ways to run a game ── */
-const RIVALS = ["Marco Vella", "Lena Okafor", "Ivo Brandt", "Rui Tavares", "Sofia Lind", "Kenji Mori"];
 const TICK = 100; // ms: the clock bar glides between ticks, so phones redraw half as often as at 50
 const AUTO_SPEED = 20;
 const AI_REACT = 0.12; // chance per tick that the AI acts: about 0.8s reaction time
@@ -1564,7 +1564,15 @@ function Result(props: { st: AState; me: (0 | 1)[]; send: (a: AAction) => void; 
           props.send({ type: "played", result });
           setWatching(false);
         }}
-        onSkip={() => setWatching(false)}
+        onSkip={(started) => {
+          // walking off a live match is a 0-3 defeat, so nobody skips out of losing
+          if (started)
+            props.send({
+              type: "played",
+              result: { ...st.result!, score: [0, 3], goals: [], winner: 1, pens: undefined },
+            });
+          setWatching(false);
+        }}
       />
     );
   if (watching)

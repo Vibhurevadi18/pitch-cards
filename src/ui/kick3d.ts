@@ -5,6 +5,7 @@ import type { Card } from "../engine/catalog";
 import { BALL, BAR, GOAL, LX, type Kick, type Man } from "../engine/kick";
 import { loadBodies, ramp, type Footballer, type Pose } from "./body3d";
 import { cutUrl } from "./CardView";
+import { makeFx } from "./fx3d";
 import { makePickups } from "./pickups3d";
 import { makeStage, type Keep } from "./scene3d";
 import { stadium } from "./stadium3d";
@@ -147,12 +148,26 @@ function gait(m: Man, time: number): Pose {
   };
 }
 
-export async function makeKick(el: HTMLElement, teams: [Card[], Card[]], calm: boolean) {
+/** How loud the ground is: the ball near a goal, a lit star, the last seconds of a close one. */
+export const hypeOf = (k: Kick) =>
+  Math.min(
+    1,
+    Math.max(0, (Math.abs(k.ball.x) - 8) / 10) +
+      (k.fire[0] || k.fire[1] ? 0.3 : 0) +
+      (k.time > 70 && Math.abs(k.score[0] - k.score[1]) < 2 ? 0.25 : 0),
+  );
+
+export async function makeKick(
+  el: HTMLElement,
+  teams: [Card[], Card[]],
+  names: [string, string],
+  kit: [string, string],
+  calm: boolean,
+) {
   const phone = !matchMedia("(pointer: fine)").matches;
   let tall = false,
     onFrame: (dt: number) => Kick | undefined = () => undefined,
     time = 0,
-    shake = 0,
     cut = true;
   const st = makeStage(
       el,
@@ -170,9 +185,11 @@ export async function makeKick(el: HTMLElement, teams: [Card[], Card[]], calm: b
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  const ground = stadium(scene, keep, phone, { home: "#1f9e8c", away: "#e2523a", names: ["YOU", "RIVALS"], calm }),
+  const ground = stadium(scene, keep, phone, { home: "#1f9e8c", away: kit[0], names, calm }),
     nets = [goal(scene, keep, 1), goal(scene, keep, -1)],
-    pickups = makePickups(scene, keep, calm);
+    pickups = makePickups(scene, keep, calm),
+    effects = makeFx(scene, keep, calm);
+  let juice = { shake: 0, slow: 1, punch: 0 };
 
   // the ball: big enough to follow
   const ball = new THREE.Mesh(
@@ -196,21 +213,6 @@ export async function makeKick(el: HTMLElement, teams: [Card[], Card[]], calm: b
     ),
   );
   ball.castShadow = true;
-  const trail = Array.from({ length: 9 }, (_, i) => {
-    const m = new THREE.Mesh(
-      ball.geometry,
-      keep(
-        new THREE.MeshBasicMaterial({
-          color: "#fff6d8",
-          transparent: true,
-          opacity: 0.32 * (1 - i / 9),
-          depthWrite: false,
-        }),
-      ),
-    );
-    scene.add(m);
-    return m;
-  });
   scene.add(ball);
   const mark = (color: string) => {
     const g = new THREE.Group(),
@@ -236,8 +238,8 @@ export async function makeKick(el: HTMLElement, teams: [Card[], Card[]], calm: b
       t.map((card, role) => {
         const gk = !role,
           f = make({
-            shirt: gk ? (side ? "#8a4fc0" : "#f0a92b") : side ? "#e2523a" : "#1f9e8c",
-            shorts: gk ? "#2b3047" : side ? "#33405f" : "#fff3dc",
+            shirt: gk ? (side ? "#8a4fc0" : "#f0a92b") : side ? kit[0] : "#1f9e8c",
+            shorts: gk ? "#2b3047" : side ? kit[1] : "#fff3dc",
             socks: side ? "#fff3dc" : "#1f9e8c",
             boots: "#fffdf6",
             gloves: gk ? "#fff6df" : undefined,
@@ -358,13 +360,12 @@ export async function makeKick(el: HTMLElement, teams: [Card[], Card[]], calm: b
 
   const eye = V(),
     look = V(),
-    lookNow = V(),
-    past: THREE.Vector3[] = [];
+    lookNow = V();
   let hit = 9,
     hitAt = [0, 0, 1];
   function draw(dt: number) {
     time += dt;
-    const k = onFrame(dt);
+    const k = onFrame(dt * juice.slow);
     if (!k) {
       ground.tick(dt, { happy: null, hype: 0, fx: 0, fz: 0, score: [0, 0], clock: "0'", tall });
       return;
@@ -373,38 +374,33 @@ export async function makeKick(el: HTMLElement, teams: [Card[], Card[]], calm: b
       party = k.phase === "goal" || k.phase === "over";
     k.men.forEach((m, i) => body(men[i], m, k));
     pickups.tick(dt, k, k.active[0]);
+    juice = effects.tick(dt, k);
     if (k.beats.includes("goal")) {
       hit = 0;
       hitAt = [b.y, b.z, b.x > 0 ? 0 : 1];
-      shake = 1;
     }
-    if (k.beats.includes("post") || k.beats.includes("tackle")) shake = Math.max(shake, 0.45);
     hit += dt;
     nets[hitAt[2]](hitAt[0], hitAt[1], hit < 1.4 ? 0.6 * Math.exp(-hit * 3) * Math.cos(hit * 9) : 0);
     ball.position.set(b.x, b.y * 1.0 + BALL * 0.35, b.z);
     ball.rotation.z -= b.vx * dt * 5;
     ball.rotation.x += b.vz * dt * 5;
-    past.unshift(ball.position.clone());
-    past.length = Math.min(past.length, trail.length * 2);
-    const quick = Math.hypot(b.vx, b.vz) > 13 && k.owner < 0;
-    trail.forEach((m, i) => {
-      m.visible = quick && !!past[i * 2 + 1];
-      if (m.visible) m.position.copy(past[i * 2 + 1]);
-      m.scale.setScalar(1 - i / 11);
-    });
     const a = k.men[k.active[0]];
     you.g.visible = k.phase === "play" || k.phase === "ready";
     you.g.position.set(a.x, 0, a.z);
     you.tip.position.y = 2.62 + Math.sin(time * 6) * 0.08;
     // the camera: from the touchline on a wide screen, from behind your goal on a tall one
-    const star = party && k.men[k.scorer],
+    const star = party && (k.phase === "over" || k.t > 0.6) && k.men[k.scorer],
       fx = star ? star.x : b.x,
       fz = star ? star.z : b.z;
     if (tall) {
-      eye.set(Math.max(-LX - 3, Math.min(LX - 14, fx - (star ? 8 : 12.5))), star ? 6 : 10.5, fz * 0.82);
-      look.set(star ? fx + 1 : fx + 3, 0.6, fz * 0.9);
+      // deep in your own half, drop and look up the pitch: otherwise it is all grass
+      const deep = star ? 0 : Math.max(0, Math.min(1, (-fx - 7) / 10));
+      eye.set(Math.max(-LX - 3, Math.min(LX - 14, fx - (star ? 8 : 12.5))), (star ? 6 : 10.5) - deep * 2.5, fz * 0.82);
+      look.set(star ? fx + 1 : fx + 3 + deep * 6, 0.6, fz * 0.9);
     } else {
-      const cx = Math.max(-LX + 9, Math.min(LX - 9, fx * 0.95));
+      // a held shot or a goal: lean towards the goal so the aim star stays in the picture
+      const near = k.phase === "goal" || k.charge[0] ? 7 : 9,
+        cx = Math.max(-LX + 9, Math.min(LX - near, fx * 0.95 + (k.charge[0] ? 4 : 0)));
       eye.set(cx, star ? 4.2 : 6.6, star ? fz + 9.5 : 17.5 + fz * 0.25);
       look.set(cx + (star ? 0 : (fx - cx) * 0.3), star ? 2.1 : 2, star ? fz : -2.5 + fz * 0.45);
     }
@@ -416,17 +412,24 @@ export async function makeKick(el: HTMLElement, teams: [Card[], Card[]], calm: b
     const f = 1 - Math.exp(-dt * 4.2);
     cam.position.lerp(eye, f);
     lookNow.lerp(look, f);
-    cam.fov = tall ? 58 : 43;
+    cam.fov = (tall ? 58 : 43) * (1 - juice.punch * 0.08);
     cam.updateProjectionMatrix();
     cam.lookAt(lookNow);
-    shake = Math.max(0, shake - dt * 2.6);
+    const { shake } = juice;
     if (shake && !calm) {
       cam.rotation.x += Math.sin(time * 71) * shake * shake * 0.02;
       cam.rotation.y += Math.sin(time * 83) * shake * shake * 0.02;
     }
     ground.tick(dt, {
-      happy: k.phase === "goal" ? k.men[k.scorer].side : null,
-      hype: Math.min(1, Math.max(0, (Math.abs(b.x) - 8) / 10)),
+      happy:
+        k.phase === "goal"
+          ? k.men[k.scorer].side
+          : k.phase === "over" && k.score[0] !== k.score[1]
+            ? k.score[0] > k.score[1]
+              ? 0
+              : 1
+            : null,
+      hype: hypeOf(k),
       fx,
       fz,
       score: k.score,
