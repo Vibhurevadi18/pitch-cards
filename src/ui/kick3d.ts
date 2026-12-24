@@ -1,12 +1,11 @@
 /* Draws a live match (engine/kick.ts): flat, inked footballers in a night stadium (stadium3d.ts). No rules here. */
 import * as THREE from "three";
-import FACES from "../data/faces.json";
 import type { Card } from "../engine/catalog";
 import { BALL, BAR, GOAL, LX, SIZE, type Kick } from "../engine/kick";
 import { loadBodies, ramp, type Footballer } from "./body3d";
-import { cutUrl } from "./CardView";
 import { makeFx } from "./fx3d";
 import { move } from "./moves3d";
+import { looks } from "./people3d";
 import { makePickups } from "./pickups3d";
 import { makeStage, type Keep } from "./scene3d";
 import { stadium } from "./stadium3d";
@@ -22,43 +21,6 @@ function paint(keep: Keep, w: number, h: number, draw: Draw) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
-}
-
-/** Skin and hair colours read off the player's own card picture; a neutral look when there is none. */
-async function looks(card: Card): Promise<{ skin: string; hair: string }> {
-  const plain = { skin: "#c68a63", hair: "#2a1c17" },
-    url = cutUrl(card),
-    f = url && (FACES as unknown as Record<string, number[]>)[url.slice(9, -5)];
-  if (!url || !f) return plain;
-  try {
-    const im = new Image();
-    im.src = url;
-    await im.decode();
-    const c = document.createElement("canvas"),
-      g = c.getContext("2d", { willReadFrequently: true })!;
-    c.width = c.height = 24;
-    const [cx, cy, fh] = f,
-      at = (y: number, half: number) => {
-        const r = half * fh * im.height;
-        g.clearRect(0, 0, 24, 24);
-        g.drawImage(im, cx * im.width - r, (cy + y * fh) * im.height - r / 2, r * 2, r, 0, 0, 24, 24);
-        const d = g.getImageData(0, 0, 24, 24).data,
-          px: number[][] = [];
-        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 220) px.push([d[i], d[i + 1], d[i + 2]]);
-        px.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]);
-        return px;
-      },
-      skin = at(0.08, 0.22),
-      hair = at(-0.56, 0.18);
-    if (skin.length < 50) return plain;
-    const s = skin[Math.floor(skin.length * 0.6)],
-      h = hair[Math.floor(hair.length * 0.15)] ?? [40, 28, 24];
-    if (s[0] - s[2] < 12) return plain; // a black and white photo
-    const css = (p: number[], k: number) => `rgb(${p.map((v) => Math.min(255, Math.round(v * k))).join()})`;
-    return { skin: css(s, 1.06), hair: css(h, 0.95) };
-  } catch {
-    return plain;
-  }
 }
 
 /** A goal at one end, its net a sheet of strings that bulges. */
@@ -208,22 +170,25 @@ export async function makeKick(
   let men: Footballer[];
   try {
     const [make, faces] = await Promise.all([loadBodies(keep), Promise.all(teams.flat().map(looks))]);
-    men = teams.flatMap((t, side) =>
-      t.map((card, role) => {
-        const gk = !role,
-          f = make({
-            shirt: gk ? (side ? "#8a4fc0" : "#f0a92b") : side ? kit[0] : "#1f9e8c",
-            shorts: gk ? "#2b3047" : side ? kit[1] : "#fff3dc",
-            socks: side ? "#fff3dc" : "#1f9e8c",
-            boots: "#fffdf6",
-            gloves: gk ? "#fff6df" : undefined,
-            ...faces[side * SIZE + role],
-          });
-        f.name(card.short, String([1, 4, 8, 10, 9][role]), side || gk ? "#fff8e6" : "#fff8e6");
-        scene.add(f.root);
-        return f;
-      }),
-    );
+    men = [];
+    for (const [i, card] of teams.flat().entries()) {
+      // a breath between men, so a slow phone never freezes while they are modelled
+      await new Promise((r) => setTimeout(r));
+      const side = i < SIZE ? 0 : 1,
+        role = i % SIZE,
+        gk = !role,
+        f = make({
+          shirt: gk ? (side ? "#8a4fc0" : "#f0a92b") : side ? kit[0] : "#1f9e8c",
+          shorts: gk ? "#2b3047" : side ? kit[1] : "#fff3dc",
+          socks: side ? "#fff3dc" : "#1f9e8c",
+          boots: "#fffdf6",
+          gloves: gk ? "#fff6df" : undefined,
+          ...faces[i],
+        });
+      f.name(card.short, String([1, 4, 8, 10, 9][role]), "#fff8e6");
+      scene.add(f.root);
+      men.push(f);
+    }
   } catch (e) {
     st.stop();
     throw e;
@@ -243,7 +208,14 @@ export async function makeKick(
     }
     const b = k.ball,
       party = k.phase === "goal" || k.phase === "over";
-    k.men.forEach((m, i) => move(men[i], m, k, time));
+    k.men.forEach((m, i) => {
+      const { root } = men[i],
+        size = root.scale.y + ((k.powers[m.side].giant ? 1.35 : 1) - root.scale.y) * (1 - Math.exp(-dt * 9)); // as in pickups3d
+      root.scale.setScalar(size);
+      move(men[i], m, k, time);
+      const won = k.phase === "goal" && k.men[k.scorer]?.side === m.side;
+      men[i].mood(won ? "shout" : k.phase === "play" && Math.hypot(m.vx, m.vz) > 6.5 ? "effort" : "calm");
+    });
     pickups.tick(dt, k, k.active[0]);
     juice = effects.tick(dt, k);
     if (k.beats.includes("goal")) {
@@ -258,7 +230,7 @@ export async function makeKick(
     const a = k.men[k.active[0]];
     you.g.visible = k.phase === "play" || k.phase === "ready";
     you.g.position.set(a.x, 0, a.z);
-    you.tip.position.y = 2.62 + Math.sin(time * 6) * 0.08;
+    you.tip.position.y = 2.62 * men[k.active[0]].root.scale.y + Math.sin(time * 6) * 0.08;
     // the camera: from the touchline on a wide screen, from behind your goal on a tall one
     const star = party && (k.phase === "over" || k.t > 0.6) && k.men[k.scorer],
       fx = star ? star.x : b.x,
