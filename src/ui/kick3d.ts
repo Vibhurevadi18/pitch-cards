@@ -2,16 +2,16 @@
 import * as THREE from "three";
 import FACES from "../data/faces.json";
 import type { Card } from "../engine/catalog";
-import { BALL, BAR, GOAL, LX, type Kick, type Man } from "../engine/kick";
-import { loadBodies, ramp, type Footballer, type Pose } from "./body3d";
+import { BALL, BAR, GOAL, LX, type Kick } from "../engine/kick";
+import { loadBodies, ramp, type Footballer } from "./body3d";
 import { cutUrl } from "./CardView";
 import { makeFx } from "./fx3d";
+import { move } from "./moves3d";
 import { makePickups } from "./pickups3d";
 import { makeStage, type Keep } from "./scene3d";
 import { stadium } from "./stadium3d";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const ease = (k: number) => 1 - (1 - k) ** 3;
 type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
 function paint(keep: Keep, w: number, h: number, draw: Draw) {
   const c = document.createElement("canvas");
@@ -122,32 +122,6 @@ function goal(scene: THREE.Scene, keep: Keep, s: 1 | -1) {
   };
 }
 
-/** Arms, legs and lean for whatever a man is doing. */
-function gait(m: Man, time: number): Pose {
-  const v = Math.hypot(m.vx, m.vz),
-    a = Math.min(1, v / 5.5),
-    p = m.run * 2.35,
-    leg = (q: number) => {
-      const swing = Math.sin(q) * (0.25 + a * 0.85) * Math.min(1, a * 3),
-        bend = Math.max(0, Math.cos(q)) * a * 1.5 + 0.12;
-      return [swing, bend];
-    },
-    [r, rb] = leg(p),
-    [l, lb] = leg(p + Math.PI),
-    idle = Math.sin(time * 2.4 + m.role) * 0.04 * (1 - a);
-  return {
-    spine: V(0, 1, 0.1 + a * 0.26 + idle),
-    thighR: V(-0.1, -1, r + 0.08),
-    shinR: V(-0.02, -1, r - rb),
-    thighL: V(0.1, -1, l + 0.08),
-    shinL: V(0.02, -1, l - lb),
-    armR: V(-0.42, -0.9, l * 0.85),
-    foreR: V(0.05, -0.75 + a * 0.75, 0.35 + a * 0.6 + l * 0.3),
-    armL: V(0.42, -0.9, r * 0.85),
-    foreL: V(-0.05, -0.75 + a * 0.75, 0.35 + a * 0.6 + r * 0.3),
-  };
-}
-
 /** How loud the ground is: the ball near a goal, a lit star, the last seconds of a close one. */
 export const hypeOf = (k: Kick) =>
   Math.min(
@@ -255,109 +229,6 @@ export async function makeKick(
     throw e;
   }
 
-  const UP = V();
-  function body(f: Footballer, m: Man, k: Kick) {
-    const dir = m.dir,
-      yaw = Math.atan2(Math.cos(dir), Math.sin(dir)),
-      s = m.side ? -1 : 1;
-    f.root.rotation.set(0, yaw, 0);
-    f.root.position.set(m.x, 1, m.z);
-    let p = gait(m, time);
-    const dz = m.hz - m.z,
-      far = m.dive ? Math.min(1, Math.max(0, (Math.hypot(dz, Math.max(0, m.hy - 1.3)) - 0.3) / 0.8)) : 0;
-    if (!m.role && m.dive) {
-      // a keeper at full stretch: the hands are where the rules put them, the body follows
-      const lean = Math.atan2(dz, Math.max(0.15, m.hy + 0.2)) * far;
-      f.root.rotation.set(0, (s * Math.PI) / 2, lean * s);
-      UP.set(0, Math.cos(lean), Math.sin(lean));
-      const hand = V(m.x + s * 0.12, m.hy, m.hz),
-        pelvis = V(m.x, 0.9, m.z).lerp(hand.clone().addScaledVector(UP, -1.24), far);
-      pelvis.y = Math.max(0.26, pelvis.y);
-      f.root.position.copy(pelvis);
-      p = {
-        ...p,
-        thighL: V(0.2, -1, dz * s < 0 ? 0.5 : -0.1),
-        shinL: V(0.05, -0.8, -0.5),
-        thighR: V(-0.2, -1, dz * s > 0 ? 0.5 : -0.1),
-        shinR: V(-0.05, -0.8, -0.5),
-      };
-      f.pose(p, hand);
-      return;
-    }
-    if (m.slide > 0) {
-      f.root.rotation.x = -1.05;
-      f.root.position.y = 0.36;
-      f.pose({
-        spine: V(0, 1, 0.35),
-        thighR: V(-0.08, -1, 0.25),
-        shinR: V(0, -1, 0.1),
-        thighL: V(0.25, -0.7, 0.75),
-        shinL: V(0, -0.9, -0.6),
-        armL: V(0.9, -0.3, -0.5),
-        foreL: V(0.6, -0.5, -0.4),
-        armR: V(-0.9, 0.2, 0.1),
-        foreR: V(-0.6, 0.4, 0.2),
-      });
-      return;
-    }
-    if (m.kick > 0) {
-      const a = -0.75 + ease(1 - m.kick / 0.3) * 2;
-      p = {
-        ...p,
-        spine: V(0, 1, 0.05),
-        thighR: V(-0.08, -1, a * 0.95),
-        shinR: V(0, -1, a * 0.75),
-        thighL: V(0.1, -1, 0.05),
-        shinL: V(0.02, -1, -0.2),
-        armL: V(0.8, -0.4, 0.5),
-        armR: V(-0.8, -0.4, -0.5),
-      };
-    } else if (m.stun > 0.05) {
-      const w = Math.min(1, m.stun * 2);
-      p = {
-        ...p,
-        spine: V(Math.sin(time * 14) * 0.2 * w, 1, 0.75 * w),
-        armL: V(1, 0.1, 0.4),
-        foreL: V(0.8, 0.3, 0.4),
-        armR: V(-1, -0.1, 0.4),
-        foreR: V(-0.8, 0.2, 0.4),
-      };
-    } else if (!m.role && k.owner !== k.men.indexOf(m)) {
-      p = {
-        ...p,
-        spine: V(0, 1, 0.34),
-        armL: V(0.65, -0.6, 0.35),
-        foreL: V(0.3, 0.2, 0.9),
-        armR: V(-0.65, -0.6, 0.35),
-        foreR: V(-0.3, 0.2, 0.9),
-      };
-      p.thighL!.x += 0.22;
-      p.thighR!.x -= 0.22;
-    }
-    const won = k.phase === "goal" && k.men[k.scorer]?.side === m.side,
-      over = k.phase === "over" && k.score[m.side] > k.score[m.side ? 0 : 1];
-    if (won || over) {
-      const w = Math.sin(time * 9 + m.role) * 0.25;
-      p = {
-        ...p,
-        spine: V(0, 1, -0.08),
-        armL: V(0.55, 0.9 + w, 0.1),
-        foreL: V(0.2, 1, 0.1),
-        armR: V(-0.55, 0.9 - w, 0.1),
-        foreR: V(-0.2, 1, 0.1),
-      };
-    }
-    // the keeper hugs a ball he has caught
-    f.pose(
-      p,
-      !m.role && k.owner === k.men.indexOf(m)
-        ? V(m.x + Math.cos(dir) * 0.32, 1.05, m.z + Math.sin(dir) * 0.32)
-        : undefined,
-    );
-    f.root.position.y -= f.feet();
-    if (won || over) f.root.position.y += Math.abs(Math.sin(time * 7 + m.role * 1.7)) * 0.32;
-  }
-
   const eye = V(),
     look = V(),
     lookNow = V();
@@ -372,7 +243,7 @@ export async function makeKick(
     }
     const b = k.ball,
       party = k.phase === "goal" || k.phase === "over";
-    k.men.forEach((m, i) => body(men[i], m, k));
+    k.men.forEach((m, i) => move(men[i], m, k, time));
     pickups.tick(dt, k, k.active[0]);
     juice = effects.tick(dt, k);
     if (k.beats.includes("goal")) {
