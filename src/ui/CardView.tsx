@@ -3,12 +3,14 @@ import { CLUBS, NATIONS } from "../data/clubs";
 import { flagUrl } from "../data/nationCodes";
 import CRESTS from "../data/crests.json";
 import PRIME_PHOTOS from "../data/primePhotos.json";
-import { CATALOG, TIER_INFO, type Card } from "../engine/catalog";
+import { CATALOG, TIER_INFO, type Card, type Tier } from "../engine/catalog";
 import FACES from "../data/faces.json";
 import { CUT, NO_PHOTO_SET, PEAK_TIERS, slug } from "../engine/art";
-import { hash } from "../engine/rng";
+import HEAD_CROPPED from "../data/headCropped.json";
+import { moveOf } from "../engine/moves";
 import { usePhoto } from "./photos";
 import { SiuCard } from "./SiuCard";
+import "./cards.css";
 
 /** Real flag image (flagcdn.com); drawn stripes if there's no code or it fails to load. */
 export const Flag = memo(function Flag({ nation, className }: { nation: string; className?: string }) {
@@ -233,58 +235,109 @@ export function cutUrl(card: Card): string | undefined {
 /** The celebration cutout, any tier (used by the walkout). */
 export const celebUrl = (card: Card) =>
   CUT.has(`c-${slug(card.name)}`) ? `/cutouts/c-${slug(card.name)}.webp` : undefined;
-/** Player art: a background-free cutout when we made one (public/cutouts), else the photo, else a drawn bust.
-    Prime, GOAT and Icon cards use the peak-era photo (src/data/primePhotos.json). */
 /** Lines every head up: face centre, then size, at the same spot on each card, whatever the photo's crop.
     Data: scripts/faces.py. */
-function faceFit(url: string, ep: boolean): React.CSSProperties | undefined {
-  const f = (FACES as unknown as Record<string, number[]>)[url.slice(9, -5)];
+const FACE_AT = { x: 0.63, y: 0.335, size: 0.29, foot: 0.86 }; // of the card; foot = where the name slab hides the cut
+const ART_H = 0.84; // .ih-art is this much of the card's height
+/** Photos that end in the player's hair: they hang from the top edge of the card, so the cut never shows. */
+const TOP_CUT = new Set(HEAD_CROPPED as string[]);
+function faceFit(url: string): React.CSSProperties | undefined {
+  const key = url.slice(9, -5),
+    f = (FACES as unknown as Record<string, number[]>)[key];
   if (!f) return;
   const [cx, cy, fh, ar, ih = 0] = f,
-    [x, y, size0, box] = ep ? [0.6, 0.31, 0.27, 1.4] : [0.5, 0.36, 0.4, 0.75]; // target centre, face height, box height / width
-  // few face pixels: draw the face smaller (never beyond 1.5x its pixels on a 2x screen) instead of a soft, blown-up one; the floor keeps cards from looking empty
+    { x, y, size: size0, foot } = FACE_AT;
+  // few face pixels: draw the face smaller instead of a soft, blown-up one; the floor keeps cards from looking empty
   const size = ih ? Math.max(size0 * 0.45, Math.min(size0, (fh * ih * 1.5) / 428)) : size0;
-  const full = (1.01 - y) / (1 - cy),
+  const full = (foot - y) / (1 - cy),
     h = Math.max(size / fh, Math.min(full, (size * 1.4) / fh)),
-    w = h * ar * box;
-  // a tight head shot stays head-sized and fades out instead of being blown up to reach the foot of the card
-  const fade = h < full ? "linear-gradient(180deg, #000 72%, transparent)" : undefined;
+    w = h * ar * 1.4;
+  // a tight head shot stays head-sized and fades out instead of being blown up to reach the name
+  const fade = h < full - 0.02 ? "linear-gradient(180deg, #000 72%, transparent)" : undefined;
   // a photo cut off on its right side must bleed over the card's edge
-  const at = ep ? Math.min(0.68, Math.max(x, 1.01 - (1 - cx) * w)) : x;
+  const at = Math.min(0.68, Math.max(x, 1.01 - (1 - cx) * w));
   return {
-    height: `${h * 100}%`,
-    width: "auto",
-    maxWidth: "none",
+    height: `${(h / ART_H) * 100}%`,
+    aspectRatio: ar,
     left: `${at * 100}%`,
-    top: `${y * 100}%`,
-    right: "auto",
-    bottom: "auto",
+    top: `${((TOP_CUT.has(key) ? Math.min(y, cy * h) : y) / ART_H) * 100}%`,
     translate: `${-cx * 100}% ${-cy * 100}%`,
     maskImage: fade,
     WebkitMaskImage: fade,
   };
 }
-const Portrait = memo(function Portrait({ card, ep = false }: { card: Card; ep?: boolean }) {
+
+const INK = "#15131f";
+/** Ink line round a cutout, drawn once into a canvas when the photo lands. A CSS drop-shadow outline looks the same
+    but makes Chromium skip photos and stutter in long lists. `line` and `rim` are shares of the photo's height. */
+function inkOutline(img: HTMLImageElement, cv: HTMLCanvasElement | null, line: number, rim: number, rimColor: string) {
+  const k = Math.min(1, 520 / img.naturalHeight),
+    w = Math.round(img.naturalWidth * k),
+    h = Math.round(img.naturalHeight * k),
+    r1 = line * h,
+    r2 = r1 + rim * h,
+    pad = Math.ceil(r2) + 1;
+  const flat = document.createElement("canvas"),
+    f = flat.getContext("2d"),
+    g = cv?.getContext("2d");
+  if (!cv || !f || !g || !w) return;
+  flat.width = w;
+  flat.height = h;
+  cv.width = w + pad * 2;
+  cv.height = h + pad * 2;
+  cv.style.cssText = `left:${(-pad / w) * 100}%;top:${(-pad / h) * 100}%;width:${(cv.width / w) * 100}%;height:${(cv.height / h) * 100}%`;
+  f.drawImage(img, 0, 0, w, h);
+  f.globalCompositeOperation = "source-in";
+  const ring = (r: number, color: string) => {
+    f.fillStyle = color;
+    f.fillRect(0, 0, w, h);
+    for (let a = 0; a < 24; a++)
+      g.drawImage(flat, pad + r * Math.cos((a * Math.PI) / 12), pad + r * Math.sin((a * Math.PI) / 12));
+  };
+  if (rim) ring(r2, rimColor);
+  ring(r1, INK);
+}
+
+/** Player art: an inked cutout when we made one (public/cutouts), else the photo, else the player's shirt.
+    Prime, GOAT and Icon cards use the peak-era photo (src/data/primePhotos.json). */
+const Portrait = memo(function Portrait({ card, small }: { card: Card; small: boolean }) {
   const peakUrl = PEAK_TIERS.has(card.tier) ? (PRIME_PHOTOS as Record<string, string>)[card.name] : undefined;
   const cut = cutUrl(card);
+  const ink = useRef<HTMLCanvasElement>(null);
   // off-pitch photos only (press, suits, close-ups): drawn art until we get a real match photo
   const live = usePhoto(card.name),
     url = NO_PHOTO_SET.has(slug(card.name)) ? undefined : (peakUrl ?? live);
   const [bad, setBad] = useState(0);
-  // decoding="sync": with async decoding Chromium sometimes never paints the finished image (blank card)
-  if (cut && bad < 1)
+  if (cut && bad < 1) {
+    const fit = faceFit(cut),
+      // line width in card units, whatever the photo's scale on the card; thicker on small cards so it still reads
+      u = 1 / (1.4 * ART_H * (parseFloat(String(fit?.height ?? 90)) / 100)),
+      rim = RIM[card.tier];
     return (
-      <img
-        className="face cut"
-        style={faceFit(cut, ep)}
-        src={cut}
-        alt=""
-        loading="lazy"
-        decoding="sync"
-        draggable={false}
-        onError={() => setBad(1)}
-      />
+      <span className="ih-fit" style={fit}>
+        <canvas ref={ink} aria-hidden="true" />
+        {/* decoding="sync": with async decoding Chromium sometimes never paints the finished image (blank card) */}
+        <img
+          className="face cut"
+          src={cut}
+          alt=""
+          loading="lazy"
+          decoding="sync"
+          draggable={false}
+          onLoad={(e) =>
+            inkOutline(
+              e.currentTarget,
+              ink.current,
+              u * (small ? 0.021 : 0.014),
+              rim ? u * (small ? 0.02 : 0.014) : 0,
+              rim ?? INK,
+            )
+          }
+          onError={() => setBad(1)}
+        />
+      </span>
     );
+  }
   if (!url || bad > 1) return <Face card={card} className="face" />;
   return (
     <img
@@ -336,29 +389,23 @@ function altCut(card: Card, main?: string) {
   const s = slug(card.name);
   return [`c-${s}`, `p-${s}`, s].map((k) => `/cutouts/${k}.webp`).find((u) => u !== main && CUT.has(u.slice(9, -5)));
 }
-const STARS = (o: number) => "★★★★★".slice(0, o >= 91 ? 5 : o >= 88 ? 4 : 3);
 
-/* Collector-card layout: name and rating on top, framed art window, stats below.
-   Commons get a plain window, rare golds a holo window, specials are full-art with an aura. */
-const FULL_ART = new Set(["goat", "prime", "icon", "toty", "future", "totw", "flashback", "evo"]);
-const RARITY: Record<string, string> = {
-  bronze: "●",
-  silver: "●",
-  gold: "◆",
-  rare_gold: "★",
-  totw: "★",
-  future: "★★",
-  toty: "★★",
-  icon: "★★",
-  flashback: "★★",
-  evo: "★★",
-  prime: "★★★",
-  goat: "✦",
+/* Every rarity is a different print job of the same comic cover (src/ui/cards.css):
+   newsprint, two-colour, full colour, foil cover, and the GOAT midnight edition. */
+const PRINT: Partial<Record<Tier, string>> = { bronze: "news", silver: "duo", gold: "full", goat: "night" };
+/** Second line outside the ink: white on foil covers, gold on the midnight edition. */
+const RIM: Partial<Record<Tier, string>> = {
+  rare_gold: "#fff",
+  totw: "#ffd45c",
+  toty: "#fff",
+  future: "#fff",
+  flashback: "#fff",
+  evo: "#fff",
+  prime: "#fff",
+  icon: "#fff",
+  goat: "#ffd45c",
 };
-const SET_NO = new Map(CATALOG.all.map((c, i) => [c.id, i + 1]));
-const SET_SIZE = CATALOG.all.length;
-// collector's edition: hand-numbered print run, fixed per card so the same card always shows the same serial
-const EDITION: Record<string, number> = { goat: 10, prime: 50, icon: 99 };
+const ISSUE = new Map(CATALOG.all.map((c, i) => [c.id, i + 1]));
 
 interface Props {
   card: Card;
@@ -396,14 +443,7 @@ export const CardView = memo(function CardView({
       ref.current.style.removeProperty("--my");
     }
   };
-  const full = FULL_ART.has(card.tier),
-    hot =
-      !!card.form &&
-      (card.tier === "gold" || card.tier === "rare_gold" || card.tier === "silver" || card.tier === "bronze");
-  const star = !full && card.overall >= 85 && (card.tier === "gold" || card.tier === "rare_gold");
-  const epic = full || star;
-  const kit = epic ? themeVars(card) : undefined;
-  const labels = Object.keys(card.face);
+  const hot = !!card.form && ["gold", "rare_gold", "silver", "bronze"].includes(card.tier);
   const Tag = onClick ? "button" : "div";
   if (card.name === "Cristiano Ronaldo" && card.tier === "goat")
     return (
@@ -419,109 +459,60 @@ export const CardView = memo(function CardView({
         cfRef={ref}
       />
     );
-  if (epic) {
-    // Epic layout: no stats on the face; rating column top-left, big portrait, small action shot, name at the foot
-    const main = cutUrl(card),
-      alt = altCut(card, main);
-    return (
-      <Tag
-        className={`card ${size} t-${card.tier} full ep ${className}`}
-        onClick={onClick}
-        onPointerMove={move}
-        onPointerLeave={leave}
-        style={kit}
-        aria-label={label ?? `${card.name}, ${card.overall} ${card.positions[0]}, ${TIER_INFO[card.tier].label}`}
-        type={onClick ? "button" : undefined}
-      >
-        {badge && <span className="badge">{badge}</span>}
-        <div className="cf" ref={ref}>
-          <div className="bg" />
-          <i className="ep-rip" aria-hidden="true" />
-          <div className="ep-art">
-            <Portrait card={card} ep />
-          </div>
-          {alt && <img className="ep-act" src={alt} alt="" loading="lazy" decoding="async" draggable={false} />}
-          <div className="ep-side">
-            <b className="ovr">{card.overall}</b>
-            <small>{card.positions[0]}</small>
-            <Flag nation={card.nation} className="flag" />
-            {card.club !== "Icons" && <Crest club={card.club} className="crest" />}
-          </div>
-          <span className={`ep-tier ${hot ? "hot" : ""}`}>
-            {hot ? `In form +${card.form}` : TIER_INFO[card.tier].label}
-          </span>
-          <div className="ep-name">{card.name.length > 17 ? card.short : card.name}</div>
-          <div className="ep-foot">
-            <span className="ep-stars">{STARS(card.overall)}</span>
-            <i className="ep-mark">TW</i>
-          </div>
-          <i className="shine" />
-        </div>
-      </Tag>
-    );
-  }
+  const main = cutUrl(card),
+    alt = PRINT[card.tier] && card.tier !== "goat" ? undefined : altCut(card, main);
   return (
     <Tag
-      className={`card ${size} t-${card.tier} ${full ? "full" : "std"}${star ? " star" : ""} ${EDITION[card.tier] ? "ce" : ""} ${className}`}
+      className={`card ih ${size} t-${card.tier} p-${PRINT[card.tier] ?? "foil"} ${className}`}
       onClick={onClick}
       onPointerMove={move}
       onPointerLeave={leave}
-      style={kit}
+      style={themeVars(card)}
       aria-label={label ?? `${card.name}, ${card.overall} ${card.positions[0]}, ${TIER_INFO[card.tier].label}`}
       type={onClick ? "button" : undefined}
     >
       {badge && <span className="badge">{badge}</span>}
       <div className="cf" ref={ref}>
-        <div className="bg" />
-        {(full || star) && <i className="aura" />}
-        <div className="ctop">
-          <span className="nm">{card.short}</span>
-          <span className="hp">
-            <b className="ovr">{card.overall}</b>
-            <small>{card.positions[0]}</small>
-          </span>
-        </div>
-        <div className="win">
-          <div className="art">
-            <Portrait card={card} />
+        <div className="ih-panel">
+          <div className="ih-scene">
+            <i className="ih-glint" />
           </div>
-          <i className="holo" />
         </div>
-        {EDITION[card.tier] && (
-          <>
-            <span className="auto" aria-hidden="true" style={{ "--al": card.name.length } as React.CSSProperties}>
-              {card.name}
-            </span>
-            <span className="serial" title="Numbered edition">
-              <b>{String((hash(card.id) % EDITION[card.tier]) + 1).padStart(2, "0")}</b>/{EDITION[card.tier]}
-            </span>
-          </>
+        <div className="ih-art">
+          <Portrait card={card} small={size === "xs" || size === "sm"} />
+          <i className="ih-tone" />
+        </div>
+        {alt && (
+          <div className="ih-inset">
+            <img src={alt} alt="" loading="lazy" decoding="async" draggable={false} />
+          </div>
         )}
-        <div className="strip">
-          <Flag nation={card.nation} className="flag" />
-          <Crest club={card.club} className="crest" />
-          <em>
-            {card.club} · {card.age} yrs
-          </em>
+        <div className="ih-side">
+          <b className="ih-ovr">{card.overall}</b>
+          <small>{card.positions[0]}</small>
+          <Flag nation={card.nation} className="ih-flag" />
+          {card.club !== "Icons" && <Crest club={card.club} className="ih-crest" />}
         </div>
-        <div className="stats">
-          {labels.map((l) => (
-            <span key={l}>
-              <em>{l}</em>
-              <b>{card.face[l]}</b>
-            </span>
-          ))}
-        </div>
-        <div className="foot">
-          <span className="rar">{RARITY[card.tier] ?? "●"}</span>
-          <span>
-            {String(SET_NO.get(card.id) ?? 0).padStart(3, "0")}/{SET_SIZE}
+        <div className="ih-slab">
+          <span className="ih-move">
+            <em>{moveOf(card)}</em>
           </span>
-          <span className={`tierlbl ${hot ? "hot" : ""}`}>
-            {hot ? `In form +${card.form}` : TIER_INFO[card.tier].label}
-          </span>
+          <div className="ih-name" style={{ "--n": Math.max(card.short.length, 6) } as React.CSSProperties}>
+            {card.short}
+          </div>
+          <div className="ih-stats">
+            {Object.entries(card.face).map(([k, v]) => (
+              <span key={k}>
+                <em>{k}</em>
+                <b>{v}</b>
+              </span>
+            ))}
+          </div>
+          <div className="ih-foot">
+            <span className={hot ? "hot" : ""}>{hot ? `In form +${card.form}` : TIER_INFO[card.tier].label}</span>
+            <span>No. {ISSUE.get(card.id)}</span>
+          </div>
         </div>
-        <i className="shine" />
       </div>
     </Tag>
   );
