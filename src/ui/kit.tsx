@@ -5,7 +5,7 @@ import { ATTR_LABEL, OUTFIELD, GK_KEYS, type AttrKey } from "../engine/ratings";
 import { ARCHETYPES } from "../engine/ratings";
 import { TIER_INFO, type Card } from "../engine/catalog";
 import { CardView } from "./CardView";
-import { useGame } from "../store";
+import { sellValue, useGame } from "../store";
 
 /** Bring a screen to the top when it opens and whenever `when` changes: the page keeps the last screen's scroll. */
 export function useScrollTo<T extends HTMLElement>(when: unknown) {
@@ -136,6 +136,12 @@ export function sfx(
   if (kind === "walkout") [110, 165, 220].forEach((f) => tone(f, f * 1.12, 1.4, 0.04, 0, 0.5));
 }
 
+/** Not autoFocus: that moves the focus before the dialog opens, and the browser then forgets where to put it back. */
+const openModal = (d: HTMLDialogElement | null) => {
+  d?.showModal();
+  d?.querySelector<HTMLElement>(".row .btn, .sidehead .btn")?.focus({ preventScroll: true });
+};
+
 /* "are you sure?" in the game's own style. A native <dialog>: it traps focus and closes on Escape by itself. */
 interface Ask {
   title: string;
@@ -154,9 +160,12 @@ export const ask = (q: Ask) => {
 export function AskModal() {
   const q = useAsk((s) => s.q),
     ref = useRef<HTMLDialogElement>(null),
-    close = () => useAsk.setState({ q: null });
+    close = () => {
+      ref.current?.close();
+      useAsk.setState({ q: null });
+    };
   useEffect(() => {
-    if (q) ref.current?.showModal();
+    if (q) openModal(ref.current);
   }, [q]);
   if (!q) return null;
   return (
@@ -186,7 +195,7 @@ export function AskModal() {
           </p>
         )}
         <div className="row center wrap">
-          <button className="btn big" autoFocus onClick={close}>
+          <button className="btn big" onClick={close}>
             {q.no}
           </button>
           <button
@@ -212,7 +221,12 @@ const color = (v: number) =>
   v >= 85 ? "#b6f24a" : v >= 75 ? "#5ee08c" : v >= 65 ? "#ffcf4a" : v >= 50 ? "#ff9f43" : "#ff5f6d";
 export function DetailModal() {
   const { card, uid } = useDetail();
-  const sell = useGame((s) => s.sell);
+  const sell = useGame((s) => s.sell),
+    ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (card) openModal(ref.current);
+  }, [card]);
+  const close = () => ref.current?.close(); // the browser hands focus back to the card you came from
   if (!card) return null;
   const keys: AttrKey[] =
     card.positions[0] === "GK"
@@ -228,16 +242,8 @@ export function DetailModal() {
           "strength",
         ]
       : [...OUTFIELD];
-  const close = () => useDetail.setState({ card: null });
   return (
-    <div
-      className="modal"
-      onClick={close}
-      role="dialog"
-      aria-modal="true"
-      aria-label={card.name}
-      onKeyDown={(e) => e.key === "Escape" && close()}
-    >
+    <dialog ref={ref} className="modal" onClick={close} aria-label={card.name} onClose={closeDetail}>
       <div className="panel" onClick={(e) => e.stopPropagation()}>
         <div className="detail">
           <CardView card={card} size="lg" />
@@ -249,7 +255,7 @@ export function DetailModal() {
                   {card.positions.join(" / ")} · {card.club} · {card.league} · {card.nation}
                 </span>
               </div>
-              <button className="btn" onClick={close} autoFocus>
+              <button className="btn" onClick={close}>
                 Close
               </button>
             </div>
@@ -306,21 +312,30 @@ export function DetailModal() {
               <div>
                 <button
                   className="btn danger"
-                  onClick={() => {
-                    const c = sell([uid]);
-                    toast(`Sold for ${c.toLocaleString()} coins`);
-                    sfx("coin");
-                    close();
-                  }}
+                  onClick={() =>
+                    ask({
+                      title: `Sell ${card.short}?`,
+                      text: "He leaves your collection for good.",
+                      yes: "Sell",
+                      no: "Keep him",
+                      cards: [card],
+                      coins: sellValue([card]),
+                      onYes: () => {
+                        toast(`Sold for ${sell([uid]).toLocaleString()} coins`);
+                        sfx("coin");
+                        closeDetail();
+                      },
+                    })
+                  }
                 >
-                  Quick sell for {Math.round(card.price * 0.35).toLocaleString()}
+                  Quick sell for {sellValue([card]).toLocaleString()}
                 </button>
               </div>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
