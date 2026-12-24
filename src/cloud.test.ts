@@ -2,11 +2,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 let row: { save: Record<string, unknown>; rev: number } | null = null,
-  offline = false;
+  offline = false,
+  lag: Promise<void> | undefined; // reads wait for this
 const reply = (data: unknown) =>
   offline ? { data: null, error: { code: "offline" } } : { data: structuredClone(data), error: null };
 const from = () => ({
-  select: () => ({ eq: () => ({ maybeSingle: async () => reply(row) }) }),
+  select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve(lag).then(() => reply(row)) }) }),
   insert: (r: { save: Record<string, unknown> }) => ({
     select: async () => {
       if (offline) return reply(null);
@@ -35,23 +36,28 @@ vi.mock("@supabase/supabase-js", () => ({
       onAuthStateChange: (cb: (e: string, s: unknown) => void) => {
         login = (user) => cb("SIGNED_IN", user && { user });
       },
-      signOut: async () => login(null),
+      // like supabase-js: only a local sign-out works without the server
+      signOut: async (o?: { scope: string }) => {
+        if (offline && o?.scope !== "local") return { error: { code: "offline" } };
+        login(null);
+        return { error: null };
+      },
     },
   }),
 }));
 
 const wait = (ms = 30) => new Promise((r) => setTimeout(r, ms));
-/** A fresh browser: its own storage and its own copy of the game. */
-async function device() {
-  const m = new Map<string, string>();
+/** A fresh browser: its own copy of the game, and its own storage unless it is a second tab. */
+async function device(m = new Map<string, string>()) {
   vi.stubGlobal("localStorage", {
     getItem: (k: string) => m.get(k) ?? null,
     setItem: (k: string, v: string) => void m.set(k, String(v)),
     removeItem: (k: string) => void m.delete(k),
   });
+  vi.stubGlobal("window", globalThis); // the store saves to window.localStorage
   vi.resetModules();
-  const events = new Map<string, () => void>();
-  vi.stubGlobal("addEventListener", (e: string, f: () => void) => events.set(e, f));
+  const events = new Map<string, (e?: unknown) => void>();
+  vi.stubGlobal("addEventListener", (e: string, f: (e?: unknown) => void) => events.set(e, f));
   vi.stubGlobal("document", { visibilityState: "visible" });
   const { useGame } = await import("./store");
   const cloud = await import("./cloud");
@@ -60,6 +66,8 @@ async function device() {
   return {
     game: useGame,
     cloud,
+    store: m,
+    events,
     async logIn() {
       signIn({ id: "u1" });
       await wait();
@@ -74,6 +82,7 @@ const me = { name: "Vibhu", club: "Richmond FC", badge: "shield-lime" };
 
 beforeEach(() => {
   row = null;
+  lag = undefined;
   offline = false;
   vi.stubEnv("VITE_SUPABASE_URL", "http://x");
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "k");
@@ -122,4 +131,62 @@ it("logging out uploads the last changes first, and refuses to wipe them while o
   expect(await a.cloud.logOut()).toBe(true);
   expect(row!.save.xp).toBe(20);
   expect(a.game.getState().xp).toBe(0);
+});
+
+/** A guest club from before cloud saves: nothing ever marked it as unsaved. */
+const oldGuest = () =>
+  new Map([["pitch-cards-v2", JSON.stringify({ state: { profile: me, xp: 40, coins: 9000 }, version: 5 })]]);
+const backups = (m: Map<string, string>) => [...m.keys()].filter((k) => k.startsWith("tw-backup-"));
+
+it("logging out before the first sync never wipes an untouched guest club", async () => {
+  const a = await device(oldGuest());
+  offline = true;
+  await a.logIn();
+  expect(await a.cloud.logOut()).toBe(false);
+  expect(a.game.getState().xp).toBe(40);
+  expect(await a.cloud.logOut(true)).toBe(true);
+  expect(backups(a.store)).toHaveLength(1);
+});
+
+it("logging out works offline", async () => {
+  const a = await device();
+  a.game.setState({ profile: me, xp: 10 });
+  await a.logIn();
+  offline = true;
+  expect(await a.cloud.logOut()).toBe(true);
+  expect(a.cloud.useAuth.getState().user).toBeNull();
+});
+
+it("logging out drops an open choice between two clubs", async () => {
+  row = { save: { profile: me, xp: 900 }, rev: 3 };
+  const a = await device(oldGuest());
+  await a.logIn();
+  expect(a.cloud.useAuth.getState().conflict).not.toBeNull();
+  await a.cloud.logOut(true);
+  expect(a.cloud.useAuth.getState().conflict).toBeNull();
+});
+
+it("a slow download that lands after log out is ignored", async () => {
+  const a = await device();
+  a.game.setState({ profile: me, xp: 10 });
+  await a.logIn();
+  let land = () => {};
+  lag = new Promise((r) => {
+    land = r;
+  });
+  await a.refocus();
+  await a.cloud.logOut();
+  land();
+  await wait();
+  expect(a.game.getState().xp).toBe(0);
+  expect(a.store.has("tw-synced-uid")).toBe(false);
+});
+
+it("switching devices does not pile up backups of saves the account already has", async () => {
+  const a = await device();
+  a.game.setState({ profile: me, xp: 10 });
+  await a.logIn();
+  row = { save: { ...row!.save, xp: 900 }, rev: 2 };
+  await a.refocus();
+  expect(backups(a.store)).toHaveLength(0);
 });
