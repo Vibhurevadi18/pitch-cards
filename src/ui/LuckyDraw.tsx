@@ -1,4 +1,6 @@
 /* Lucky draw: four reels deal your team, the rival's four flip, and it is straight into the 4v4. Rules: engine/lucky.ts. */
+import { rivalFor } from "../engine/rivals";
+import { Ladder } from "./Rivals";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MatchResult } from "../engine/auction";
 import { getCard, type Card } from "../engine/catalog";
@@ -72,12 +74,12 @@ const Back = ({ glow }: { glow?: string }) => (
 
 type Stage = { at: "draw" } | { at: "match" } | { at: "end"; result?: MatchResult; walked?: boolean; pay: number };
 
-export function LuckyDraw({ name, rivals, onLeave }: { name: string; rivals: string[]; onLeave: () => void }) {
+export function LuckyDraw({ name, onLeave }: { name: string; onLeave: () => void }) {
   const recent = useRef<string[]>([]);
   const deal = () => {
     const draw = drawLucky(mulberry32(seed()), useGame.getState().luckyStreak, recent.current);
     recent.current = [...draw.sides.flat().map((c) => c.baseId), ...recent.current].slice(0, 24);
-    return { draw, rival: rivals[Math.floor(Math.random() * rivals.length)], key: seed() };
+    return { draw, rival: rivalFor(useGame.getState().luckyStreak).name, key: seed() };
   };
   const [game, setGame] = useState(deal),
     [stage, setStage] = useState<Stage>({ at: "draw" });
@@ -473,6 +475,7 @@ function End({
             "No coins without a full match"
           )}
         </p>
+        <Ladder streak={streak} />
         <div className="lk-ctas">
           <button className="lk-go" ref={go} onClick={onAgain}>
             Draw again

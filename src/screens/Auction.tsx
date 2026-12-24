@@ -1,5 +1,6 @@
 /* Auction Draft: two players, same device or online. Players come up one at a time, you
    bid against each other (live, or sealed bids). When both XIs are full the stronger one wins. */
+import { Ladder } from "../ui/Rivals";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { getCard, type Card } from "../engine/catalog";
@@ -98,7 +99,7 @@ export default function Auction() {
   }, [mode]); // a focused button lower down must not scroll phones past the top
   if (!mode) return <Lobby onGo={setMode} />;
   const leave = () => setMode(null);
-  if (mode.kind === "lucky") return <LuckyDraw name={mode.name} rivals={RIVALS} onLeave={leave} />;
+  if (mode.kind === "lucky") return <LuckyDraw name={mode.name} onLeave={leave} />;
   if (mode.kind === "solo") return <SoloGame setup={mode.setup} auto={mode.auto} onLeave={leave} />;
   if (mode.kind === "local") return <LocalGame setup={mode.setup} onLeave={leave} />;
   if (mode.kind === "host") return <HostGame setup={mode.setup} onLeave={leave} />;
@@ -1593,6 +1594,7 @@ function FinalResult({
     w = r.winner,
     l = (1 - w) as 0 | 1,
     n = st.bidders;
+  const streak = useGame((g) => g.aucStreak);
   const profile = useGame((g) => g.profile);
   const clubOf = (s: 0 | 1) => (profile?.club && n[s].name === profile.name ? profile.club : `${n[s].name}'s XI`);
   const margin = Math.abs(r.score[0] - r.score[1]);
@@ -1666,6 +1668,7 @@ function FinalResult({
       <section className="panel" style={{ display: "grid", gap: 12, justifyItems: "center" }}>
         <h2 style={{ margin: 0 }}>{n[w].name === "You" ? "You win" : `${n[w].name} wins`}! 🏆</h2>
         <AuctionReward key={st.wins.join("-")} won={me.includes(w)} />
+        {st.setup.ai?.[1] && <Ladder streak={streak} />}
         <div className="row center">
           {local || me.includes(0) ? (
             <button className="btn go big" onClick={() => send({ type: "rematch" })} autoFocus>
