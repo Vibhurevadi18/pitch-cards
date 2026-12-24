@@ -11,6 +11,7 @@ import { moveOf } from "../engine/moves";
 import { nameEm } from "./lettering";
 import { MoveIcon } from "./moveIcons";
 import { usePhoto } from "./photos";
+import { placeStyle } from "./place";
 import { SiuCard } from "./SiuCard";
 import "./cards.css";
 import "./cards-art.css";
@@ -240,36 +241,14 @@ export function cutUrl(card: Card): string | undefined {
 /** The celebration cutout, any tier (used by the walkout). */
 export const celebUrl = (card: Card) =>
   CUT.has(`c-${slug(card.name)}`) ? `/cutouts/c-${slug(card.name)}.webp` : undefined;
-/** Lines every head up: face centre, then size, at the same spot on each card, whatever the photo's crop.
-    Data: scripts/faces.py. */
-const FACE_AT = { x: 0.63, y: 0.335, size: 0.29, foot: 0.86 }; // of the card; foot = where the name slab hides the cut
 const ART_H = 0.84; // .ih-art is this much of the card's height
 /** Photos that end in the player's hair: they hang from the top edge of the card, so the cut never shows. */
 const TOP_CUT = new Set(HEAD_CROPPED as string[]);
+/** Where a cutout sits on the card (rules: place.ts, data: scripts/faces.py). */
 function faceFit(url: string): React.CSSProperties | undefined {
   const key = url.slice(9, -5),
     f = (FACES as unknown as Record<string, number[]>)[key];
-  if (!f) return;
-  const [cx, cy, fh, ar, ih = 0] = f,
-    { x, y, size: size0, foot } = FACE_AT;
-  // few face pixels: draw the face smaller instead of a soft, blown-up one; the floor keeps cards from looking empty
-  const size = ih ? Math.max(size0 * 0.45, Math.min(size0, (fh * ih * 1.5) / 428)) : size0;
-  const full = (foot - y) / (1 - cy),
-    h = Math.max(size / fh, Math.min(full, (size * 1.4) / fh)),
-    w = h * ar * 1.4;
-  // a tight head shot stays head-sized and fades out instead of being blown up to reach the name
-  const fade = h < full - 0.02 ? "linear-gradient(180deg, #000 72%, transparent)" : undefined;
-  // a photo cut off on its right side must bleed over the card's edge
-  const at = Math.min(0.68, Math.max(x, 1.01 - (1 - cx) * w));
-  return {
-    height: `${(h / ART_H) * 100}%`,
-    aspectRatio: ar,
-    left: `${at * 100}%`,
-    top: `${((TOP_CUT.has(key) ? Math.min(y, cy * h) : y) / ART_H) * 100}%`,
-    translate: `${-cx * 100}% ${-cy * 100}%`,
-    maskImage: fade,
-    WebkitMaskImage: fade,
-  };
+  return f && placeStyle(f, TOP_CUT.has(key), ART_H);
 }
 
 const INK = "#15131f";
