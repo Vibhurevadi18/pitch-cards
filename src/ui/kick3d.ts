@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import type { Card } from "../engine/catalog";
 import { BALL, BAR, GOAL, LX, SIZE, type Kick } from "../engine/kick";
+import { venueOf } from "../engine/rivals";
 import { loadBodies, ramp, type Footballer } from "./body3d";
 import { makeFx } from "./fx3d";
 import { move } from "./moves3d";
@@ -121,7 +122,7 @@ export async function makeKick(
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  const ground = stadium(scene, keep, phone, { home: "#1f9e8c", away: kit[0], names, calm }),
+  const ground = stadium(scene, keep, phone, { home: "#1f9e8c", away: kit[0], names, calm, venue: venueOf(names[1]) }),
     nets = [goal(scene, keep, 1), goal(scene, keep, -1)],
     pickups = makePickups(scene, keep, calm),
     effects = makeFx(scene, keep, calm);
