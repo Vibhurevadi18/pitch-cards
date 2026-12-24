@@ -58,6 +58,9 @@ const avgOf = (cs: ({ overall: number } | undefined)[]) => {
   const o = cs.filter(Boolean).map((c) => c!.overall);
   return o.length ? Math.round(o.reduce((a, b) => a + b, 0) / o.length) : "–";
 };
+/** With no name set you are "You": "You sign", "Your XI", not "You signs", "You's XI". */
+const does = (n: string, you: string, they: string) => `${n} ${n === "You" ? you : they}`;
+const whose = (n: string, start = false) => (n !== "You" ? `${n}'s` : start ? "Your" : "your");
 const SETUP_KEY = "pitch-cards-auction-setup",
   RECENT_KEY = "deadline-day-recent";
 const loadRecent = (): string[] => {
@@ -788,7 +791,9 @@ function AuctionRoom({
     if (st.setup.bidding !== "live") return;
     const sides = meKey.split(",").map(Number) as (0 | 1)[];
     const h = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+      // Cmd+D is a bookmark, not a bid; a held key is one bid, not ten
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.target as HTMLElement)?.tagName === "INPUT" || document.querySelector(".modal, dialog[open]")) return;
       const key = e.key.toLowerCase();
       const maps: [0 | 1, (typeof KEYS)[number]][] = local
         ? [
@@ -832,7 +837,7 @@ function AuctionRoom({
           : left < 3000
             ? "Going once…"
             : st.bid
-              ? `${st.bidders[st.bid.side].name} leads`
+              ? does(st.bidders[st.bid.side].name, "lead", "leads")
               : "Opening bid";
   const band = lotCard ? bandOf(lotCard) : "solid";
   const glow = lotCard ? glowOf(lotCard) : "#fff";
@@ -924,7 +929,7 @@ function AuctionRoom({
           {st.phase === "nominate" && st.nomOpts ? (
             <div className="nominate">
               <span className={`eyebrow p${st.nominator}`} style={{ color: "var(--pc)" }}>
-                {st.bidders[st.nominator].name} nominates
+                {does(st.bidders[st.nominator].name, "nominate", "nominates")}
               </span>
               {me.includes(st.nominator) ? (
                 <p className="muted small">
@@ -1126,8 +1131,8 @@ function AuctionRoom({
               >
                 🎲 LUCKY DIP
                 <small>
-                  {st.bidders[st.dip.side].name} is low on cash: last {st.dip.n} slot{st.dip.n === 1 ? "" : "s"} filled
-                  at random
+                  {does(st.bidders[st.dip.side].name, "are", "is")} low on cash: last {st.dip.n} slot
+                  {st.dip.n === 1 ? "" : "s"} filled at random
                 </small>
               </motion.div>
             )}
@@ -1181,7 +1186,7 @@ function Feed({ st }: { st: AState }) {
       k: `j${st.buys.length}`,
       side: last.side,
       join: true,
-      t: `${c.short} joined ${st.bidders[last.side].name}'s chat${c.tier === "goat" ? " 🐐" : c.overall >= 87 ? " 🔥" : ""} · "${CHAT[(c.overall + st.buys.length) % CHAT.length]}"`,
+      t: `${c.short} joined ${whose(st.bidders[last.side].name)} chat${c.tier === "goat" ? " 🐐" : c.overall >= 87 ? " 🔥" : ""} · "${CHAT[(c.overall + st.buys.length) % CHAT.length]}"`,
     });
   }, [st.buys.length]);
   if (!items.length) return null;
@@ -1210,8 +1215,8 @@ function Ticker({ st }: { st: AState }) {
     ? [...st.buys].reverse().map((b) => {
         const c = card(b.cardId);
         return b.dip
-          ? `🎲 LUCKY DIP: ${st.bidders[b.side].name} ${st.bidders[b.side].name === "You" ? "get" : "gets"} ${c.name} (${c.overall})`
-          : `${c.overall >= 87 ? "🚨 HERE WE GO: " : "✍️ "}${st.bidders[b.side].name} ${st.bidders[b.side].name === "You" ? "sign" : "signs"} ${c.name} (${c.overall}) for ${b.price.toLocaleString()}`;
+          ? `🎲 LUCKY DIP: ${does(st.bidders[b.side].name, "get", "gets")} ${c.name} (${c.overall})`
+          : `${c.overall >= 87 ? "🚨 HERE WE GO: " : "✍️ "}${does(st.bidders[b.side].name, "sign", "signs")} ${c.name} (${c.overall}) for ${b.price.toLocaleString()}`;
       })
     : [
         "Transfer window is OPEN",
@@ -1606,7 +1611,8 @@ function FinalResult({
     n = st.bidders;
   const streak = useGame((g) => g.aucStreak);
   const profile = useGame((g) => g.profile);
-  const clubOf = (s: 0 | 1) => (profile?.club && n[s].name === profile.name ? profile.club : `${n[s].name}'s XI`);
+  const clubOf = (s: 0 | 1) =>
+    profile?.club && n[s].name === profile.name ? profile.club : `${whose(n[s].name, true)} XI`;
   const margin = Math.abs(r.score[0] - r.score[1]);
   const verb = r.pens ? "SURVIVE SHOOTOUT v" : margin >= 3 ? "HUMILIATE" : margin === 2 ? "CRUISE PAST" : "EDGE";
   const hero = st.buys
@@ -1657,8 +1663,11 @@ function FinalResult({
             <p>
               {scorers.length
                 ? `Goals from ${scorers.join(", ")} sealed it`
-                : "A tight, cagey night was settled from the spot"}{" "}
-              as {n[w].name}'s transfer-window spending paid off. {n[l].name} were left asking where the money went.
+                : r.pens
+                  ? "A tight, cagey night was settled from the spot"
+                  : `${does(n[l].name, "walk", "walks")} off and the points were handed over`}{" "}
+              as {whose(n[w].name)} transfer-window spending paid off. {n[l].name} were left asking where the money
+              went.
             </p>
             {r.goals.length > 0 && (
               <ul className="ftgoals">
@@ -1676,7 +1685,7 @@ function FinalResult({
         </div>
       </motion.section>
       <section className="panel" style={{ display: "grid", gap: 12, justifyItems: "center" }}>
-        <h2 style={{ margin: 0 }}>{n[w].name === "You" ? "You win" : `${n[w].name} wins`}! 🏆</h2>
+        <h2 style={{ margin: 0 }}>{does(n[w].name, "win", "wins")}! 🏆</h2>
         <AuctionReward key={st.wins.join("-")} won={me.includes(w)} local={local} />
         {st.setup.ai?.[1] && <Ladder streak={streak} />}
         <div className="row center">
