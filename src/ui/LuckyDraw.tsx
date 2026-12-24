@@ -20,7 +20,7 @@ import {
 import { POS_GROUP } from "../engine/ratings";
 import { mulberry32 } from "../engine/rng";
 import { useGame } from "../store";
-import { CardView, cutUrl } from "./CardView";
+import { CardBack, CardView, cutUrl } from "./CardView";
 import { Coin, focusStill, sfx } from "./kit";
 import { Confetti, glowOf } from "./PackOpening";
 import { PlayMatch } from "./PlayMatch";
@@ -66,12 +66,6 @@ const left = (t: number, end: number) => {
 };
 
 type Slot = "spin" | "tease" | "in" | "rare";
-const Back = ({ glow }: { glow?: string }) => (
-  <div className="lk-back" style={{ "--glow": glow } as React.CSSProperties} aria-hidden="true">
-    <b>TW</b>
-  </div>
-);
-
 type Stage = { at: "draw" } | { at: "match" } | { at: "end"; result?: MatchResult; walked?: boolean; pay: number };
 
 export function LuckyDraw({ name, onLeave }: { name: string; onLeave: () => void }) {
@@ -304,7 +298,7 @@ function Reels({
             const s = slots[i],
               glow = isRare(c) ? glowOf(c) : "#ffffff",
               reel = passing[i],
-              prize = isRare(c) ? <Back glow={glow} /> : <CardView card={c} tilt={false} />;
+              prize = isRare(c) ? <CardBack className="lk-back" glow={glow} /> : <CardView card={c} tilt={false} />;
             return (
               <div key={i} className={`lk-slot is-${s}`} style={{ "--glow": glow } as React.CSSProperties}>
                 <div className="lk-win">
@@ -326,7 +320,7 @@ function Reels({
                         <div className="lk-front">
                           <CardView card={c} />
                         </div>
-                        {isRare(c) && <Back glow={glow} />}
+                        {isRare(c) && <CardBack className="lk-back" glow={glow} />}
                       </div>
                     </>
                   )}
@@ -357,7 +351,7 @@ function Reels({
               <div className="lk-front" aria-hidden={i >= foes}>
                 <CardView card={c} size="xs" tilt={false} />
               </div>
-              <Back />
+              <CardBack className="lk-back" />
             </div>
           ))}
         </div>

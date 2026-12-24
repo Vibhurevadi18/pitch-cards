@@ -1,1 +1,304 @@
-/* Comic cards: finish. Loaded after cards.css, so it wins. */
+/* Comic cards: finish. Loaded after cards.css, so it wins.
+   Corner box, tier stamp, move emblem, frame edges, foil, card back. */
+
+/* ── corner box, as on a comic cover: position, flag, crest, issue number ── */
+.ih-box {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--w) * 0.018);
+  width: calc(var(--w) * 0.2);
+  margin: calc(var(--w) * 0.014) 0 0 calc(var(--w) * 0.03);
+  padding-bottom: calc(var(--w) * 0.018);
+  box-sizing: border-box;
+  background: #fff;
+  border: calc(var(--w) * 0.012) solid var(--ln);
+  box-shadow: calc(var(--w) * 0.012) calc(var(--w) * 0.012) 0 var(--ln);
+  transform: skewY(var(--tilt));
+}
+.card.ih .ih-box > * {
+  margin: 0;
+  rotate: none;
+}
+.card.ih .ih-box small {
+  width: 100%;
+  box-sizing: border-box;
+  padding: calc(var(--w) * 0.008) 0 calc(var(--w) * 0.014);
+  text-align: center;
+  letter-spacing: 0;
+}
+.ih-box .ih-flag {
+  border-width: max(1px, calc(var(--w) * 0.006));
+}
+.ih-box .ih-crest {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.ih-no {
+  color: var(--ln);
+  font:
+    800 calc(var(--w) * 0.066) / 0.9 "Saira Condensed",
+    sans-serif;
+}
+.ih-no::before {
+  content: "#";
+  font-weight: 600;
+}
+
+/* ── tier stamp: an ink tab stuck over the top edge, clear of any haircut ── */
+.ih-stamp {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  top: 0;
+  padding: calc(var(--w) * 0.012) calc(var(--w) * 0.03) calc(var(--w) * 0.02) calc(var(--w) * 0.05);
+  background: var(--ln);
+  clip-path: polygon(0 0, 100% 0, 100% 84%, calc(var(--w) * 0.025) 100%);
+  color: var(--ac);
+  font:
+    800 calc(var(--w) * 0.056) / 1 "Saira Condensed",
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ── the move: an inked seal with a paper tag ── */
+.card.ih .ih-move {
+  display: flex;
+  align-items: center;
+  right: 2%;
+  bottom: 95%;
+  padding: 0;
+  background: none;
+  clip-path: none;
+  rotate: var(--tilt);
+}
+.card.ih .ih-move::before {
+  content: none;
+}
+.ih-move svg {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: calc(var(--w) * 0.215);
+  margin-right: calc(var(--w) * -0.045);
+  fill: var(--ln);
+}
+.ih-move .seal {
+  fill: var(--ac);
+  stroke: var(--ln);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.ih-move .line {
+  fill: none;
+  stroke: var(--ln);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.card.ih .ih-move em {
+  padding: calc(var(--w) * 0.018) calc(var(--w) * 0.03) calc(var(--w) * 0.018) calc(var(--w) * 0.055);
+  background: #fff;
+  border: calc(var(--w) * 0.012) solid var(--ln);
+  transform: skewX(-9deg);
+}
+
+/* ── frame ── */
+/* cheap covers: the ink border is a drawing with chips knocked out, so the paper shows through */
+.card.ih:is(.p-news, .p-duo) .cf {
+  border-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='716' height='1000'%3E%3Cpath fill='%2315131f' fill-rule='evenodd' d='M29 0H687A29 29 0 0 1 716 29V971A29 29 0 0 1 687 1000H29A29 29 0 0 1 0 971V29A29 29 0 0 1 29 0zM29 14A15 15 0 0 0 14 29V971A15 15 0 0 0 29 986H687A15 15 0 0 0 702 971V29A15 15 0 0 0 687 14zM30 -3L34 12L39 9L44 13L48 -3zM73 -3L79 8L88 5L95 8L103 -3zM132 -3L133 4L136 2L138 5L140 -3zM409 -3L415 7L422 5L429 8L435 -3zM591 -3L597 7L606 5L614 11L621 -3zM648 -3L650 7L653 5L656 7L658 -3zM719 30L707 34L710 39L706 44L719 48zM719 78L712 82L711 87L709 91L719 96zM719 119L707 125L709 132L706 139L719 145zM719 258L712 259L711 262L708 264L719 266zM719 312L710 313L709 316L707 318L719 320zM719 601L710 603L713 605L710 607L719 609zM719 741L712 746L711 754L709 760L719 767zM686 1003L682 994L677 996L672 991L668 1003zM645 1003L643 993L640 997L637 992L635 1003zM610 1003L606 994L601 995L596 992L592 1003zM574 1003L569 994L561 995L555 991L548 1003zM411 1003L409 995L407 996L405 995L403 1003zM202 1003L201 996L198 996L196 994L194 1003zM-3 970L4 968L4 965L7 962L-3 960zM-3 948L6 942L4 933L9 925L-3 918zM-3 903L6 897L6 888L11 881L-3 873zM-3 844L7 842L6 840L10 838L-3 836zM-3 548L5 547L4 544L8 542L-3 540zM-3 334L5 329L5 321L6 315L-3 308zM-3 234L8 231L5 227L9 223L-3 220zM-3 175L5 173L5 171L8 169L-3 167z'/%3E%3C/svg%3E")
+    14 / calc(var(--w) * 0.02) stretch;
+}
+
+/* foil covers: a struck keyline just inside the ink */
+.card.p-foil .cf::after,
+.card.p-night .cf::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--w) * 0.022);
+  box-shadow:
+    inset 0 0 0 calc(var(--w) * 0.008) color-mix(in oklab, var(--f2, #ffd45c) 80%, transparent),
+    inset 0 0 0 calc(var(--w) * 0.013) color-mix(in oklab, var(--ln) 60%, transparent);
+  pointer-events: none;
+}
+
+/* specials: etched foil in the margins and a light that follows the pointer or the tilt; it rests when nobody moves it */
+.card.ih.p-foil:not(.t-rare_gold) .cf {
+  background:
+    radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.85), transparent 42%),
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.22) 0 calc(var(--w) * 0.006),
+      transparent 0 calc(var(--w) * 0.022)
+    ),
+    linear-gradient(
+      115deg,
+      var(--f1),
+      var(--f2) 18%,
+      var(--f3) 34%,
+      var(--f1) 50%,
+      var(--f2) 66%,
+      var(--f3) 82%,
+      var(--f1)
+    )
+    var(--mx) 0 / 180% 100%;
+}
+.card.ih:is(.p-foil:not(.t-rare_gold), .p-night) .cf::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(
+      115deg,
+      transparent 38%,
+      rgba(255, 255, 255, 0.32) 47%,
+      rgba(150, 230, 255, 0.2) 51%,
+      rgba(255, 170, 230, 0.18) 55%,
+      transparent 63%
+    )
+    calc(100% - var(--mx)) 0 / 280% 100%;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card.ih:hover .cf::before {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card.ih .cf {
+    --mx: 30% !important;
+    --my: 20% !important;
+    transform: none !important;
+  }
+}
+
+/* ── by real width ── */
+/* lists: the box holds position, flag and crest; the emblem grows so its word still reads */
+@container (max-width: 139px) {
+  .ih-no,
+  .ih-stamp {
+    display: none;
+  }
+  .card.ih .ih-move em {
+    font-size: calc(var(--w) * 0.095);
+  }
+  .ih-move svg {
+    width: calc(var(--w) * 0.25);
+  }
+}
+/* thumbnails: the drawing alone */
+@container (max-width: 89px) {
+  .card.ih .ih-move em {
+    display: none;
+  }
+  .ih-move svg {
+    width: calc(var(--w) * 0.32);
+    margin: 0;
+  }
+  .ih-box {
+    width: calc(var(--w) * 0.27);
+  }
+}
+/* big cards: the tab has the tier, so the numbers get the footer's room and "In form" sits over the slab as on md */
+@container (min-width: 200px) {
+  .ih-foot span:not(.hot) {
+    display: none;
+  }
+  .card.ih .ih-stats {
+    bottom: 6%;
+  }
+  .card.ih .ih-stats em {
+    font-size: calc(var(--w) * 0.048);
+  }
+  .card.ih .ih-stats b {
+    font-size: calc(var(--w) * 0.088);
+  }
+  .card.ih .ih-foot {
+    left: 3%;
+    padding: 0;
+    bottom: 97%;
+    background: none;
+  }
+}
+
+/* ── the back: same ink, same burst, TW on the cover ── */
+.ih-back {
+  container-type: inline-size;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: calc(var(--w) * 0.02) solid #15131f;
+  border-radius: calc(var(--w) * 0.04);
+  --tint: var(--glow, #ffd02e);
+  background:
+    radial-gradient(circle at 50% 46%, transparent 40%, rgba(21, 19, 31, 0.55)),
+    radial-gradient(circle, rgba(21, 19, 31, 0.5) 0 30%, transparent 36%) 0 0 / calc(var(--w) * 0.06)
+    calc(var(--w) * 0.06),
+    repeating-conic-gradient(
+      from 5deg at 50% 46%,
+      #1d2a6b 0 9deg,
+      #2f45a8 9.4deg 14deg,
+      #1d2a6b 14.4deg 20deg,
+      var(--tint) 20.4deg 21.6deg,
+      #1d2a6b 22deg 30deg
+    );
+}
+.ih-back::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: calc(var(--w) * 0.045) solid var(--tint);
+  box-shadow: inset 0 0 0 calc(var(--w) * 0.015) #15131f;
+}
+.ih-back b {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  translate: -50% -50%;
+  padding: 0;
+  font:
+    400 calc(var(--w) * 0.5) / 1 "Protest Strike",
+    "Title Stand-in",
+    sans-serif;
+  letter-spacing: -0.02em;
+  color: #fff;
+  -webkit-text-stroke: calc(var(--w) * 0.05) #15131f;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+  text-shadow: calc(var(--w) * 0.02) calc(var(--w) * 0.02) 0 var(--tint);
+  transform: skew(-9deg, -4deg);
+}
+.ih-back span {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: 13%;
+  padding: calc(var(--w) * 0.03) 0;
+  background: #15131f;
+  color: var(--tint);
+  text-align: center;
+  white-space: nowrap;
+  font:
+    400 calc(var(--w) * 0.1) / 1 "Protest Strike",
+    "Title Stand-in",
+    sans-serif;
+  text-transform: uppercase;
+  rotate: -4deg;
+}
+@container (max-width: 89px) {
+  .ih-back span {
+    display: none;
+  }
+  .ih-back b {
+    top: 50%;
+  }
+}

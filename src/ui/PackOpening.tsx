@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { isWalkout, type PackDef } from "../engine/packs";
 import type { Card } from "../engine/catalog";
-import { CardView, celebUrl, Crest, cutUrl, Face, Flag } from "./CardView";
+import { CardBack, CardView, celebUrl, Crest, cutUrl, Face, Flag } from "./CardView";
 import { usePhoto } from "./photos";
 import { NO_PHOTO_SET, slug } from "../engine/art";
 import { cutout, useCutout } from "./cutout";
@@ -693,8 +693,8 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
                         className={`flipper ${up ? "up" : ""} ${up && c.overall >= 82 ? "big" : ""}`}
                         style={{ "--g": glowOf(c) } as React.CSSProperties}
                       >
-                        <div className="fback" aria-hidden={up}>
-                          <span>P</span>
+                        <div className="fback">
+                          <CardBack glow={data.pack.hue} />
                         </div>
                         <div className="ffront">
                           {up && <CardView card={c} size="md" onClick={() => openDetail(c)} />}

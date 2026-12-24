@@ -8,6 +8,8 @@ import FACES from "../data/faces.json";
 import { CUT, NO_PHOTO_SET, PEAK_TIERS, slug } from "../engine/art";
 import HEAD_CROPPED from "../data/headCropped.json";
 import { moveOf } from "../engine/moves";
+import { nameEm } from "./lettering";
+import { MoveIcon } from "./moveIcons";
 import { usePhoto } from "./photos";
 import { SiuCard } from "./SiuCard";
 import "./cards.css";
@@ -463,6 +465,7 @@ export const CardView = memo(function CardView({
       />
     );
   const main = cutUrl(card),
+    skill = moveOf(card),
     alt = PRINT[card.tier] && card.tier !== "goat" ? undefined : altCut(card, main);
   return (
     <Tag
@@ -476,6 +479,7 @@ export const CardView = memo(function CardView({
     >
       {badge && <span className="badge">{badge}</span>}
       <div className="cf" ref={ref}>
+        <span className="ih-stamp">{TIER_INFO[card.tier].label}</span>
         <div className="ih-panel">
           <div className="ih-scene">
             <i className="ih-glint" />
@@ -491,16 +495,26 @@ export const CardView = memo(function CardView({
           </div>
         )}
         <div className="ih-side">
-          <b className="ih-ovr">{card.overall}</b>
-          <small>{card.positions[0]}</small>
-          <Flag nation={card.nation} className="ih-flag" />
-          {card.club !== "Icons" && <Crest club={card.club} className="ih-crest" />}
+          <b className="ih-ovr" data-t={card.overall}>
+            {card.overall}
+          </b>
+          <div className="ih-box">
+            <small>{card.positions[0]}</small>
+            <Flag nation={card.nation} className="ih-flag" />
+            {card.club !== "Icons" && <Crest club={card.club} className="ih-crest" />}
+            <span className="ih-no">{ISSUE.get(card.id)}</span>
+          </div>
         </div>
         <div className="ih-slab">
           <span className="ih-move">
-            <em>{moveOf(card)}</em>
+            <MoveIcon move={skill} />
+            <em>{skill}</em>
           </span>
-          <div className="ih-name" style={{ "--n": Math.max(card.short.length, 6) } as React.CSSProperties}>
+          <div
+            className="ih-name"
+            data-t={card.short}
+            style={{ "--em": nameEm(card.short, card.tier === "icon" || card.tier === "goat") } as React.CSSProperties}
+          >
             {card.short}
           </div>
           <div className="ih-stats">
@@ -513,10 +527,17 @@ export const CardView = memo(function CardView({
           </div>
           <div className="ih-foot">
             <span className={hot ? "hot" : ""}>{hot ? `In form +${card.form}` : TIER_INFO[card.tier].label}</span>
-            <span>No. {ISSUE.get(card.id)}</span>
           </div>
         </div>
       </div>
     </Tag>
   );
 });
+
+/** The other side of every card. The parent places it and sets --w; --glow tints it. */
+export const CardBack = ({ className = "", glow }: { className?: string; glow?: string }) => (
+  <div className={`ih-back ${className}`} style={{ "--glow": glow } as React.CSSProperties} aria-hidden="true">
+    <b data-t="TW">TW</b>
+    <span>Transfer Window</span>
+  </div>
+);
