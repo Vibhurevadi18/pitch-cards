@@ -1254,7 +1254,10 @@ export class Kick {
       if (ahead) this.into = { x, z };
     }
     this.to = best;
-    if (!o.role) this.fed = m.side;
+    if (!o.role) {
+      this.fed = m.side;
+      this.form[m.side] += 0.2; // playing for time only brings them on
+    }
     this.beats.push("pass");
   }
   /** `aim` -1 … 1 across the goal. */

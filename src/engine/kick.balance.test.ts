@@ -219,9 +219,9 @@ it("good players still get a match", () => {
     early = season(bot(BOTS.good), 0),
     long = season(bot(BOTS.good), 12);
   console.log({ soso, early, long });
-  expect(soso.won).toBeGreaterThan(0.5);
-  expect(early.won).toBeGreaterThan(0.65);
-  expect(early.won).toBeLessThan(0.97);
+  expect(soso.won).toBeGreaterThan(0.6);
+  expect(early.won).toBeGreaterThan(0.7);
+  expect(early.won).toBeLessThan(0.93);
   for (const s of [soso, early, long]) expect(s.goals).toBeLessThan(7.5);
   expect(long.won).toBeGreaterThan(0.3);
   expect(long.won).toBeLessThan(0.8);
@@ -231,6 +231,6 @@ it("doing one thing over and over is not enough", () => {
   for (const [name, hands] of Object.entries(SPAM)) {
     const s = season(hands, 0);
     console.log(name, s.won.toFixed(2), s.goals.toFixed(1));
-    expect(s.won, name).toBeLessThan(0.9);
+    expect(s.won, name).toBeLessThan(0.85);
   }
 }, 60000);
