@@ -1,7 +1,19 @@
 /* Everything a footballer does, posed by hand from what the rules say he is doing: kicks, tackles, saves, jumps, dashes
    and goal celebrations. His running is run3d.ts. */
 import * as THREE from "three";
-import { LX, SWING, TRICKS, type Act, type Air, type Kick, type Man, type Strike, type Trick } from "../engine/kick";
+import {
+  hitOf,
+  MARK,
+  LX,
+  SWING,
+  TRICKS,
+  type Act,
+  type Air,
+  type Kick,
+  type Man,
+  type Strike,
+  type Trick,
+} from "../engine/kick";
 import { hash } from "../engine/rng";
 import type { Footballer, Pose } from "./body3d";
 import { air, angle, at, boot, clamp, ease, gait, mix, rests, rig, stride3d, track, turn, V, type Gait } from "./run3d";
@@ -173,7 +185,7 @@ function hitFrames(act: Air, y: number, run: Pose): Frame[] {
 const LASTS: Record<Air, number> = { bicycle: 1.05, header: 0.62, volley: 0.45, diving: 1.2, scorpion: 1.05 };
 const flying = (act?: Act): act is Air => !!act && act in LASTS;
 /** Which way he looks as he makes contact. */
-const faces = (act: Air, m: Man, ball: THREE.Vector3, shot: number) =>
+const faces = (act: Air, m: { x: number; z: number }, ball: THREE.Vector3, shot: number) =>
   act === "bicycle" ? shot + Math.PI : act !== "volley" ? shot : Math.atan2(ball.z - m.z, ball.x - m.x) - 0.9;
 /** Where his pelvis is with the boot, or the forehead, on the ball. */
 function touches(f: Footballer, m: Man, act: Air, ball: THREE.Vector3, dir: number, run: Pose) {
@@ -198,27 +210,31 @@ export function soon(m: Man, k: Kick) {
     top = Math.max(5, Math.hypot(m.vx, m.vz)),
     at = V(m.x, 0, m.z),
     v = V(m.vx, 0, m.vz),
-    // left alone he lets it drop, as in the rules
-    marked = k.men.some((o) => o.side !== m.side && Math.hypot(o.x - m.x, o.z - m.z) < 2.5),
+    // where everybody will be: with a rival near he goes up for it, left alone he lets it drop
+    marked = (t: number) =>
+      k.men.some(
+        (o) =>
+          o.side !== m.side &&
+          o.role &&
+          o.stun < 0.2 &&
+          Math.hypot(o.x + o.vx * t - at.x, o.z + o.vz * t - at.z) < MARK,
+      ),
+    big = (k.powers[m.side].giant ?? 0) > 0,
     dt = 0.02;
   let dir = m.dir;
   for (let t = 0; t <= 0.28; t += dt) {
     const p = V(b.x + b.vx * t, b.y + b.vy * t - (G / 2) * t * t, b.z + b.vz * t);
-    const up = Math.max(0, m.y + m.vy * t - (G / 2) * t * t);
-    if (
-      p.y > 0.4 &&
-      p.y < 1.95 + up &&
-      (p.y < 1.5 || up > 0.15 || marked) &&
-      b.vy - G * t < 2 &&
-      Math.hypot(p.x - at.x, p.z - at.z) < 1.15
-    ) {
-      const away = Math.cos(dir) * (m.side ? -1 : 1) < -0.1,
-        act: Act = p.y > 1.5 || up > 0.15 ? "header" : p.y > 0.75 && away ? "bicycle" : "volley";
-      return { t, p, act };
-    }
+    const y = Math.max(0, m.y + m.vy * t - (G / 2) * t * t),
+      act = hitOf(
+        { x: p.x, y: p.y, z: p.z, vy: b.vy - G * t },
+        { ...m, x: at.x, y, z: at.z, vx: v.x, vy: m.vy - G * t, vz: v.z, dir },
+        marked(t),
+        big,
+      );
+    if (act) return { t, p, act, at };
     const to = V(b.x + b.vx * land - at.x, 0, b.z + b.vz * land - at.z),
       d = to.length();
-    v.lerp(to.multiplyScalar(d < 0.3 ? 0 : (top * Math.min(1, d / 1.5)) / d), 1 - Math.exp(-9 * dt));
+    v.lerp(to.multiplyScalar(d < 0.3 ? 0 : (top * Math.min(1, d / 1.8)) / d), 1 - Math.exp(-9 * dt));
     at.addScaledVector(v, dt);
     const face = v.length() > 0.6 ? Math.atan2(v.z, v.x) : Math.atan2(p.z - at.z, p.x - at.x);
     dir = angle(dir, face, 1 - Math.exp(-13 * dt));
@@ -276,7 +292,7 @@ function windUp(f: Footballer, m: Man, k: Kick, run: Pose) {
   const s = soon(m, k);
   if (!s) return;
   const goal = Math.atan2(-m.z, (m.side ? -LX : LX) - m.x),
-    dir = faces(s.act, m, s.p, goal),
+    dir = faces(s.act, s.at, s.p, goal),
     to = touches(f, m, s.act, s.p, dir, run),
     u = 1 - s.t / 0.28,
     [p, pitch] = play(-s.t, hitFrames(s.act, s.p.y, run));
@@ -290,7 +306,7 @@ function windUp(f: Footballer, m: Man, k: Kick, run: Pose) {
   return `wind ${s.act}`;
 }
 
-/** He has just gone past somebody: the rules stun the beaten man for 0.6 as the 0.28 dash starts. */
+/** He has just gone past somebody: the rules stun the beaten man for 0.6 as the dash starts. */
 const beat = (m: Man, k: Kick, since: number) =>
   k.men.some(
     (o) => o.side !== m.side && Math.abs(o.stun - (0.6 - since)) < 0.04 && Math.hypot(o.x - m.x, o.z - m.z) < 6,
@@ -689,9 +705,9 @@ function keeper(f: Footballer, m: Man, k: Kick, g: Gait, has: boolean) {
   return "ready";
 }
 function upfield(f: Footballer, m: Man, k: Kick, time: number, g: Gait) {
-  const since = m.burst > 0 ? 0.28 - m.burst : 1.6 - m.cool,
+  const since = time - track(f, m, time, false).dash,
     loading = k.men[k.owner] === m ? k.charge[m.side] : 0;
-  if (since >= 0 && since < 0.45) {
+  if (since < 0.45) {
     dash(f, m, k, g, since);
     return "dash";
   }

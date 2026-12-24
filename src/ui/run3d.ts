@@ -119,6 +119,9 @@ interface Legs {
   down: number;
   /** when he was last on the floor from a slide */
   slid: number;
+  /** a dash: what is left of it, and when it began */
+  burst: number;
+  dash: number;
 }
 const legs = new WeakMap<Man, Legs>();
 /** Height and climb arrive with the jump; until then nobody leaves the ground. */
@@ -142,6 +145,8 @@ export function track(f: Footballer, m: Man, time: number, ball: boolean) {
       up: -9,
       down: -9,
       slid: -9,
+      burst: 0,
+      dash: -9,
     };
     legs.set(m, l);
   }
@@ -160,7 +165,8 @@ export function track(f: Footballer, m: Man, time: number, ball: boolean) {
   }
   if (y <= 0 && l.y > 0) l.down = time;
   if (m.slide > 0) l.slid = time;
-  Object.assign(l, { time, run: m.run, dir: m.dir, y });
+  if (m.burst > l.burst) l.dash = time;
+  Object.assign(l, { time, run: m.run, dir: m.dir, y, burst: m.burst });
   return l;
 }
 
@@ -286,7 +292,7 @@ export function gait(f: Footballer, m: Man, l: Moving, time: number): Gait {
     beat = Math.cos((l.phase - 0.74) * Math.PI * 2), // right knee forward: 1; left: -1
     twist = beat * 0.17 * fast * go,
     // he may still be travelling the old way while his body comes round
-    drift = l.v > 0.6 ? clamp(angle(0, Math.atan2(m.vz, m.vx) - m.dir, 1), -0.8, 0.8) : 0,
+    drift = clamp(Math.sin(Math.atan2(m.vz, m.vx) - m.dir), -0.8, 0.8) * ease((l.v - 0.4) / 0.6),
     side = 0.09 - fast * 0.12,
     limb = (x: number, a: number) => way(x, a).applyAxisAngle(Y, -drift - twist),
     arm = (s: number, k: number): [THREE.Vector3, THREE.Vector3] => {
