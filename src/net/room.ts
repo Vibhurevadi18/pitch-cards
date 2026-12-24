@@ -91,7 +91,8 @@ export function useRoom<M>(
     // a closed tab or a dead phone often never says goodbye. 0 until they say "here" once: older versions never do
     let heard = 0;
     const deliver = (d: unknown) => {
-      if (dead) return;
+      // anyone can write to the public relay; an error thrown in here would also kill the connection
+      if (dead || typeof d !== "object" || !d) return;
       if (heard) heard = Date.now();
       if (!isCtl(d)) handler.current(d as M);
       else if (d.__ === "here") {
