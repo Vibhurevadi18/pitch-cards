@@ -1,17 +1,17 @@
-/* A packed ground at night for the live match (kick3d.ts): pitch, boards, crowd, roof, lights and goal fireworks.
+/* A packed ground for the live match (kick3d.ts): pitch, boards, crowd, roof, lights and goal fireworks.
+   What makes each of the five grounds different is written down in venues3d.ts; here are the parts.
    Everything that moves does so in shaders; the only per-frame work here is a handful of numbers.
    Side 0 attacks +x, so its fans fill that end: a goal is always scored in front of the people who want it. */
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { GOAL, LX, LZ } from "../engine/kick";
 import { mulberry32 } from "../engine/rng";
+import type { VenueId } from "../engine/rivals";
 import type { Keep } from "./scene3d";
+import { FONT, GOLD, INK, VENUES, type Place, type Seg } from "./venues3d";
 
 type G2 = CanvasRenderingContext2D;
-type Seg = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
-const INK = "#171326",
-  FONT = "'Saira Condensed', 'Arial Narrow', sans-serif",
-  GOLD = "#ffd23f";
+type Line = [number, number, string][];
 
 // ── the bowl: a rounded rectangle that grows with every row. d = metres back from the front wall
 const A = LX + 3.5,
@@ -34,8 +34,9 @@ function at(s: Seg, k: number, d: number): [number, number, number, number] {
     n = Math.sin(a);
   return [(s < 4 ? SX : -SX) + c * (R0 + d), (s === 1 || s === 7 ? -SZ : SZ) + n * (R0 + d), c, n];
 }
-/** Pulls an outline (back, up, colour) round the given sides. u runs in metres, v from 0 to 1 over each strip. */
-function sweep(line: [number, number, string][], sides: Seg[]) {
+/** Pulls an outline (back, up, colour) round the given sides, or along part of one. u runs in metres, v from 0 to 1
+    over each strip. */
+function sweep(line: Line, sides: Seg[], from = 0, to = 1) {
   const pos: number[] = [],
     col: number[] = [],
     uv: number[] = [],
@@ -47,12 +48,13 @@ function sweep(line: [number, number, string][], sides: Seg[]) {
     let u = 0;
     for (const s of sides) {
       const n = s % 2 ? 8 : 1,
-        step = span(s, d0) / n;
+        step = (span(s, d0) * (to - from)) / n,
+        k = (j: number) => from + ((to - from) * j) / n;
       for (let j = 0; j < n; j++, u += step) {
-        const a = at(s, j / n, d0),
-          b = at(s, (j + 1) / n, d0),
-          e = at(s, j / n, d1),
-          f = at(s, (j + 1) / n, d1);
+        const a = at(s, k(j), d0),
+          b = at(s, k(j + 1), d0),
+          e = at(s, k(j), d1),
+          f = at(s, k(j + 1), d1);
         pos.push(a[0], y0, a[1], b[0], y0, b[1], f[0], y1, f[1], a[0], y0, a[1], f[0], y1, f[1], e[0], y1, e[1]);
         uv.push(u, 0, u + step, 0, u + step, 1, u, 0, u + step, 1, u, 1);
         for (let v = 0; v < 6; v++) col.push(c.r, c.g, c.b);
@@ -66,24 +68,27 @@ function sweep(line: [number, number, string][], sides: Seg[]) {
   return g;
 }
 
-const LOW = 6,
-  HIGH = 8;
-const low = (i: number) => [0.55 + i * 0.78, 1.15 + i * 0.46],
-  high = (i: number) => [5.5 + i * 0.8, 5.75 + i * 0.62];
+const high = (i: number) => [5.5 + i * 0.76, 5.75 + i * 0.63];
+const glsl = (c: number[]) => `vec3(${c.map((x) => x.toFixed(3)).join()})`;
 
 /** Shared by everything that always faces the camera. */
 const FACE = `
   vec4 face(vec3 p, vec2 q){ vec4 m = modelViewMatrix * vec4(p, 1.); m.xy += q; return projectionMatrix * m; }
   float h1(float x){ return fract(sin(x * 91.17) * 43758.5453); }`;
-const HAZE = `vec3 haze(vec3 c, float d){ return mix(c, vec3(.035,.06,.16), smoothstep(26., 80., d) * .55); }`;
 
 export function stadium(
   scene: THREE.Scene,
   keep: Keep,
   phone: boolean,
-  opts: { home: string; away: string; names: [string, string]; calm: boolean },
+  opts: { home: string; away: string; names: [string, string]; calm: boolean; venue: VenueId },
 ) {
-  const r = mulberry32(29),
+  const v = VENUES[opts.venue],
+    [LONG, CORNER, END, HIGH] = v.rows,
+    [Y0, RISE, DEEP] = v.step,
+    rowsOn = (s: Seg) => (s % 2 ? CORNER : s % 4 ? END : LONG),
+    low = (i: number) => [0.55 + i * DEEP, Y0 + i * RISE],
+    HAZE = `vec3 haze(vec3 c, float d){ return mix(c, ${glsl(v.haze[0])}, smoothstep(26., 80., d) * ${v.haze[1].toFixed(2)}); }`,
+    r = mulberry32(29),
     pick = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)],
     { calm } = opts,
     // a black or navy kit would vanish into a night crowd
@@ -117,14 +122,15 @@ export function stadium(
     to.add(x);
     return x;
   };
-  const sheet = (w: number, h: number, draw: (g: G2) => void) => {
+  const sheet = (w: number, h: number, draw: (g: G2) => void, size = 1) => {
     const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
+    c.width = w * size;
+    c.height = h * size;
     const g = c.getContext("2d")!,
       t = keep(new THREE.CanvasTexture(c));
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
+    g.scale(size, size);
     draw(g);
     return Object.assign(t, {
       again() {
@@ -165,33 +171,53 @@ export function stadium(
     return g;
   };
 
-  // ── night
-  scene.background = new THREE.Color("#070b1f");
-  scene.fog = new THREE.Fog("#101a3c", 45, 140);
-  scene.add(new THREE.HemisphereLight("#dbe7ff", "#6f9a5a", 1.75));
-  const key = new THREE.DirectionalLight("#fffaf0", 2.6);
+  // ── sky and light
+  scene.background = new THREE.Color(v.fog[0]);
+  scene.fog = new THREE.Fog(...v.fog);
+  scene.add(new THREE.HemisphereLight(...v.hemi));
+  const key = new THREE.DirectionalLight(v.key[0], v.key[1]);
   key.castShadow = true;
   key.shadow.mapSize.setScalar(phone ? 1024 : 2048);
-  Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 });
+  Object.assign(key.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 70 });
   key.shadow.bias = -0.0008;
   key.shadow.normalBias = 0.03;
   scene.add(key, key.target);
   keep(key.shadow);
   put(
-    new THREE.SphereGeometry(110, 24, 12),
+    new THREE.SphereGeometry(130, 24, 12),
     shader(
       "varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
       `varying vec3 vD; uniform float uT;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.);
-        vec3 c = mix(vec3(.10,.09,.30), vec3(.008,.016,.07), smoothstep(0., .6, y));
+        vec3 c = mix(${glsl(v.sky[0])}, ${glsl(v.sky[1])}, smoothstep(0., ${v.night ? ".6" : ".32"}, y));
+        ${v.sun ? `float sun = max(dot(d, normalize(${glsl(v.sun[0])})), 0.); c = mix(c, ${glsl(v.sun[1])}, pow(sun, 24.) * .6); c = mix(c, vec3(1.,.97,.86), smoothstep(.9972, .9978, sun));` : ""}
         vec2 g = vec2(atan(d.z, d.x) * 60., d.y * 70.), i = floor(g), f = fract(g) - .5;
         float s = h(i);
-        c += step(.965, s) * smoothstep(.22, 0., length(f)) * (.5 + .5 * sin(uT * (1. + s) + s * 90.)) * smoothstep(.1, .4, y);
+        c += step(.965, s) * smoothstep(.22, 0., length(f)) * (.5 + .5 * sin(uT * (1. + s) + s * 90.)) * smoothstep(.1, .4, y) * ${v.sky[2].toFixed(2)};
         gl_FragColor = vec4(c, 1.); }`,
       { side: THREE.BackSide, depthWrite: false },
     ),
-  );
+  ).renderOrder = -2;
+  const { far } = v;
+  if (far) {
+    const t = sheet(4096, 512, (g) => far.draw(g, r), phone ? 0.5 : 1),
+      x = put(
+        new THREE.CylinderGeometry(100, 100, 512 / 13, 48, 1, true).translate(0, far.foot + 256 / 13, 0),
+        keep(
+          new THREE.MeshBasicMaterial({
+            map: t,
+            side: THREE.BackSide,
+            transparent: true,
+            depthWrite: false,
+            fog: false,
+          }),
+        ),
+      );
+    t.wrapS = THREE.RepeatWrapping;
+    t.repeat.x = -2; // seen from the inside
+    x.renderOrder = -1;
+  }
 
   // ── grass: stripes and lines are worked out per pixel, so they stay crisp at any distance
   const blades = sheet(512, 512, (g) => {
@@ -212,36 +238,37 @@ export function stadium(
   });
   blades.colorSpace = THREE.NoColorSpace;
   blades.wrapS = blades.wrapT = THREE.RepeatWrapping;
-  blades.repeat.set(24, 24);
+  blades.repeat.set(v.turf.size[0] / 3.5, v.turf.size[1] / 2.75);
   const glow = { value: new THREE.Color() },
     turf = keep(new THREE.MeshLambertMaterial({ map: blades }));
   turf.onBeforeCompile = (s) => {
     s.uniforms.uGlow = glow;
+    s.uniforms.uT = U.uT;
     s.vertexShader = `varying vec2 vW;\n${s.vertexShader}`.replace(
       "#include <begin_vertex>",
       "#include <begin_vertex>\nvW = position.xz;",
     );
-    s.fragmentShader = `varying vec2 vW; uniform vec3 uGlow;
+    s.fragmentShader = `varying vec2 vW; uniform vec3 uGlow; uniform float uT;
       float ink(float d){ float w = fwidth(d); return (1. - smoothstep(.055 - w * .5, .055 + w, d)) * min(1., .16 / max(w, .001)); }
       ${s.fragmentShader}`
       .replace(
         "#include <map_fragment>",
         `float bl = texture2D(map, vMapUv).r; vec2 p = vW, a = abs(p);
         float out1 = max(a.x - ${LX.toFixed(1)}, a.y - ${LZ.toFixed(1)}), inside = step(out1, 0.);
-        float aa = fwidth(p.x) / 3., st = abs(fract(p.x / 6.) * 2. - 1.), band = smoothstep(.5 - aa, .5 + aa, st);
-        float cross = step(.5, fract(p.y / 5. + .25)) * .035;
-        vec3 g = mix(vec3(.030,.165,.045), vec3(.058,.262,.058), band) * (1. + cross);
-        g = mix(vec3(.016,.075,.05), g, inside);
-        g *= .4 + bl * 1.2;
-        g = mix(g, vec3(.15,.16,.06), smoothstep(3., .3, length(vec2((a.x - 20.2) * 1.3, p.y * .9))) * .35 * inside);
+        float aa = fwidth(p.x) / 3. + .001;
+        ${v.turf.mow}
+        vec3 g = mix(${glsl(v.turf.dark)}, ${glsl(v.turf.light)}, band) * (1. + step(.5, fract(p.y / 5. + .25)) * .035);
+        ${v.turf.out}
+        g = mix(o, g, inside);
+        g *= mix(1., .4 + bl * 1.2, ${v.turf.blades.toFixed(2)});
         float ln = ink(abs(out1)), at = length(vec2(a.x - ${LX.toFixed(1)}, p.y));
         ln = max(ln, inside * max(ink(a.x), max(ink(abs(length(p) - 3.)), ink(length(p) - .1))));
         ln = max(ln, inside * max(ink(abs(at - 6.)), ink(length(vec2(a.x - ${(LX - 4.6).toFixed(1)}, p.y)) - .06)));
         ln = max(ln, inside * ink(abs(max(${LX.toFixed(1)} - a.x - 1.7, a.y - ${(GOAL + 1).toFixed(1)}))));
         ln = max(ln, inside * ink(abs(length(a - vec2(${LX.toFixed(1)}, ${LZ.toFixed(1)})) - .8)));
-        g = mix(g, vec3(.86,.9,.88), ln * .94);
+        g = mix(g, ${glsl(v.turf.line)}, ln * .94);
         // brightest in the middle, where all the floodlights meet
-        g *= mix(1.3, .62, smoothstep(2., 25., length(p * vec2(.85, 1.3))));
+        g *= mix(${v.turf.pool.map((x) => x.toFixed(2)).join()}, smoothstep(2., 28., length(p * vec2(.85, 1.3))));
         diffuseColor.rgb = g;`,
       )
       .replace(
@@ -250,37 +277,53 @@ export function stadium(
         #include <opaque_fragment>`,
       );
   };
-  const ground = put(new THREE.PlaneGeometry(84, 66).rotateX(-Math.PI / 2), turf);
+  const ground = put(new THREE.PlaneGeometry(...v.turf.size).rotateX(-Math.PI / 2), turf);
   ground.receiveShadow = true;
 
   // ── the stands
   const paintwork = keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })),
-    rows: [number, number, string][] = [
-      [0, 0, "#10183a"],
-      [0, 1.15, "#10183a"],
+    [WALL, RISER, TREAD] = v.paint,
+    /** One side seen from its end: the front wall, a step for each row, and the tier above. */
+    profile = (n: number) => {
+      const rows: Line = [
+        [0, 0, WALL],
+        [0, Y0, WALL],
+      ];
+      for (let i = 0; i < n; i++) {
+        const [d, y] = low(i);
+        rows.push([d - DEEP / 2, y, RISER], [d + DEEP / 2, y, TREAD]);
+      }
+      const [d, y] = low(n - 1);
+      if (!HIGH)
+        rows.push([d + DEEP / 2, y + 0.5, WALL], [d + DEEP / 2 + 0.12, y + 0.5, WALL], [d + DEEP / 2 + 0.12, 0, RISER]);
+      else {
+        rows.push([5.9, 3.9, "#0a1026"], [5.9, 4.6, "#0a1026"], [4.75, 4.6, "#070b1c"], [4.75, 5.75, "#1a2350"]);
+        for (let i = 0; i < HIGH; i++) {
+          const [d, y] = high(i);
+          rows.push([d - 0.38, y, "#10173a"], [d + 0.38, y, "#1f2952"]);
+        }
+        rows.push([BACK, TOP + 0.5, "#0c1230"]);
+      }
+      return rows;
+    },
+    [BACK, TOP] = high(HIGH).map((x, i) => x + i * 0.6),
+    // the lip of the roof: far enough back to leave the top rows in the picture
+    LIP = 6.4,
+    EDGE = 12.3,
+    roof: Line = [
+      [BACK, TOP + 0.5, "#0c1230"],
+      [LIP + 0.2, EDGE, "#1b2550"],
+      [LIP, EDGE, "#8fb2ff"],
+      [LIP, EDGE + 0.2, "#dfeaff"],
+      [LIP, EDGE + 0.9, "#222d5c"],
+      [BACK + 0.8, TOP + 1.4, "#0d1433"],
     ];
-  for (let i = 0; i < LOW; i++) {
-    const [d, y] = low(i);
-    rows.push([d - 0.39, y, "#141c40"], [d + 0.39, y, "#26315f"]);
-  }
-  rows.push([5.9, 3.9, "#0a1026"], [5.9, 4.6, "#0a1026"], [4.75, 4.6, "#070b1c"], [4.75, 5.75, "#1a2350"]);
-  for (let i = 0; i < HIGH; i++) {
-    const [d, y] = high(i);
-    rows.push([d - 0.4, y, "#10173a"], [d + 0.4, y, "#1f2952"]);
-  }
-  rows.push([11.6, 12.9, "#0c1230"]);
-  const roof: [number, number, string][] = [
-    [11.6, 12.9, "#0c1230"],
-    [4, 10.6, "#1b2550"],
-    [3.8, 10.6, "#8fb2ff"],
-    [3.8, 10.8, "#dfeaff"],
-    [3.8, 11.5, "#222d5c"],
-    [12.4, 13.8, "#0d1433"],
-  ];
   /** A bar from a to b: roof steelwork. */
   const bar = (a: THREE.Vector3, b: THREE.Vector3, w: number, tint: string) => {
-    const g = new THREE.BoxGeometry(w, w, a.distanceTo(b)).toNonIndexed(),
-      c = new THREE.Color(tint),
+    const box = new THREE.BoxGeometry(w, w, a.distanceTo(b)),
+      c = new THREE.Color(tint);
+    box.setIndex([...box.index!.array].slice(0, 24)); // nobody sees the two ends
+    const g = box.toNonIndexed(),
       m = new THREE.Matrix4().lookAt(a, b, new THREE.Vector3(0, 1, 0.01)).setPosition(a.clone().lerp(b, 0.5));
     g.applyMatrix4(m);
     g.deleteAttribute("normal");
@@ -298,31 +341,103 @@ export function stadium(
     return new THREE.Vector3(x, y, z);
   };
   const lamps: { p: THREE.Vector3; s: Seg; nx: number; nz: number }[] = [];
+  /** The end wall of a stand, from its steps down to the ground. */
+  const gable = (line: Line, s: Seg, k: number) => {
+    const pos: number[] = [],
+      c = new THREE.Color(WALL);
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [d0, y0] = line[i],
+        [d1, y1] = line[i + 1],
+        [x0, z0] = at(s, k, d0),
+        [x1, z1] = at(s, k, d1);
+      if (d1 > d0) pos.push(x0, 0, z0, x1, 0, z1, x1, y1, z1, x0, 0, z0, x1, y1, z1, x0, y0, z0);
+    }
+    const g = new THREE.BufferGeometry(),
+      n = pos.length / 3;
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(Array(n).fill([c.r, c.g, c.b]).flat(), 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+    return g;
+  };
   const build = (sides: Seg[], to: THREE.Object3D) => {
-    const parts = [sweep(rows, sides), sweep(roof, sides)];
+    const parts: THREE.BufferGeometry[] = [];
     for (const s of sides) {
-      const n = Math.round(span(s, 4) / 2.6);
-      for (let i = 0; i < n; i++) {
-        const k = i / n,
-          e = (i + 1) / n;
-        // the truss along the edge of the roof, and the ribs that hold it up
-        parts.push(
-          bar(P(s, k, 3.7, 10.85), P(s, e, 3.7, 10.85), 0.12, "#6d7fb8"),
-          bar(P(s, k, 3.7, 12.1), P(s, e, 3.7, 12.1), 0.14, "#8496cc"),
-          bar(P(s, k, 3.7, 10.85), P(s, (k + e) / 2, 3.7, 12.1), 0.08, "#6d7fb8"),
-          bar(P(s, (k + e) / 2, 3.7, 12.1), P(s, e, 3.7, 10.85), 0.08, "#6d7fb8"),
-          bar(P(s, k, 4, 10.5), P(s, k, 11.4, 12.7), 0.16, "#34427c"),
-        );
-        if (i % 2 === 0) {
-          const [, , nx, nz] = at(s, (k + e) / 2, 0);
-          lamps.push({ p: P(s, (k + e) / 2, 3.5, 11.5), s, nx, nz });
+      const n = rowsOn(s);
+      if (!n) continue;
+      const line = profile(n);
+      parts.push(sweep(line, [s]));
+      // close the end of a stand that stops at an open corner, or stands higher than its neighbour
+      for (const [k, next] of [
+        [0, (s + 7) % 8],
+        [1, (s + 1) % 8],
+      ] as [number, Seg][])
+        if (rowsOn(next) < n) parts.push(gable(line, s, k));
+      for (const [q, from, till, tint, y] of v.lids) {
+        if (q !== s) continue;
+        const back = low(n - 1)[0] + 0.6,
+          wide = span(s, 0) * (till - from),
+          posts = Math.ceil(wide / 5);
+        // laid in sheets of two shades, or it is a blank slab
+        for (let i = 0, n = posts * 3; i < n; i++) {
+          const c = i % 2 ? tint : v.lidStripe;
+          parts.push(
+            sweep(
+              [
+                [0.35, y - 0.35, c],
+                [0.35, y, c],
+                [back + 0.4, y + 0.9, c],
+                [back + 0.4, y + 0.6, WALL],
+                [0.35, y - 0.35, RISER],
+              ],
+              [s],
+              from + ((till - from) * i) / n,
+              from + ((till - from) * (i + 1)) / n,
+            ),
+          );
+        }
+        for (let i = 0; i <= posts; i++) {
+          const k = from + ((till - from) * i) / posts;
+          parts.push(
+            bar(P(s, k, 0.45, 0), P(s, k, 0.45, y), 0.14, WALL),
+            bar(P(s, k, back, 0), P(s, k, back, y + 0.7), 0.14, WALL),
+          );
         }
       }
     }
+    if (HIGH) parts.push(sweep(roof, sides));
+    for (const s of HIGH ? sides : []) {
+      const n = Math.round(span(s, LIP) / 4);
+      for (let i = 0; i < n; i++) {
+        const k = i / n,
+          e = (i + 1) / n;
+        if (to === near) break; // never in the picture
+        // the truss along the edge of the roof, and the ribs that hold it up
+        parts.push(
+          bar(P(s, k, LIP - 0.1, EDGE + 0.25), P(s, e, LIP - 0.1, EDGE + 0.25), 0.12, "#6d7fb8"),
+          bar(P(s, k, LIP - 0.1, EDGE + 1.5), P(s, e, LIP - 0.1, EDGE + 1.5), 0.14, "#8496cc"),
+          bar(P(s, k, LIP - 0.1, EDGE + 0.25), P(s, (k + e) / 2, LIP - 0.1, EDGE + 1.5), 0.08, "#6d7fb8"),
+          bar(P(s, (k + e) / 2, LIP - 0.1, EDGE + 1.5), P(s, e, LIP - 0.1, EDGE + 0.25), 0.08, "#6d7fb8"),
+          bar(P(s, k, LIP + 0.2, EDGE - 0.1), P(s, k, BACK - 0.2, TOP + 0.3), 0.16, "#34427c"),
+        );
+        if (i % 2 === 0) {
+          const [, , nx, nz] = at(s, (k + e) / 2, 0);
+          lamps.push({ p: P(s, (k + e) / 2, LIP - 0.3, EDGE + 0.1), s, nx, nz });
+        }
+      }
+    }
+    if (to === scene)
+      for (const [x, z, y] of v.masts) {
+        const l = Math.hypot(x, z),
+          foot = new THREE.Vector3(x, 0, z);
+        parts.push(bar(foot, new THREE.Vector3(x, y + 0.5, z), 0.26, "#5a6180"));
+        lamps.push({ p: foot.clone().setY(y), s: 0, nx: x / l, nz: z / l });
+      }
+    if (!parts.length) return;
     put(mergeGeometries(parts)!, paintwork, to);
     for (const p of parts) p.dispose();
   };
-  const HOME: Seg[] = [2],
+  const withFans = (sides: Seg[]) => sides.filter(rowsOn),
+    HOME: Seg[] = [2],
     AWAY: Seg[] = [6];
   build([6, ...FAR, 2], scene);
   build(NEAR, near);
@@ -334,14 +449,8 @@ export function stadium(
     g.fillRect(0, 0, 4096, 192);
     g.textAlign = "center";
     g.textBaseline = "middle";
-    const says: [string, string, string][] = [
-        ["TRANSFER WINDOW", "#0b2fd6", "#ffffff"],
-        [`${names[0]}  ${score}  ${names[1]}`, "#05070f", GOLD],
-        ["DEADLINE DAY", GOLD, INK],
-        ["SIGN HIM UP", "#e5243f", "#ffffff"],
-        [`${names[0]}  ${score}  ${names[1]}`, "#05070f", GOLD],
-        ["GOING, GOING, GONE", "#0fae83", "#04231b"],
-      ],
+    // "%" is where the score goes
+    const says = v.says.map(([s, ...c]) => [s === "%" ? `${names[0]}  ${score}  ${names[1]}` : s, ...c]),
       w = 4096 / says.length;
     says.forEach(([s, bg, fg], i) => {
       g.fillStyle = bg;
@@ -350,7 +459,8 @@ export function stadium(
       fit(g, s, 84, w - 50);
       g.fillText(s, (i + 0.5) * w, 52);
     });
-    for (let i = 0; i < 12; i++) {
+    if (!v.led) g.drawImage(g.canvas, 0, 0, 4096, 96, 0, 96, 4096, 96); // painted wood says the same all day
+    for (let i = 0; v.led && i < 12; i++) {
       g.fillStyle = i % 2 ? "#ffffff" : "#000000";
       g.fillRect((i * 4096) / 12, 96, 4096 / 12, 96);
       g.fillStyle = i % 2 ? "#000000" : "#ffffff";
@@ -365,18 +475,19 @@ export function stadium(
         "varying vec2 vU; varying float vD; void main(){ vU = uv; vec4 m = modelViewMatrix * vec4(position,1.); vD = -m.z; gl_Position = projectionMatrix * m; }",
         `varying vec2 vU; varying float vD; uniform sampler2D uW; uniform float uT; uniform vec4 uParty;
         void main(){
-          float on = uParty.a, x = (vU.x + uT * mix(${speed.toFixed(2)}, 5., on)) / ${metres.toFixed(1)};
+          float on = uParty.a * ${v.led ? "1." : "0."}, x = (vU.x + uT * mix(${(v.led ? speed : 0).toFixed(2)}, 5., on)) / ${metres.toFixed(1)};
           vec2 uv = vec2(x, (clamp(vU.y, .01, .99) + (on > .5 ? 0. : 1.)) * .5);
           // the strip wraps, so read its slope before the jump
           vec3 c = textureGrad(uW, vec2(fract(x), uv.y), dFdx(vec2(x, vU.y * .5)), dFdy(vec2(x, vU.y * .5))).rgb;
           if (on > .5) c = mix(uParty.rgb, vec3(1.), c.r);
           vec2 g = fract(vU * vec2(26., 22.)) - .5;
-          float dots = mix(1.18 - dot(g, g) * 1.6, 1., smoothstep(10., 26., vD));
+          float dots = ${v.led ? "mix(1.18 - dot(g, g) * 1.6, 1., smoothstep(10., 26., vD))" : ".92"};
           gl_FragColor = vec4(haze(c * dots * ${power.toFixed(2)} + .012, vD), 1.); }`,
         { uniforms: { uW: { value: words }, uParty: party }, side: THREE.DoubleSide },
       ),
     boards = led(1.1, 38, 1.05);
   const HIGHB = 0.88;
+  const hut: THREE.BufferGeometry[] = []; // small painted things: rails, dugouts, screen frames, all one draw
   /** A board from one point to another, its screen facing the pitch, with a rail on top. */
   const board = (list: [number, number, number, number][], to: THREE.Object3D) => {
     const pos: number[] = [],
@@ -391,15 +502,23 @@ export function stadium(
       const ox = ((z1 - z0) / l) * 0.09,
         oz = (-(x1 - x0) / l) * 0.09;
       rail.push(
-        bar(new THREE.Vector3(x0 + ox, HIGHB, z0 + oz), new THREE.Vector3(x1 + ox, HIGHB, z1 + oz), 0.15, "#2b3766"),
+        bar(
+          new THREE.Vector3(x0 + ox, HIGHB, z0 + oz),
+          new THREE.Vector3(x1 + ox, HIGHB, z1 + oz),
+          0.15,
+          v.led ? "#2b3766" : WALL,
+        ),
       );
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     put(g, boards, to);
-    put(mergeGeometries(rail)!, paintwork, to);
-    for (const x of rail) x.dispose();
+    if (to === scene) hut.push(...rail);
+    else {
+      put(mergeGeometries(rail)!, paintwork, to);
+      for (const x of rail) x.dispose();
+    }
   };
   const e = 0.1,
     gap = GOAL + 0.3;
@@ -418,25 +537,18 @@ export function stadium(
   board([[LX + e, LZ + e, -LX - e, LZ + e]], near);
   // the ribbon between the tiers
   const ribbon = led(-2.2, 34, 0.9);
-  const strip: [number, number, string][] = [
+  const strip: Line = [
     [4.7, 4.72, "#fff"],
     [4.7, 5.5, "#fff"],
   ];
-  put(sweep(strip, [6, ...FAR, 2]), ribbon);
-  put(sweep(strip, NEAR), ribbon, near);
+  if (HIGH) {
+    put(sweep(strip, [6, ...FAR, 2]), ribbon);
+    put(sweep(strip, NEAR), ribbon, near);
+  }
 
   // ── cloth hung over the front wall
   const cloth = sheet(4096, 128, (g) => {
-    const says = [
-      "HERE FOR THE GOALS",
-      "SOLD!",
-      "THE 12TH MAN",
-      "90 MINUTES OF NOISE",
-      "ONE MORE BID",
-      "WE SIGNED A LEGEND",
-      "SING UP",
-      "NO REFUNDS",
-    ];
+    const says = v.cloth;
     const w = 4096 / says.length;
     says.forEach((s, i) => {
       const k = i % 3;
@@ -466,15 +578,15 @@ export function stadium(
       `${KIT} varying vec2 vU; varying vec3 vP; uniform sampler2D uM; uniform vec3 uHome, uAway;
       void main(){ vec3 c = texture2D(uM, vec2(vU.x / 33., vU.y)).rgb;
         c = kit(c, vP.x > 0. ? uHome : uAway);
-        gl_FragColor = vec4(c * (.62 + .12 * sin(vU.x * 3.1)), 1.); }`,
+        gl_FragColor = vec4(c * (${v.night ? ".62" : ".84"} + .12 * sin(vU.x * 3.1)), 1.); }`,
       { uniforms: { uM: { value: cloth } }, side: THREE.DoubleSide },
     ),
-    hem: [number, number, string][] = [
+    hem: Line = [
       [-0.03, 0.12, "#fff"],
-      [-0.03, 1.13, "#fff"],
+      [-0.03, Math.max(0.95, Y0 - 0.02), "#fff"],
     ];
-  put(sweep(hem, [6, ...FAR, 2]), drape);
-  put(sweep(hem, NEAR), drape, near);
+  put(sweep(hem, withFans([6, ...FAR, 2])), drape);
+  put(sweep(hem, withFans(NEAR)), drape, near);
 
   // ── the crowd: inked cartoon people on cards, eight of them in three moods, plus the staff
   const people = sheet(1024, 768, (g) => {
@@ -629,24 +741,18 @@ export function stadium(
       if (seed > .82 && staff < .5) vK = seed > .94 ? vec3(.8,.78,.7) : seed > .88 ? vec3(.10,.14,.3) : vec3(.3,.32,.42);
       vK *= .8 + r2 * .4;
       // the lower rows catch the light off the pitch; the back rows sit in the dark
-      vS = (staff > .5 ? .95 : mix(.7, .3, smoothstep(1., 10., iP.y))) * (.86 + .28 * h1(seed * 3.1)) * (1. - sad * .25) + joy * .2;
+      vS = (staff > .5 ? .95 : mix(${v.fans[0].toFixed(2)}, ${v.fans[1].toFixed(2)}, smoothstep(1., ${HIGH ? "12." : "5."}, iP.y))) * (.86 + .28 * h1(seed * 3.1)) * (1. - sad * .25) + joy * .2;
       vD = gl_Position.w; }`,
     `${KIT} varying vec2 vU; varying vec3 vK; varying float vS, vD; uniform sampler2D uM;
     void main(){ vec4 c = texture2D(uM, vU); float a = (c.a - .5) / max(fwidth(c.a), .0001) + .5;
       if (a < .05) discard;
-      gl_FragColor = vec4(haze(kit(c.rgb, vK) * vS * vec3(.88,.94,1.12), vD), clamp(a, 0., 1.)); }`,
+      gl_FragColor = vec4(haze(kit(c.rgb, vK) * vS * ${glsl(v.fans[2])}, vD), clamp(a, 0., 1.)); }`,
     { uniforms: { uM: { value: people } }, alphaToCoverage: true },
   );
   const lights: { p: THREE.Vector3; a: number[] }[] = [], // see sparks, below
     flags = { iP: [] as number[], iA: [] as number[] };
   const round = (x: number, z: number) => (Math.atan2(z / B, x / A) / Math.PI / 2 + 1) % 1,
-    sideOf = (x: number) => (x + (r() - 0.5) * 3 > 0 ? 0 : 1),
-    SCREENS: [Seg, number, number][] = [
-      [0, 0.5 - 11.5 / (SX * 2), 6.6],
-      [0, 0.5 + 11.5 / (SX * 2), 6.6],
-      [2, 0.5, 7.4],
-      [6, 0.5, 7.4],
-    ];
+    sideOf = (x: number) => (x + (r() - 0.5) * 3 > 0 ? 0 : 1);
   const crowd = (sides: Seg[], to: THREE.Object3D) => {
     const iP: number[] = [],
       iA: number[] = [];
@@ -655,6 +761,7 @@ export function stadium(
       iA.push(r(), who, side, round(x, z));
     };
     for (const s of sides) {
+      const LOW = rowsOn(s);
       for (let i = 0; i < LOW + HIGH; i++) {
         const up = i >= LOW,
           [d, y] = up ? high(i - LOW) : low(i),
@@ -664,15 +771,14 @@ export function stadium(
           const k = (j + 0.5 + (r() - 0.5) * 0.35) / n,
             m = (k - 0.5) * l;
           // stairways, and nobody sits behind a screen
-          if (Math.abs((((m + 200) % 8.2) + 8.2) % 8.2) < 0.75 || r() < 0.025) continue;
-          if (up && i < LOW + 5 && SCREENS.some(([q, c, w]) => q === s && Math.abs(m - (c - 0.5) * l) < w / 2 + 0.1))
-            continue;
-          if (i < LOW - 1 && s % 4 === 2 && Math.abs(m) < 5.9) continue; // under the big banner
+          if (Math.abs((((m + 200) % 8.2) + 8.2) % 8.2) < 0.75 || r() < v.empty) continue;
+          if (up && i < LOW + 5 && v.screens.some(([q, c, w]) => q === s && Math.abs(m - c) < w / 2 + 0.1)) continue;
+          if (v.tifo && i < LOW - 1 && s % 4 === 2 && Math.abs(m) < 6.5) continue; // under the big banner
           const [x, z] = at(s, k, d);
           add(x, y - 0.12, z, Math.floor(r() * 8), sideOf(x));
-          if (r() < 0.085)
+          if (v.night && r() < 0.085)
             lights.push({ p: new THREE.Vector3(x, y + 1.15, z), a: [0, 0.4 + r() * 0.35, r(), x > 0 ? 0 : 1] });
-          else if (r() < 0.02 && !(up && i < LOW + 2)) {
+          else if (r() < (HIGH ? 0.02 : 0.04) && !(up && i < LOW + 2)) {
             flags.iP.push(x, y + 0.7, z);
             flags.iA.push(r(), 0.8 + r() * 0.5, x > 0 ? 0 : 1);
           }
@@ -686,24 +792,23 @@ export function stadium(
         for (let i = 0; i < 6; i++) add(k * 5.5 + (i - 2.5) * 0.78, -0.35, -LZ - 1.35, 11, side);
         add(k * 2.1, 0, -LZ - 0.9, 12, side);
         add(k * 9.3, 0, -LZ - 0.9, 13, side);
-        for (const x of [12.5, 16.5, 20]) add(k * x, 0, -LZ - 1.5, 8, side);
+        for (const x of [13, 17.5, 22]) add(k * x, 0, -LZ - 1.5, 8, side);
       }
     }
     if (sides[0] === 2 || sides[0] === 6) {
       const k = sides[0] === 2 ? 1 : -1;
-      for (const z of [-9.4, -7.6, -6.3, -4.4, 4.2, 5.7, 7.1, 9.2]) {
+      for (const z of [-11.8, -9.4, -7.4, -4.5, 4.3, 6.2, 8.3, 11.2]) {
         const x = k * (LX + 0.95 + r() * 0.3);
         add(x, -0.32, z, r() < 0.5 ? 9 : 10, k > 0 ? 0 : 1);
         lights.push({ p: new THREE.Vector3(x - k * 0.25, 0.98, z), a: [2, 2.2, r(), k > 0 ? 0 : 1] });
       }
     }
-    put(many({ iP: [3, iP], iA: [4, iA] }), fans, to);
+    if (iP.length) put(many({ iP: [3, iP], iA: [4, iA] }), fans, to);
   };
   for (const s of [FAR, HOME, AWAY]) crowd(s, scene);
   crowd(NEAR, near);
 
   // ── dugouts
-  const hut: THREE.BufferGeometry[] = [];
   for (const k of [1, -1]) {
     const c = css[k > 0 ? 0 : 1],
       z = -LZ - 2.42,
@@ -717,8 +822,6 @@ export function stadium(
       bar(v(-2.6, 1.05, 0), v(2.6, 1.05, 0), 0.12, "#8fa4dc"),
     );
   }
-  put(mergeGeometries(hut)!, paintwork);
-  for (const x of hut) x.dispose();
 
   // ── flags in the crowd and on the corners
   for (const x of [-1, 1])
@@ -743,7 +846,7 @@ export function stadium(
       p.y += f * .13 * c; p.x -= c * .16;
       float a = sin(t * (1.6 + uHype + joy * 2.5) + iA.x * 40.) * (.32 + joy * .3) * big;
       p = mat2(cos(a), sin(a), -sin(a), cos(a)) * p * iA.y;
-      gl_Position = face(iP, p); if (iP.z > 13. && uTall < .5) gl_Position = vec4(2., 2., 2., 1.); // behind the touchline camera
+      gl_Position = face(iP, p); if (iP.z > ${LZ}.3 && uTall < .5) gl_Position = vec4(2., 2., 2., 1.); // behind the touchline camera
       vU = uv; vA = iA.x; vL = .74 + .26 * cos(t * 5. - c * 5. + iA.x * 20.);
       vK = iA.z < .5 ? uHome : iA.z < 1.5 ? uAway : vec3(1.,.62,.06); }`,
     `varying vec2 vU; varying vec3 vK; varying float vL, vA;
@@ -760,65 +863,69 @@ export function stadium(
   poles.frustumCulled = false;
 
   // ── a giant banner over the seats behind each goal
-  const tifo = sheet(1024, 1024, (g) => {
-    for (const i of [0, 1]) {
-      const y = i * 512,
-        ink = inkOn(kits[i]);
-      g.save();
-      g.translate(512, y + 256);
-      g.beginPath();
-      g.rect(-512, -256, 1024, 512);
-      g.clip();
-      g.fillStyle = css[i];
-      g.fillRect(-512, -256, 1024, 512);
-      g.fillStyle = "rgba(255,255,255,.2)";
-      for (let k = 0; k < 16; k++) {
+  const tifo = () =>
+    sheet(1024, 1024, (g) => {
+      for (const i of [0, 1]) {
+        const y = i * 512,
+          ink = inkOn(kits[i]);
+        g.save();
+        g.translate(512, y + 256);
         g.beginPath();
-        g.moveTo(0, 90);
-        g.arc(0, 90, 900, (k * Math.PI) / 8, ((k + 0.5) * Math.PI) / 8);
-        g.fill();
+        g.rect(-512, -256, 1024, 512);
+        g.clip();
+        g.fillStyle = css[i];
+        g.fillRect(-512, -256, 1024, 512);
+        g.fillStyle = "rgba(255,255,255,.2)";
+        for (let k = 0; k < 16; k++) {
+          g.beginPath();
+          g.moveTo(0, 90);
+          g.arc(0, 90, 900, (k * Math.PI) / 8, ((k + 0.5) * Math.PI) / 8);
+          g.fill();
+        }
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.lineJoin = "round";
+        fit(g, names[i], 300, 900);
+        g.lineWidth = 34;
+        g.strokeStyle = ink === INK ? "#ffffff" : INK;
+        g.strokeText(names[i], 0, -30);
+        g.fillStyle = ink;
+        g.fillText(names[i], 0, -30);
+        g.fillStyle = GOLD;
+        g.fillRect(-512, 146, 1024, 80);
+        g.fillStyle = INK;
+        g.font = `800 70px ${FONT}`;
+        g.fillText(i ? "PAID IN FULL, WORTH IT" : "BOUGHT, SOLD, ADORED", 0, 190);
+        g.restore();
       }
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.lineJoin = "round";
-      fit(g, names[i], 300, 900);
-      g.lineWidth = 34;
-      g.strokeStyle = ink === INK ? "#ffffff" : INK;
-      g.strokeText(names[i], 0, -30);
-      g.fillStyle = ink;
-      g.fillText(names[i], 0, -30);
-      g.fillStyle = GOLD;
-      g.fillRect(-512, 146, 1024, 80);
-      g.fillStyle = INK;
-      g.font = `800 70px ${FONT}`;
-      g.fillText(i ? "PAID IN FULL, WORTH IT" : "BOUGHT, SOLD, ADORED", 0, 190);
-      g.restore();
-    }
-  });
-  const sheets = [1, -1].map((k) => {
-    const g = new THREE.PlaneGeometry(1, 1, 16, 8),
-      p = g.getAttribute("position"),
-      u = g.getAttribute("uv");
-    for (let i = 0; i < p.count; i++) {
-      const a = p.getX(i),
-        b = p.getY(i) + 0.5;
-      u.setY(i, (u.getY(i) + (k > 0 ? 1 : 0)) / 2);
-      p.setXYZ(i, k * (A + 0.2 + b * 3.9), 1.5 + b * 2.8, a * k * 11.5);
-    }
-    return g;
-  });
-  put(
-    mergeGeometries(sheets)!,
-    shader(
-      `varying vec2 vU; varying float vL; uniform float uT, uCalm; uniform vec2 uJoy;
+    });
+  const banner = v.tifo ? tifo() : undefined;
+  if (banner) {
+    const sheets = [1, -1].map((k) => {
+      const g = new THREE.PlaneGeometry(1, 1, 16, 8),
+        p = g.getAttribute("position"),
+        u = g.getAttribute("uv");
+      for (let i = 0; i < p.count; i++) {
+        const a = p.getX(i),
+          b = p.getY(i) + 0.5;
+        u.setY(i, (u.getY(i) + (k > 0 ? 1 : 0)) / 2);
+        p.setXYZ(i, k * (A + 0.2 + b * 3.9), Y0 + 0.35 + b * 2.8, a * k * 12.8);
+      }
+      return g;
+    });
+    put(
+      mergeGeometries(sheets)!,
+      shader(
+        `varying vec2 vU; varying float vL; uniform float uT, uCalm; uniform vec2 uJoy;
       void main(){ vU = uv; vec3 p = position; float j = p.x > 0. ? uJoy.x : uJoy.y, t = uT * (1. - uCalm * .8), a = p.z * 1.1 - t * 2.4 + p.y;
         p.y += sin(a) * (.09 + j * .16); vL = .74 + .13 * cos(a) + j * .12;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
-      "varying vec2 vU; varying float vL; uniform sampler2D uM; void main(){ gl_FragColor = vec4(texture2D(uM, vU).rgb * vL, 1.); }",
-      { uniforms: { uM: { value: tifo } }, side: THREE.DoubleSide },
-    ),
-  );
-  for (const g of sheets) g.dispose();
+        "varying vec2 vU; varying float vL; uniform sampler2D uM; void main(){ gl_FragColor = vec4(texture2D(uM, vU).rgb * vL, 1.); }",
+        { uniforms: { uM: { value: banner } }, side: THREE.DoubleSide },
+      ),
+    );
+    for (const g of sheets) g.dispose();
+  }
 
   // ── the big screens
   let clock = "",
@@ -855,12 +962,12 @@ export function stadium(
       g.fillText(names[i], i * 256 + 128, 253);
     });
   });
-  const faces: THREE.BufferGeometry[] = [],
-    frames: THREE.BufferGeometry[] = [];
-  for (const [s, k, w] of SCREENS) {
-    const [x, z, nx, nz] = at(s, k, 4.5),
+  const faces: THREE.BufferGeometry[] = [];
+  for (const [s, m, w, foot, back] of v.screens) {
+    const k = 0.5 + m / span(s, back),
+      [x, z, nx, nz] = at(s, k, back),
       h = (w * 288) / 512,
-      y = 5.75 + h / 2,
+      y = foot + h / 2,
       place = (g: THREE.BufferGeometry, off: number) =>
         g.rotateY(Math.atan2(-nx, -nz)).translate(x - nx * off, y, z - nz * off);
     faces.push(place(new THREE.PlaneGeometry(w, h), 0.16));
@@ -870,11 +977,18 @@ export function stadium(
       "color",
       new THREE.Float32BufferAttribute(new Float32Array(f.getAttribute("position").count * 3).fill(0.03), 3),
     );
-    frames.push(f);
+    hut.push(f);
+    for (const q of HIGH ? [] : [-1, 1]) {
+      const leg = P(s, k + (q * w * 0.36) / span(s, back), back + 0.1, 0),
+        post = bar(leg, leg.clone().setY(foot), 0.22, WALL);
+      hut.push(post);
+    }
   }
-  put(mergeGeometries(faces)!, keep(new THREE.MeshBasicMaterial({ map: screen, fog: false })));
-  put(mergeGeometries(frames)!, paintwork);
-  for (const g of [...faces, ...frames]) g.dispose();
+  if (faces.length) {
+    put(mergeGeometries(faces)!, keep(new THREE.MeshBasicMaterial({ map: screen, fog: false })));
+  }
+  put(mergeGeometries(hut)!, paintwork);
+  for (const g of [...faces, ...hut]) g.dispose();
 
   // ── floodlights: a bank of bulbs, its glare, and a shaft of lit air
   const bulbs = sheet(256, 96, (g) => {
@@ -898,23 +1012,25 @@ export function stadium(
         .translate(p.x - nx * 0.2, p.y, p.z - nz * 0.2),
     );
     lights.push({ p: p.clone().add(new THREE.Vector3(-nx * 0.5, 0, -nz * 0.5)), a: [1, 5.2, r(), 0] });
+    if (!v.night) continue;
     beam.iP.push(...p);
     beam.iD.push(-nx * 0.34, -1, -nz * 0.34);
   }
-  put(mergeGeometries(banks)!, keep(new THREE.MeshBasicMaterial({ map: bulbs, fog: false })));
+  if (banks.length) put(mergeGeometries(banks)!, keep(new THREE.MeshBasicMaterial({ map: bulbs, fog: false })));
   for (const g of banks) g.dispose();
-  put(
-    many({ iP: [3, beam.iP], iD: [3, beam.iD] }, new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)),
-    shader(
-      `attribute vec3 iP, iD; varying vec2 vU;
+  if (v.night)
+    put(
+      many({ iP: [3, beam.iP], iD: [3, beam.iD] }, new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)),
+      shader(
+        `attribute vec3 iP, iD; varying vec2 vU;
       void main(){ vU = uv; vec4 a = modelViewMatrix * vec4(iP, 1.), d = modelViewMatrix * vec4(iD * 9., 0.);
         vec3 s = normalize(cross(d.xyz, a.xyz)); a.xyz += d.xyz * uv.y + s * position.x * mix(1.6, 7.5, uv.y);
         gl_Position = projectionMatrix * a; }`,
-      `varying vec2 vU; void main(){ float x = max(0., 1. - abs(vU.x * 2. - 1.)); // smoothed edges can read just past 0 and 1
+        `varying vec2 vU; void main(){ float x = max(0., 1. - abs(vU.x * 2. - 1.)); // smoothed edges can read just past 0 and 1
         gl_FragColor = vec4(vec3(.62,.76,1.) * x * x * (3. - 2. * x) * pow(max(0., 1. - vU.y), 1.5) * .2, 1.); }`,
-      { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide },
-    ),
-  ).frustumCulled = false;
+        { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide },
+      ),
+    ).frustumCulled = false;
 
   // ── every small light in one draw: 0 phone torch, 1 floodlight glare, 2 camera flash, 3 flare, 4 its smoke, 5 flame
   for (const k of [1, -1]) {
@@ -931,7 +1047,7 @@ export function stadium(
       [2, 0.12, 2],
       [2, 0.84, 3],
     ] as [Seg, number, number][]) {
-      const [d, y] = low(i),
+      const [d, y] = low(Math.min(i, rowsOn(s) - 1)),
         [x, z] = at(s, q, d);
       burn(x * k, y, z);
     }
@@ -975,7 +1091,7 @@ export function stadium(
           vC = vec4(mix(vec3(1.7,.95,.25), vec3(1.6,.22,.02), a) * on * (1. - a), 0.); vSoft = 2.; }
         vU = position.xy * 2.;
         // unlit ones are folded away so they cost no pixels
-        gl_Position = max(vC.r + vC.g + vC.b, vC.a) > .004 && (iP.z < 13. || uTall > .5) ? face(p, position.xy * size * st) : vec4(2., 2., 2., 1.); }`,
+        gl_Position = max(vC.r + vC.g + vC.b, vC.a) > .004 && (iP.z < ${LZ}.3 || uTall > .5) ? face(p, position.xy * size * st) : vec4(2., 2., 2., 1.); }`,
       `varying vec2 vU; varying vec4 vC; varying float vSoft;
       void main(){ float a = max(0., 1. - length(vU)); gl_FragColor = vC * pow(a, vSoft); }`,
       {
@@ -990,13 +1106,123 @@ export function stadium(
   spark.frustumCulled = false;
   spark.renderOrder = 3;
 
+  // ── painted cards: trees, towers, a ship. They turn to the camera but stay upright
+  const cards = sheet(
+      2048,
+      1024,
+      (g) => {
+        for (const [x, y, w, h, draw] of Object.values(v.cards)) {
+          g.save();
+          g.beginPath();
+          g.rect(x + 2, y + 2, w - 4, h - 4);
+          g.clip();
+          g.translate(x, y);
+          draw(g);
+          g.restore();
+        }
+      },
+      phone ? 0.5 : 1,
+    ),
+    set = { iP: [] as number[], iA: [] as number[], iR: [] as number[], iM: [] as number[] },
+    add: Place = (name, x, z, h, o = {}) => {
+      const [u, t, w, tall] = v.cards[name];
+      set.iP.push(x, o.y ?? 0, z);
+      set.iA.push((h * w) / tall, h, o.at ?? r(), o.sway ?? 0);
+      set.iR.push(u / 2048, 1 - (t + tall) / 1024, w / 2048, tall / 1024);
+      set.iM.push(...(o.go ?? [0, 0, 0]));
+    };
+  v.place(add, r);
+  put(
+    many({ iP: [3, set.iP], iA: [4, set.iA], iR: [4, set.iR], iM: [3, set.iM] }),
+    shader(
+      `attribute vec3 iP, iM; attribute vec4 iA, iR; varying vec2 vU; varying float vD; uniform float uT, uCalm, uTall;
+      void main(){ float t = uT * (1. - uCalm * .8), y = position.y + .5;
+        vec3 p = iP + iM * fract(t * .012 + iA.z), side = normalize(vec3(viewMatrix[0][0], 0., viewMatrix[2][0]));
+        p.y += y * iA.y + min(iA.w, 0.) * sin(t * .8 + iA.z * 9.);
+        p += side * (position.x * iA.x + max(iA.w, 0.) * sin(t * 1.3 + iA.z * 20.) * y * y * .16);
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+        if (iP.z > ${LZ}. && uTall < .5) gl_Position = vec4(2., 2., 2., 1.);
+        vU = iR.xy + uv * iR.zw; vD = gl_Position.w; }`,
+      `varying vec2 vU; varying float vD; uniform sampler2D uM;
+      void main(){ vec4 c = texture2D(uM, vU); float a = (c.a - .5) / max(fwidth(c.a), .0001) + .5;
+        if (a < .05) discard;
+        gl_FragColor = vec4(haze(c.rgb, vD), clamp(a, 0., 1.)); }`,
+      { uniforms: { uM: { value: cards } }, alphaToCoverage: true },
+    ),
+  ).frustumCulled = !far; // one cup can be out of sight, a whole village never is
+
+  // ── strings of little flags, or a cage with a neon rim: both are one strip cut out in the shader
+  const trim = (line: Line, frag: string, more: THREE.ShaderMaterialParameters = {}) => {
+    const m = shader(
+      "varying vec2 vU; varying float vD; void main(){ vU = uv; vec4 m = modelViewMatrix * vec4(position,1.); vD = -m.z; gl_Position = projectionMatrix * m; }",
+      `varying vec2 vU; varying float vD; uniform float uT; uniform vec3 uHome, uAway; ${frag}`,
+      { side: THREE.DoubleSide, ...more },
+    );
+    put(sweep(line, [6, ...FAR, 2]), m);
+    put(sweep(line, NEAR), m, near);
+  };
+  if (v.bunting)
+    trim(
+      [
+        [-0.1, 2.5, ""],
+        [-0.1, 4, ""],
+      ],
+      `void main(){ float x = fract(vU.x / 6.) * 2. - 1., top = .5 + .5 * x * x, k = fract(vU.x * 1.6) * 2. - 1., d = (top - vU.y) * 1.5, n = floor(vU.x * 1.6);
+        if (d < 0. || d > max(.06, .5 * (1. - abs(k)))) discard;
+        vec3 c = d < .05 ? vec3(.95) : mod(n, 4.) < 1. ? vec3(.9,.06,.08) : mod(n, 4.) < 2. ? vec3(1.,.95,.82) : mod(n, 4.) < 3. ? vec3(1.,.62,.04) : vec3(.05,.3,.75);
+        gl_FragColor = vec4(c * (.86 + .14 * k), 1.); }`,
+    );
+  if (v.cage)
+    trim(
+      [
+        [-0.15, 0.9, ""],
+        [-0.15, 6.4, ""],
+      ],
+      `void main(){ float y = vU.y * 5.5; vec2 q = vec2(vU.x + y, vU.x - y) * 2.6, w = fwidth(q), e = abs(fract(q) - .5);
+        vec2 l = smoothstep(.06 + w, vec2(.06), .5 - e); float wire = mix(max(l.x, l.y) * .34, .06, smoothstep(.12, .4, max(w.x, w.y)));
+        float post = smoothstep(.09, .06, abs(fract(vU.x / 4.) - .5) * 4.);
+        vec3 c = mix(vec3(.5,.48,.7), vec3(.2,.14,.34), post); float a = max(wire, post);
+        float r = abs(y - 5.3), tube = smoothstep(.09, .05, r); vec3 n = mix(vec3(1.,.05,.35), vec3(.05,.75,1.), step(.5, fract(vU.x / 24.)));
+        c = mix(c, mix(n * 1.3, vec3(1.), smoothstep(.05, 0., r) * .7), tube); a = max(a, tube);
+        float g = exp(-r * 5.) * .5; gl_FragColor = vec4(c * a + n * g * (1. - a), a); }`,
+      {
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+      },
+    );
+  if (v.snow) {
+    const at: number[] = [];
+    for (let i = 0; i < (phone ? 500 : 900); i++) at.push(r() * 44, r() * 18, r() * 44);
+    // a box of flakes that travels with the camera; small and never close, or they pass for the ball
+    put(
+      many({ iP: [3, at] }),
+      shader(
+        `attribute vec3 iP; varying vec2 vU; uniform float uT, uCalm;
+        void main(){ float t = uT * (1. - uCalm * .8); vec3 half3 = vec3(22., 0., 22.), at = cameraPosition - half3;
+          vec3 p = iP + vec3(t * .7 + sin(t + iP.z) * .5, -t * (1.3 + fract(iP.x * 7.) * .9), t * .2);
+          p = vec3(at.x + mod(p.x - at.x, 44.), mod(p.y, 18.), at.z + mod(p.z - at.z, 44.));
+          vU = position.xy * 2.; gl_Position = face(p, position.xy * (.05 + fract(iP.z * 5.) * .06) * max(1., -(viewMatrix * vec4(p, 1.)).z / 14.));
+          if (gl_Position.w < 9.) gl_Position = vec4(2., 2., 2., 1.); }`,
+        "varying vec2 vU; void main(){ float a = smoothstep(1., .5, length(vU)); gl_FragColor = vec4(vec3(1.), a * .8); }",
+        { transparent: true, depthWrite: false },
+      ),
+    ).frustumCulled = false;
+  }
+
   // ── ticker tape
   const n = calm ? 0 : phone ? 700 : 1300,
     iP: number[] = [],
     iA: number[] = [];
   for (let i = 0; i < n; i++) {
     const shot = i % 5 < 2; // cannons by the goal; the rest falls from the roof
-    iP.push(...(shot ? [LX + 0.6, 0.6, (i % 2 ? 1 : -1) * (LZ - 3)] : [2 + r() * 24, 4 + r() * 12, -16 + r() * 28]));
+    iP.push(
+      ...(shot
+        ? [LX + 0.6, 0.6, (i % 2 ? 1 : -1) * (LZ - 3)]
+        : [2 + r() * (LX + 3), 4 + r() * 12, -LZ - 3 + r() * (LZ * 2 + 3)]),
+    );
     iA.push(r(), r(), r(), shot ? 1 : 0);
   }
   const tape = put(
@@ -1026,7 +1252,7 @@ export function stadium(
   keep({ dispose: () => (live = false) });
   document.fonts
     ?.load(`800 40px ${FONT}`)
-    .then(() => live && [words, cloth, tifo, screen].forEach((t) => t.again()))
+    .then(() => live && [words, cloth, banner, screen, cards].forEach((t) => t?.again()))
     .catch(() => {});
 
   const tint = new THREE.Color(),
@@ -1074,9 +1300,9 @@ export function stadium(
       w.y = (t / 8) % 1;
       const k = s.happy === null ? null : kits[s.happy];
       party.value.set(k?.r ?? 1, k?.g ?? 1, k?.b ?? 1, k ? 1 : 0);
-      glow.value.lerp(k ? tint.copy(k).multiplyScalar(1.5) : tint.set("#3f63e0"), ease(dt, 4));
+      glow.value.lerp(k ? tint.copy(k).multiplyScalar(1.5) : tint.set(v.night ? "#3f63e0" : "#000000"), ease(dt, 4));
       key.target.position.set(Math.round(s.fx), 0, -1);
-      key.position.set(Math.round(s.fx) + 11, 20, 9);
+      key.position.set(Math.round(s.fx) + v.key[2][0], v.key[2][1], v.key[2][2]);
     },
   };
 }

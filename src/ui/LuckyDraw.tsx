@@ -83,24 +83,23 @@ export function LuckyDraw({ name, onLeave }: { name: string; onLeave: () => void
   };
   const [game, setGame] = useState(deal),
     [stage, setStage] = useState<Stage>({ at: "draw" });
-  const settled = useRef(false),
-    kicked = useRef(false);
+  const settled = useRef(false);
   const streak = useGame((g) => g.luckyStreak);
   // fetch the pitch while the reels spin
   useEffect(() => void import("./kick3d").catch(() => {}), []);
   const again = () => {
-    settled.current = kicked.current = false;
+    settled.current = false;
     setGame(deal());
     setStage({ at: "draw" });
   };
-  const settle = (result?: MatchResult) => {
+  const settle = (result?: MatchResult, walked = false) => {
     if (settled.current) return;
     settled.current = true;
     const g = useGame.getState();
     if (!result) {
       // no coins either way; walking off a match you had started is a loss, or a losing score could never end a streak
-      if (kicked.current) g.set({ luckyStreak: 0 });
-      return setStage({ at: "end", walked: kicked.current, pay: 0 });
+      if (walked) g.set({ luckyStreak: 0 });
+      return setStage({ at: "end", walked, pay: 0 });
     }
     const won = result.winner === 0,
       run = won ? g.luckyStreak + 1 : 0,
@@ -112,20 +111,15 @@ export function LuckyDraw({ name, onLeave }: { name: string; onLeave: () => void
   const { draw, rival } = game;
   if (stage.at === "match")
     return (
-      <div
-        onClickCapture={(e) => {
-          if ((e.target as HTMLElement).closest(".pm3-go")) kicked.current = true;
-        }}
-      >
-        <PlayMatch
-          key={game.key}
-          bs={[luckyBidder(name, draw.sides[0]), luckyBidder(rival, draw.sides[1])]}
-          formation={FORMATION}
-          streak={streak}
-          onDone={settle}
-          onSkip={() => settle()}
-        />
-      </div>
+      <PlayMatch
+        key={game.key}
+        bs={[luckyBidder(name, draw.sides[0]), luckyBidder(rival, draw.sides[1])]}
+        formation={FORMATION}
+        streak={streak}
+        quick
+        onDone={(r) => settle(r)}
+        onSkip={(started) => settle(undefined, started)}
+      />
     );
   if (stage.at === "end")
     return <End draw={draw} names={[name, rival]} stage={stage} onAgain={again} onLeave={onLeave} />;

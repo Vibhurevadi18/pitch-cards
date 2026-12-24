@@ -440,6 +440,12 @@
   font-weight: 700;
   text-shadow: none;
 }
+/* a tall screen has the goal up there: keep it in view */
+@media (max-aspect-ratio: 1 / 1) {
+  .pm3-say .tip {
+    top: calc(255px + var(--sat));
+  }
+}
 .pm3-say .big {
   width: 100%;
   max-width: none;
