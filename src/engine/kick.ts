@@ -368,7 +368,7 @@ export class Kick {
       ? clamp(
           this.skill[side] +
             (this.score[side ? 0 : 1] - this.score[side]) * LEAD +
-            Math.max(0, this.form[side ? 0 : 1] - 0.5) * FORM,
+            Math.max(0, this.form[side ? 0 : 1] - 0.7) * FORM,
           -0.6,
           TOP,
         )
