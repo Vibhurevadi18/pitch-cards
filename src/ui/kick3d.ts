@@ -109,6 +109,7 @@ export async function makeKick(
   let tall = false,
     onFrame: (dt: number) => Kick | undefined = () => undefined,
     time = 0,
+    bank = 0,
     cut = true;
   const st = makeStage(
       el,
@@ -300,16 +301,21 @@ export async function makeKick(
       eye.set(Math.max(-LX - 3, Math.min(LX - 14, fx - 8)), 6, fz * 0.82);
       look.set(fx + 1, 0.6, fz * 0.9);
     } else if (tall) {
-      // high and well back, so most of the width is in the picture; the thumbs cover the bottom quarter,
-      // so the ball sits a little under the middle, and near your own goal the keeper stays above them
-      const high = 17,
-        x = Math.max(-LX - 3, Math.min(LX - 16, fx - 15.5)),
-        home = Math.max(0, Math.min(1, (-fx - 8) / 8)),
-        ball = Math.atan2(high, fx - x) - 0.14,
-        down = ball + (Math.max(ball, 1.12) - ball) * home;
-      // part of the way across with him: the man and the goal both stay in
-      eye.set(x, high, fz * 0.65);
-      look.set(x + high / Math.tan(down), 0, fz * 0.65);
+      // over your team's shoulder: lower and closer the nearer you get to their goal, higher over your own box,
+      // where the keeper has to stay above the thumbs
+      const home = Math.max(0, Math.min(1, (-fx - 7) / 8)),
+        near = Math.max(0, Math.min(1, (fx + 2) / 16)),
+        high = 13 - near * 3 + home * 3,
+        x = Math.max(-LX - 3, fx - 13 + near * 2),
+        ball = Math.atan2(high, fx - x) - 0.17,
+        down = ball + (Math.max(ball, 1.1) - ball) * home,
+        // across with him, never more than a step or two behind: he stays in the picture on the wing,
+        // and the view turns a little towards the goal as it gets close
+        side = fz - Math.max(-2.6, Math.min(2.6, fz * 0.35)),
+        turn = Math.max(-1.5, Math.min(1.5, fz * 0.3)) * near;
+      eye.set(x, high, side);
+      look.set(x + high / Math.tan(down), 0, side - turn);
+      bank += (Math.max(-1, Math.min(1, b.vz / 9)) * 0.035 - bank) * (1 - Math.exp(-dt * 3));
     } else {
       // a held shot or a goal: lean towards the goal so the aim star stays in the picture
       const // on a phone the buttons lie over that corner: go further along, or they hide the goal
@@ -317,7 +323,12 @@ export async function makeKick(
         // from far out the lean is longer, but he stays in the picture too
         cx = Math.max(
           -LX + 9,
-          Math.min(LX - near, k.charge[0] ? Math.max(fx * 0.95 + 4, Math.min(10, fx + 9)) : fx * 0.95),
+          Math.min(
+            LX - near,
+            k.charge[0]
+              ? Math.max(fx * 0.95 + 4, Math.min(10, fx + 9))
+              : fx * 0.95 + (phone ? Math.max(0, fx - 4) * 0.4 : 0),
+          ),
         );
       eye.set(cx, star ? 4.2 : 6.6, star ? fz + 9.5 : 17.5 + fz * 0.25 + Math.max(0, fz - 8) * 0.8); // back a step from the near boards
       look.set(cx + (star ? 0 : (fx - cx) * 0.3), star ? 2.1 : 2, star ? fz : -2.5 + fz * 0.45);
@@ -330,9 +341,10 @@ export async function makeKick(
     const f = 1 - Math.exp(-dt * 4.2);
     cam.position.lerp(eye, f);
     lookNow.lerp(look, f);
-    cam.fov = (tall ? 62 : phone ? 46 : 43) * (1 - juice.punch * 0.08);
+    cam.fov = (tall ? 66 : phone ? 46 : 43) * (1 - juice.punch * 0.08);
     cam.updateProjectionMatrix();
     cam.lookAt(lookNow);
+    if (tall && !calm && !star && !k.spot) cam.rotateZ(bank);
     const { shake } = juice;
     if (shake && !calm) {
       cam.rotation.x += Math.sin(time * 71) * shake * shake * 0.02;

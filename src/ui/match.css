@@ -241,20 +241,21 @@
 }
 .pm3-btns button {
   position: absolute;
-  right: calc(var(--x) - 33px + var(--sar));
-  bottom: calc(var(--y) - 33px + var(--sab));
+  right: calc(var(--x) + var(--sar));
+  bottom: calc(var(--y) + var(--sab));
+  translate: 50% 50%;
   display: grid;
   place-content: center;
   justify-items: center;
-  width: 66px;
-  height: 66px;
+  width: 58px;
+  height: 58px;
   padding: 0;
   border: 2.5px solid rgba(255, 255, 255, 0.75);
   border-radius: 50%;
   background: var(--glass);
   color: #fff;
   font:
-    800 18px / 1 "Saira Condensed",
+    800 17px / 1 "Saira Condensed",
     var(--ff);
   pointer-events: auto;
   touch-action: none;
@@ -262,38 +263,35 @@
 }
 /* an arc round the thumb that rests on Shoot */
 .pm3-btns .shoot {
-  --x: 50px;
-  --y: 54px;
-  width: 92px;
-  height: 92px;
+  --x: 60px;
+  --y: 64px;
+  width: 96px;
+  height: 96px;
   border-color: #fff3cf;
   background: var(--amber);
   color: #1b1204;
   font-size: 23px;
 }
+/* the other four sit on one arc round it, a thumb-width apart */
 .pm3-btns .pass {
-  --x: 157px;
-  --y: 44px;
+  --x: 184px;
+  --y: 58px;
 }
 .pm3-btns .lob {
-  --x: 132px;
-  --y: 117px;
+  --x: 167px;
+  --y: 126px;
 }
 .pm3-btns .burst {
-  --x: 60px;
-  --y: 153px;
+  --x: 47px;
+  --y: 187px;
 }
-/* small, and outside the arc: a long way from Shoot */
 .pm3-btns .jump {
-  --x: 122px;
-  --y: 183px;
-  width: 54px;
-  height: 54px;
-  font-size: 16px;
+  --x: 116px;
+  --y: 174px;
 }
 .pm3-btns .star {
-  --x: 64px;
-  --y: 236px;
+  --x: 70px;
+  --y: 266px;
   width: 82px;
   height: 82px;
   border: 0;
@@ -560,6 +558,7 @@
 .pm3:not(.by-touch) .pm3-btns button {
   position: relative;
   inset: auto;
+  translate: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -624,7 +623,7 @@
     bottom: calc(14px + var(--sab));
   }
   .pm3-btns .star {
-    --x: 238px;
+    --x: 264px;
     --y: 60px;
   }
   .pm3-say p {
@@ -862,4 +861,9 @@
 }
 .pm3-skip:disabled {
   visibility: hidden;
+}
+@media (max-width: 350px) {
+  .by-touch .pm3-btns {
+    zoom: 0.84;
+  }
 }
