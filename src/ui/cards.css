@@ -279,7 +279,7 @@
   display: flex;
   align-items: baseline;
   gap: calc(var(--w) * 0.008);
-  color: var(--on, var(--ln));
+  color: #fff;
 }
 .ih-stats em {
   font:
@@ -299,7 +299,7 @@
   bottom: 8%;
   display: flex;
   justify-content: space-between;
-  color: var(--on, var(--ln));
+  color: #fff;
   font:
     700 calc(var(--w) * 0.05) / 1 "Saira Condensed",
     sans-serif;
@@ -384,32 +384,18 @@
 .p-duo .ih-scene {
   --p2: #fff;
 }
-/* foil covers: metal trim, its own colour per tier */
-.card.p-foil .cf {
-  background: linear-gradient(
-    125deg,
-    var(--f1),
-    var(--f2) 18%,
-    var(--f3) 34%,
-    var(--f1) 48%,
-    var(--f2) 62%,
-    var(--f3) 80%,
-    var(--f1)
-  );
-}
+/* specials: their own colours, used by the art */
 .card.t-rare_gold {
   --f1: #ffd23f;
   --f2: #fff6cf;
   --f3: #e39a0c;
 }
 .card.t-totw {
-  --on: #ffd45c;
   --f1: #2a2833;
   --f2: #6d6a7c;
   --f3: #17151f;
 }
 .card.t-toty {
-  --on: #fff;
   --f1: #2f6bff;
   --f2: #7fa6ff;
   --f3: #1230a8;
@@ -446,23 +432,9 @@
 }
 /* midnight edition */
 .card.t-goat.ih {
-  --on: #ffd45c;
   --paper: #0c1030;
   --ac: #ffd45c;
   --slab: #0a0c22;
-}
-.card.p-night .cf {
-  border-color: #ffd45c;
-}
-
-.card.p-night .cf {
-  /* a few stars on the midnight paper */
-  background:
-    radial-gradient(circle at 48% 5%, #fff 0 0.5%, transparent 0.8%),
-    radial-gradient(circle at 57% 2.5%, #ffd45c 0 0.35%, transparent 0.6%),
-    radial-gradient(circle at 88% 4%, #fff 0 0.6%, transparent 0.9%),
-    radial-gradient(circle at 95% 8.5%, #ffd45c 0 0.4%, transparent 0.7%),
-    radial-gradient(circle at 78% 7%, #fff 0 0.3%, transparent 0.5%), var(--paper);
 }
 .p-night .ih-panel {
   background: #ffd45c;
@@ -530,8 +502,7 @@
   filter: none;
 }
 .card.siu .siu-edge {
-  padding: calc(var(--w) * 0.02);
-  background: #ffd45c;
+  background: #fff;
 }
 .card.siu .siu-ovr {
   font:

@@ -138,23 +138,6 @@
     top: 29.5%;
   }
 }
-/* foils run from pale to dark under the text: a tinted plate keeps every figure readable */
-.card.p-foil .ih-stats {
-  background: var(--plate, rgba(255, 255, 255, 0.55));
-}
-.card.t-totw.ih,
-.card.t-toty.ih {
-  --plate: rgba(12, 16, 52, 0.62);
-}
-@container (min-width: 200px) {
-  .card.p-foil .ih-foot {
-    left: 3%;
-    right: 3%;
-    padding: calc(var(--w) * 0.008) 2%;
-    bottom: 4%;
-    background: var(--plate, rgba(255, 255, 255, 0.55));
-  }
-}
 /* medium cards: the strip takes the footer's place; only "In form" stays, tucked over the slab */
 @container (min-width: 140px) and (max-width: 199px) {
   .card.ih .ih-slab {

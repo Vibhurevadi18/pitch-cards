@@ -106,48 +106,37 @@
   transform: skewX(-9deg);
 }
 
-/* ── frame ── */
-/* cheap covers: the ink border is a drawing with chips knocked out, so the paper shows through */
-.card.ih:is(.p-news, .p-duo) .cf {
-  border-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='716' height='1000'%3E%3Cpath fill='%2315131f' fill-rule='evenodd' d='M29 0H687A29 29 0 0 1 716 29V971A29 29 0 0 1 687 1000H29A29 29 0 0 1 0 971V29A29 29 0 0 1 29 0zM29 14A15 15 0 0 0 14 29V971A15 15 0 0 0 29 986H687A15 15 0 0 0 702 971V29A15 15 0 0 0 687 14zM30 -3L34 12L39 9L44 13L48 -3zM73 -3L79 8L88 5L95 8L103 -3zM132 -3L133 4L136 2L138 5L140 -3zM409 -3L415 7L422 5L429 8L435 -3zM591 -3L597 7L606 5L614 11L621 -3zM648 -3L650 7L653 5L656 7L658 -3zM719 30L707 34L710 39L706 44L719 48zM719 78L712 82L711 87L709 91L719 96zM719 119L707 125L709 132L706 139L719 145zM719 258L712 259L711 262L708 264L719 266zM719 312L710 313L709 316L707 318L719 320zM719 601L710 603L713 605L710 607L719 609zM719 741L712 746L711 754L709 760L719 767zM686 1003L682 994L677 996L672 991L668 1003zM645 1003L643 993L640 997L637 992L635 1003zM610 1003L606 994L601 995L596 992L592 1003zM574 1003L569 994L561 995L555 991L548 1003zM411 1003L409 995L407 996L405 995L403 1003zM202 1003L201 996L198 996L196 994L194 1003zM-3 970L4 968L4 965L7 962L-3 960zM-3 948L6 942L4 933L9 925L-3 918zM-3 903L6 897L6 888L11 881L-3 873zM-3 844L7 842L6 840L10 838L-3 836zM-3 548L5 547L4 544L8 542L-3 540zM-3 334L5 329L5 321L6 315L-3 308zM-3 234L8 231L5 227L9 223L-3 220zM-3 175L5 173L5 171L8 169L-3 167z'/%3E%3C/svg%3E")
-    14 / calc(var(--w) * 0.02) stretch;
+/* ── frame: the drawing runs to the edge, inside one white line and the ink; no margins, no metal ── */
+.card.ih.ih .cf {
+  background: var(--ln);
+  border-color: var(--ln);
 }
-
-/* foil covers: a struck keyline just inside the ink */
-.card.p-foil .cf::after,
-.card.p-night .cf::after {
+.card.ih.ih .cf::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 2;
   border-radius: calc(var(--w) * 0.022);
-  box-shadow:
-    inset 0 0 0 calc(var(--w) * 0.008) color-mix(in oklab, var(--f2, #ffd45c) 80%, transparent),
-    inset 0 0 0 calc(var(--w) * 0.013) color-mix(in oklab, var(--ln) 60%, transparent);
+  box-shadow: inset 0 0 0 calc(var(--w) * 0.012) #fff;
   pointer-events: none;
 }
-
-/* specials: etched foil in the margins and a light that follows the pointer or the tilt; it rests when nobody moves it */
-.card.ih.p-foil:not(.t-rare_gold) .cf {
-  background:
-    radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.85), transparent 42%),
-    repeating-linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0.22) 0 calc(var(--w) * 0.006),
-      transparent 0 calc(var(--w) * 0.022)
-    ),
-    linear-gradient(
-      115deg,
-      var(--f1),
-      var(--f2) 18%,
-      var(--f3) 34%,
-      var(--f1) 50%,
-      var(--f2) 66%,
-      var(--f3) 82%,
-      var(--f1)
-    )
-    var(--mx) 0 / 180% 100%;
+.card.ih .ih-panel {
+  clip-path: none;
 }
+.card.ih .ih-scene {
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 0 86%);
+}
+.card.ih .face.photo {
+  clip-path: none;
+}
+.card.ih .ih-slab::before {
+  --cut: 120%;
+}
+.ih-stats {
+  color: #fff;
+}
+
+/* specials: a light that follows the pointer */
 .card.ih:is(.p-foil:not(.t-rare_gold), .p-night) .cf::before {
   content: "";
   position: absolute;
