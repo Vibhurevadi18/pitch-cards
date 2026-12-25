@@ -227,8 +227,8 @@ function build(ac: AudioContext, out: AudioNode) {
     /** 0 a quiet spell, 1 everybody up: equal power, so there is no dip on the way */
     crowd: (v: number) => {
       const t = ac.currentTime;
-      calm.gain.setTargetAtTime(Math.cos((v * Math.PI) / 2) * 0.5, t, 0.5);
-      hot.gain.setTargetAtTime(Math.sin((v * Math.PI) / 2) * 0.8, t, 0.5);
+      calm.gain.setTargetAtTime(Math.cos((v * Math.PI) / 2) * 0.24, t, 0.5);
+      hot.gain.setTargetAtTime(Math.sin((v * Math.PI) / 2) * 0.32, t, 0.5);
     },
     end: () => {
       const t = ac.currentTime;
@@ -286,7 +286,7 @@ export function makeMatchSound() {
       if (t >= due) {
         due = t + 0.1;
         const near = k.phase === "play" ? clamp((Math.abs(b.x) - LX * 0.45) / (LX * 0.5)) : 0;
-        s.bus.gain.setTargetAtTime(on ? 1 : 0, t, 0.15);
+        s.bus.gain.setTargetAtTime(on ? 0.6 : 0, t, 0.15);
         s.crowd(clamp(clamp(hype) * 0.55 + near * 0.25 + heat));
       }
       if (!on) return;
@@ -300,15 +300,15 @@ export function makeMatchSound() {
       if (since === 0) {
         const act = (Object.keys(STRIKE) as Act[]).find((x) => beats.has(x)),
           [group, rate, g] = (act && STRIKE[act]) ?? ["hard", 1, 1];
-        once("ball", 0.09, () => play(group, { rate, g: g * (0.6 + 0.4 * clamp((speed - 8) / 22)), pan }));
+        once("ball", 0.09, () => play(group, { rate, g: g * (0.85 + 0.5 * clamp((speed - 8) / 22)), pan }));
       } else if (beats.has("pass"))
         once("ball", 0.09, () =>
-          play("soft", { rate: b.vy > 5 ? 0.9 : 1, g: 0.45 + 0.3 * clamp((speed - 8) / 20), pan }),
+          play("soft", { rate: b.vy > 5 ? 0.9 : 1, g: 0.6 + 0.35 * clamp((speed - 8) / 20), pan }),
         );
       else if (beats.has("touch")) once("ball", 0.12, () => play("soft", { rate: 1.12, g: 0.2, pan }));
       if (boards && !beats.has("post"))
         once("boards", 0.15, () => play("boards", { g: 0.2 + 0.5 * clamp(came / 25), pan }));
-      if (beats.has("post")) once("post", 0.4, () => play("post", { g: 0.7, pan }));
+      if (beats.has("post")) once("post", 0.4, () => play("post", { g: 1, pan }));
       if (beats.has("tackle")) once("tackle", 0.2, () => play("soft", { rate: 0.85, g: 0.6, pan }));
 
       if (beats.has("gold")) once("gold", 0.4, () => notes([G5, B5], 0.09, 0.06));
@@ -325,22 +325,22 @@ export function makeMatchSound() {
         );
       if (beats.has("goal")) {
         const ours = k.men[k.scorer].side === 0;
-        play("net", { g: 0.7, pan });
+        play("net", { g: 1, pan });
         // the bed swells first and the roar grows out of it
-        if (ours) play("roar", { g: 1, attack: 0.25, ...lean });
-        else play("groan", { g: 0.8, attack: 0.1, ...lean });
-        heat = ours ? 1.2 : -0.6;
+        if (ours) play("roar", { g: 0.75, attack: 0.25, ...lean });
+        else play("groan", { g: 0.5, attack: 0.1, ...lean });
+        heat = ours ? 1 : -0.6;
       } else if (k.phase === "over" && beats.has("whistle"))
-        play("applause", { g: 0.8, attack: 1.2, wait: 0.6, crowd: true });
+        play("applause", { g: 0.5, attack: 1.2, wait: 0.6, crowd: true });
       else if (beats.has("save") && b.x < 0) {
         // our keeper: hands together for him
-        once("clapping", 5, () => play("applause", { g: 0.7, attack: 0.3, ...lean }));
+        once("clapping", 5, () => play("applause", { g: 0.4, attack: 0.3, ...lean }));
         heat = Math.max(heat, 0.4);
       } else if (wide || beats.has("save") || beats.has("post")) {
-        once("ooh", 2, () => play("ooh", { g: 0.75, attack: 0.08, ...lean }));
+        once("ooh", 2, () => play("ooh", { g: 0.42, attack: 0.08, ...lean }));
         heat = Math.max(heat, 0.45);
       } else if (FLAIR.some((x) => beats.has(x))) {
-        once("ooh", 2, () => play("ooh", { g: 0.35, attack: 0.2, ...lean }));
+        once("ooh", 2, () => play("ooh", { g: 0.2, attack: 0.2, ...lean }));
         heat = Math.max(heat, 0.35);
       } else if (beats.has("skill")) heat = Math.max(heat, 0.25);
     },
