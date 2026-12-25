@@ -294,6 +294,8 @@ export class Kick {
   got?: { side: 0 | 1; kind: Power };
   beats: Beat[] = [];
   scorer = -1;
+  /** one man and a keeper (engine/snow.ts): no power-ups, and the keeper stays as good as he was */
+  drill = false;
   private last = -1; // last to touch it
   private lastOf: [number, number] = [SIZE - 1, 2 * SIZE - 1];
   private lock = 0; // the kicker cannot collect his own ball at once
@@ -364,7 +366,7 @@ export class Kick {
   /** An unsteered rival's skill against a person: he digs in when behind or up against somebody who can play, and
       eases off when ahead. */
   private wit = (side: 0 | 1) =>
-    this.steered[side ? 0 : 1] && !this.steered[side]
+    !this.drill && this.steered[side ? 0 : 1] && !this.steered[side]
       ? clamp(
           this.skill[side] +
             (this.score[side ? 0 : 1] - this.score[side]) * LEAD +
@@ -523,7 +525,7 @@ export class Kick {
       this.fire[side] = Math.max(0, this.fire[side] - dt);
       if (!sticks[side] && this.men[this.owner]?.side === side) this.light(side);
     }
-    this.gifts(dt);
+    if (!this.drill) this.gifts(dt);
     this.men.forEach((m, i) => {
       m.stun = Math.max(0, m.stun - dt);
       if (m.role && this.frozen(m.side)) {

@@ -21,7 +21,7 @@ Built with React 19, TypeScript, Vite, Zustand and three.js. The game runs in th
 | **Auction** | Same budget, same formation, one rival. Bid live or sealed for each player, then make the key calls as the two XIs play. |
 | **My XI** | Build a team from your own cards and take on a friend's. |
 | **Combined XI** | Pick two clubs and vote position by position for who starts. |
-| **Quiz** | Name the player from their career path, alone or in a duel. |
+| **Quiz** | Name the player from their career path, alone or in a duel. Snow Goals: seven questions a day, and whoever you name takes the shot. |
 | **Packs** | Spend coins on foil packs. A pity timer guarantees a big pull after a dry streak. |
 | **Objectives** | Goals, XP levels and squad-building challenges that trade cards for packs. |
 | **Collection** | Browse, sort and sell your cards. |

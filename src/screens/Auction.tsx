@@ -563,7 +563,7 @@ function GuestGame({ code, name, onLeave }: { code: string; name: string; onLeav
   );
 }
 
-const SITE = "https://transferwindowfc.vercel.app";
+export const SITE = "https://transferwindowfc.vercel.app";
 /** Share text, through the phone's share sheet when there is one, else WhatsApp or the clipboard. */
 export function shareOut(text: string, url: string, setDone: (s: string) => void) {
   if (navigator.share) {

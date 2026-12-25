@@ -1,0 +1,171 @@
+/* Snow Goals, over the live match's own screen (ui/match.css) */
+.pm3 .snow-top {
+  position: absolute;
+  inset: calc(14px + var(--sat)) calc(16px + var(--sar)) auto calc(16px + var(--sal));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.snow-top ol {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.snow-top li {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(7, 10, 20, 0.55);
+}
+.snow-top .in {
+  background: #ffd84a;
+}
+.snow-top .out {
+  opacity: 0.45;
+}
+.snow-top .now {
+  background: #fff;
+}
+.snow-top > b {
+  margin-right: auto;
+  font-size: 20px;
+  text-shadow: 0 1px 6px #000;
+}
+.pm3 .snow-top .pm3-skip {
+  position: static;
+  width: auto;
+  margin: 0;
+}
+.snow-box {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 28px));
+  max-height: calc(100% - 120px);
+  overflow: auto;
+  padding: 26px;
+  border-radius: 14px;
+  background: rgba(8, 20, 38, 0.93);
+  text-align: center;
+  touch-action: auto;
+}
+.snow-box.typing {
+  overflow: visible;
+}
+.snow-box h2 {
+  margin: 6px 0 10px;
+  font: 800 clamp(24px, 5.4vw, 34px) / 1.1 var(--ff);
+  text-wrap: balance;
+}
+.snow-box p {
+  margin: 0 0 12px;
+  color: #cfe0ef;
+  font: 500 16px / 1.45 var(--ff);
+}
+.snow-box svg {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.15em;
+}
+.snow-box small {
+  color: #9fd4f5;
+  font-size: 17px;
+}
+.snow-box .pm3-go {
+  position: static;
+  margin: 8px auto 0;
+}
+.snow-box input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.snow-clock {
+  height: 8px;
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.snow-clock i {
+  display: block;
+  height: 100%;
+  background: #7fd0ff;
+  transform-origin: left;
+}
+.snow-clock.late i {
+  background: #ff6a50;
+}
+.snow-box .snow-no {
+  min-height: 1.45em;
+  margin: 10px 0 0;
+  color: #ffb9ab;
+}
+.snow-call {
+  position: absolute;
+  left: 50%;
+  top: calc(64px + var(--sat));
+  translate: -50%;
+  display: grid;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: rgba(8, 20, 38, 0.88);
+  text-align: center;
+}
+.snow-call b {
+  font: 800 24px / 1.1 var(--ff);
+}
+.snow-call span {
+  color: #9fd4f5;
+  font-size: 18px;
+}
+.pm3.snow .pm3-meter {
+  bottom: calc(136px + var(--sab));
+}
+.pm3.snow .pm3-meter[hidden] {
+  display: none;
+}
+.snow-shoot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(24px + var(--sab));
+  translate: -50%;
+  display: grid;
+  gap: 4px;
+  width: min(360px, calc(100% - 32px));
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffd84a;
+  color: #14100a;
+  font: 800 22px / 1.1 var(--ff);
+  touch-action: none;
+}
+.snow-shoot small {
+  font: 600 14px / 1.2 var(--ff);
+}
+.snow-shoot:active {
+  background: #ffe88f;
+}
+.snow-gift {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+.snow-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.snow-row .pm3-go {
+  margin: 0;
+}
