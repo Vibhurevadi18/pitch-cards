@@ -126,6 +126,8 @@ Riyad Mahrez: https://commons.wikimedia.org/wiki/File:M%27Bolhi_et_Mahrez.jpg (b
 Federico Dimarco: https://commons.wikimedia.org/wiki/File:FC_Salzburg_gegen_Inter_Mailand_(Testspiel_2023-08-09)_73_-_Federico_Dimarco_(cropped).jpg (by Original: Werner100359 / Derivative work: Danyele, CC BY-SA 4.0)
 Matías Soulé: https://commons.wikimedia.org/wiki/File:Soul%C3%A9_ASRoma_2025_(cropped).jpeg (by Original: LittleWhites / Derivative work: Danyele, CC BY-SA 4.0)
 Isco: https://commons.wikimedia.org/wiki/File:Isco_-_Atletico_Madrid_9.jpg (by LauraHale, CC BY-SA 3.0)
+Park Ji-sung (legend card): https://commons.wikimedia.org/wiki/File:Ji-Sung_Park_vs_Fulham_(cropped).jpg (by Magnus D, CC BY 2.0)
+Nick Pope: https://commons.wikimedia.org/wiki/File:Nick_Pope_07112026_(1).jpg (by Timmy96, CC0)
 
 More photo credits (Home and packs): /stars/CREDITS.txt
 Match player body: "3D Male Base (Rigged)" by orange-juice-games.itch.io / BoQsc, https://github.com/BoQsc/Godot-Male-Base-Mesh (CC0)
