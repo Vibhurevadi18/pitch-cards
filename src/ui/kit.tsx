@@ -137,7 +137,7 @@ export function sfx(
 }
 
 /** Not autoFocus: that moves the focus before the dialog opens, and the browser then forgets where to put it back. */
-const openModal = (d: HTMLDialogElement | null) => {
+export const openModal = (d: HTMLDialogElement | null) => {
   d?.showModal();
   d?.querySelector<HTMLElement>(".row .btn, .sidehead .btn")?.focus({ preventScroll: true });
 };

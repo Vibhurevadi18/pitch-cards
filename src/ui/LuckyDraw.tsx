@@ -21,6 +21,7 @@ import { POS_GROUP } from "../engine/ratings";
 import { mulberry32 } from "../engine/rng";
 import { useGame } from "../store";
 import { CardBack, CardView, cutUrl } from "./CardView";
+import { Grounds } from "./Grounds";
 import { Coin, focusStill, sfx } from "./kit";
 import { Confetti, glowOf } from "./PackOpening";
 import { PlayMatch } from "./PlayMatch";
@@ -359,6 +360,7 @@ function Reels({
       <footer>
         {ready ? (
           <>
+            <Grounds streak={streak} />
             <button className="lk-go" ref={go} onClick={onGo}>
               Kick off
             </button>

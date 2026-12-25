@@ -1,3 +1,15 @@
+@font-face {
+  font-family: "Lilita One";
+  src: url("/fonts/lilita-ext.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+0304, U+0308, U+1E00-1EFF;
+}
+@font-face {
+  font-family: "Lilita One";
+  src: url("/fonts/lilita.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
 /* VOICE  match-night TV graphics: loud numbers, quiet chrome
    IDEA   a stadium under floodlights; cards are the only things that shine
    COLOUR near-black pitch navy; tier colours live only on cards; lime = go / win; coral = danger / loss; gold = coins, rewards
@@ -8459,33 +8471,3 @@ a.btn {
 }
 
 /* the way into Snow Goals, on the Quiz tab */
-.snowcta {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 16px;
-  width: 100%;
-  margin-bottom: 16px;
-  padding: 18px 20px;
-  border: 0;
-  border-radius: 12px;
-  background: linear-gradient(100deg, #1d5fa8, #4aa3d8 60%, #d9f0fb);
-  color: #fff;
-  text-align: left;
-  cursor: pointer;
-}
-.snowcta b {
-  font: 800 26px / 1 var(--ff);
-}
-.snowcta em {
-  grid-area: 1 / 2 / 3 / 3;
-  align-self: center;
-  padding: 10px 22px;
-  border-radius: 8px;
-  background: #fff;
-  color: #0d2c4d;
-  font: 800 17px / 1 var(--ff);
-}
-.snowcta:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
-}

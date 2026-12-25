@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import type { Card } from "../engine/catalog";
 import { BALL, BAR, GOAL, LX, SIZE, type Kick } from "../engine/kick";
-import { venueOf } from "../engine/rivals";
+import { darkAt, venueOf, type GroundId } from "../engine/rivals";
 import { hash } from "../engine/rng";
 import { CUTS, loadBodies, ramp, type Footballer } from "./body3d";
 import { makeFx } from "./fx3d";
@@ -102,6 +102,8 @@ export async function makeKick(
   names: [string, string],
   kit: [string, string],
   calm: boolean,
+  venue: GroundId = venueOf(names[1]),
+  night = darkAt(venue),
 ) {
   const phone = !matchMedia("(pointer: fine)").matches;
   let tall = false,
@@ -124,7 +126,7 @@ export async function makeKick(
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  const ground = stadium(scene, keep, phone, { home: "#1f9e8c", away: kit[0], names, calm, venue: venueOf(names[1]) }),
+  const ground = stadium(scene, keep, phone, { home: "#1f9e8c", away: kit[0], names, calm, venue, night }),
     nets = [goal(scene, keep, 1), goal(scene, keep, -1)],
     pickups = makePickups(scene, keep, calm),
     effects = makeFx(scene, keep, calm);
@@ -282,27 +284,36 @@ export async function makeKick(
     ball.rotation.z -= b.vx * dt * 5;
     ball.rotation.x += b.vz * dt * 5;
     const a = k.men[k.active[0]];
-    you.g.visible = k.phase === "play" || k.phase === "ready";
+    you.g.visible = !k.spot && (k.phase === "play" || k.phase === "ready");
     you.g.position.set(a.x, 0, a.z);
     you.tip.position.y = 2.85 * men[k.active[0]].root.scale.y + Math.sin(time * 6) * 0.08;
     // the camera: from the touchline on a wide screen, from behind your goal on a tall one
     const star = party && (k.phase === "over" || k.t > 0.6) && k.men[k.scorer],
       fx = star ? star.x : b.x,
       fz = star ? star.z : b.z;
-    if (tall) {
-      // deep in your own half, drop and look up the pitch: otherwise it is all grass
-      const deep = star ? 0 : Math.max(0, Math.min(1, (-fx - 7) / 10)),
-        // near their goal with it, or lining up a shot: step out behind him so the goal is not off the side
-        lean = star || k.men[k.owner]?.side !== 0 ? 0 : k.charge[0] ? 1 : Math.max(0, Math.min(1, (fx - 6) / 8));
-      eye.set(
-        Math.max(-LX - 3, Math.min(LX - 14, fx - (star ? 8 : 12.5))),
-        (star ? 6 : 10.5) - deep * 2.5,
-        fz * (0.82 + lean * 0.3),
-      );
-      look.set(star ? fx + 1 : fx + 3 + deep * 6, 0.6, fz * (0.9 - lean * 0.3));
+    if (k.spot) {
+      // penalties: over the taker's shoulder, whoever he is
+      const s = k.spot;
+      eye.set(s * (LX - (tall ? 15 : 12.2)), tall ? 4.6 : 3.3, 0);
+      look.set(s * LX, tall ? 0.7 : -0.1, 0);
+    } else if (tall && star) {
+      eye.set(Math.max(-LX - 3, Math.min(LX - 14, fx - 8)), 6, fz * 0.82);
+      look.set(fx + 1, 0.6, fz * 0.9);
+    } else if (tall) {
+      // high and well back, so most of the width is in the picture; the thumbs cover the bottom quarter,
+      // so the ball sits a little under the middle, and near your own goal the keeper stays above them
+      const high = 17,
+        x = Math.max(-LX - 3, Math.min(LX - 16, fx - 15.5)),
+        home = Math.max(0, Math.min(1, (-fx - 8) / 8)),
+        ball = Math.atan2(high, fx - x) - 0.14,
+        down = ball + (Math.max(ball, 1.12) - ball) * home;
+      // part of the way across with him: the man and the goal both stay in
+      eye.set(x, high, fz * 0.65);
+      look.set(x + high / Math.tan(down), 0, fz * 0.65);
     } else {
       // a held shot or a goal: lean towards the goal so the aim star stays in the picture
-      const near = k.phase === "goal" || k.charge[0] ? 7 : 9,
+      const // on a phone the buttons lie over that corner: go further along, or they hide the goal
+        near = phone ? 2 : k.phase === "goal" || k.charge[0] ? 7 : 9,
         // from far out the lean is longer, but he stays in the picture too
         cx = Math.max(
           -LX + 9,
@@ -319,7 +330,7 @@ export async function makeKick(
     const f = 1 - Math.exp(-dt * 4.2);
     cam.position.lerp(eye, f);
     lookNow.lerp(look, f);
-    cam.fov = (tall ? 58 : 43) * (1 - juice.punch * 0.08);
+    cam.fov = (tall ? 62 : phone ? 46 : 43) * (1 - juice.punch * 0.08);
     cam.updateProjectionMatrix();
     cam.lookAt(lookNow);
     const { shake } = juice;
@@ -340,8 +351,9 @@ export async function makeKick(
       fx,
       fz,
       score: k.score,
-      clock: `${Math.min(90, Math.floor(k.time))}'`,
-      tall,
+      clock: k.spot ? "PENS" : `${Math.min(90, Math.floor(k.time))}'`,
+      // behind the taker the near stand is in the picture
+      tall: tall || !!k.spot,
     });
   }
   st.start();

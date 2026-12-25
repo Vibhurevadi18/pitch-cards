@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { squadOf, type Bidder, type MatchResult } from "../engine/auction";
 import type { Card } from "../engine/catalog";
-import { rivalFor } from "../engine/rivals";
-import { FIRE, five, FULL, GOLD, Kick, POWERS, rival, type Beat, type Power, type Trick } from "../engine/kick";
+import { GROUNDS, rivalFor } from "../engine/rivals";
+import { Shootout } from "../engine/pens";
+import { FIRE, five, FULL, GOLD, Kick, POWERS, rival, SIZE, type Beat, type Power, type Trick } from "../engine/kick";
 import { CardView } from "./CardView";
 import { makeCommentary } from "./commentary";
 import { duck, makeMatchSound } from "./matchSound";
+import { Grounds, useGround } from "./Grounds";
+import { PenHud, type PenView } from "./PenHud";
 import { RivalIntro } from "./Rivals";
 import type { Kick3D } from "./kick3d";
 import { modeOf, Pad, type Btn, type Mode } from "./matchPad";
@@ -144,7 +147,18 @@ export function PlayMatch({
     [on, setOn] = useState(false),
     [hud, setHud] = useState<Hud>(),
     [by, setBy] = useState<By>(() => (matchMedia("(pointer: coarse)").matches ? "touch" : "keys")),
-    [brief, setBrief] = useState(true);
+    [brief, setBrief] = useState(true),
+    [pen, setPen] = useState<PenView>();
+  // fixed at kick-off: a save synced from another tab or device must not restart the match
+  const picked = useGround(streak),
+    kept = useRef(picked),
+    focused = useRef(false),
+    [over, setOver] = useState(false);
+  if (!on) kept.current = picked;
+  const { ground, night, away } = kept.current,
+    // penalties: the button on the screen, and the side picked in goal as you look at it
+    holding = useRef(false),
+    pick = useRef(0);
   const cb = useRef({ onDone, onSkip });
   cb.current = { onDone, onSkip };
   const live = useRef(false);
@@ -187,12 +201,16 @@ export function PlayMatch({
       ended = 0,
       press = false,
       how: Kick["how"],
-      level = false,
       tipAt = 1.5,
-      moved = false;
+      moved = false,
+      pens: Shootout | undefined,
+      swapping = false,
+      penShown = "",
+      won = 0;
+    setReady(false);
     const was = new Set<number>(),
       sound = makeMatchSound(),
-      voice = makeCommentary(rivalFor(streak).name, duck);
+      voice = makeCommentary(rivalFor(streak).name, duck, away);
     let hype: ((k: Kick) => number) | undefined,
       lost = 0; // the phone took the 3D away: wait a moment for it, with the match held
     const box = view.current!,
@@ -241,11 +259,91 @@ export function PlayMatch({
         }
       }
     };
+    /** The next taker walks up; the picture changes once he is dressed. */
+    const walkUp = async () => {
+      const p = pens!;
+      swapping = true;
+      pick.current = 0;
+      holding.current = false;
+      await world!.swap(p.side ? SIZE + 4 : 4, p.man).catch(() => {});
+      swapping = false;
+      if (dead) return;
+      match.beats = [];
+      left = 0;
+    };
+    const penalties = (dt: number) => {
+      const p = pens!,
+        { k } = p.shot,
+        beats: Beat[] = [];
+      k.beats = [];
+      const x = pad.current.x;
+      if (Math.abs(x) > 0.4) pick.current = Math.sign(x);
+      else if (pad.current.y > 0.4) pick.current = 0;
+      left += dt;
+      while (left >= STEP) {
+        left -= STEP;
+        if (p.shot.done) continue;
+        // looking at your own goal from in front of it, right is towards -z
+        p.step(STEP, holding.current || ["shoot", "jump"].some((b) => pad.current.holds(b as Btn)), -pick.current);
+        beats.push(...k.beats);
+      }
+      k.beats = beats;
+      if (beats.includes("goal"))
+        say(p.side ? { text: "THEY SCORE", big: true, them: true } : { text: "GOAL!", big: true, hero: p.man }, 1.8);
+      else if (beats.includes("save"))
+        say({ text: p.side ? "YOU SAVED IT!" : "SAVED!", big: true, them: !p.side }, 1.6);
+      else if (beats.includes("post")) say({ text: "OFF THE POST!", big: true, them: !p.side }, 1.4);
+      if (p.shot.done && !won) {
+        if (p.settle()) void walkUp();
+        else {
+          won = clock;
+          setOver(true);
+          const [a, b] = p.score;
+          say(
+            a > b
+              ? { text: "YOU WIN IT!", sub: `${a}-${b} on penalties`, big: true }
+              : { text: "THEY WIN IT", sub: `${b}-${a} on penalties`, big: true, them: true },
+            9,
+          );
+        }
+      }
+      if (won && clock - won > 2.6 && !dead) {
+        dead = true;
+        queueMicrotask(() => cb.current.onDone(match.result(strength, p.score)));
+      }
+      if (clock > until) call = undefined;
+      const m = meters.current?.style,
+        v: PenView = {
+          side: p.side,
+          kicks: [[...p.kicks[0]], [...p.kicks[1]]],
+          flying: p.shot.flying || !!won || swapping,
+          taker: p.man.short,
+          pick: pick.current,
+        },
+        key = JSON.stringify([v, call && [call.text, until]]);
+      m?.setProperty("--charge", p.shot.charge.toFixed(3));
+      m?.setProperty("--aim", p.shot.aim.toFixed(3));
+      if (key !== penShown) {
+        penShown = key;
+        setPen(v);
+        setHud((h) => h && { ...h, call });
+      }
+      return k;
+    };
+    let still: Kick = match;
     const frame = (dt: number) => {
       match.beats = [];
-      if (lost) return match;
+      still.beats = [];
+      if (lost) return still;
       clock += dt;
       gamepad();
+      if (pens) {
+        // hold the last picture while the next man is dressed
+        if (!swapping) still = penalties(dt);
+        sound.tick(dt, still, { hype: 0.8 });
+        voice.tick(dt, still);
+        return still;
+      }
       const beats: Beat[] = [];
       if (live.current) {
         // a breath of slow motion as the ball hits the net
@@ -282,10 +380,6 @@ export function PlayMatch({
         } else if (b === "star" && match.fire[0] > FIRE - 0.2) say({ text: "STAR LIT! SHOOT!" }, 1.6);
         else if (b === "star") say({ text: "THEIR STAR IS LIT", them: true }, 1.4);
       }
-      if (!level && match.time >= FULL && match.phase === "ready") {
-        level = true;
-        say({ text: "NEXT GOAL WINS" }, 1.6);
-      }
       if (clock > until) call = undefined;
       const mode = modeOf(match);
       if (live.current && !call && match.phase === "play" && clock > tipAt) {
@@ -296,9 +390,18 @@ export function PlayMatch({
         } else if (!tips.current.length) tipAt = Infinity;
       } else if (!live.current) tipAt = clock + 1.5;
       if (match.phase === "over") {
-        if (!ended) say({ text: "FULL TIME", big: true }, 9);
+        const level = match.score[0] === match.score[1];
+        if (!ended) {
+          setOver(!level);
+          say({ text: level ? "PENALTIES!" : "FULL TIME", sub: level ? "All square" : undefined, big: true }, 2.6);
+        }
         ended += dt;
-        if (ended > 2.4 && !dead) {
+        if (ended > 2.4 && !dead && level) {
+          pens = new Shootout(teams, rival(streak));
+          pad.current.clear();
+          call = undefined;
+          void walkUp();
+        } else if (ended > 2.4 && !dead) {
           dead = true;
           queueMicrotask(() => cb.current.onDone(match.result(strength)));
         }
@@ -334,20 +437,24 @@ export function PlayMatch({
       }
       return match;
     };
-    import("./kick3d")
-      .then((x) => {
-        hype = x.hypeOf;
-        return x.makeKick(view.current!, teams, [bs[0].name, bs[1].name], rivalFor(streak).kit, calm);
-      })
-      .then((w) => {
-        if (dead) return w.stop();
-        world = w;
-        w.run(frame);
-        setReady(true);
-      })
-      // no 3D on this device, or offline: the simulated result stands
-      .catch(() => dead || cb.current.onSkip(false));
+    // a short wait: flicking through the grounds must not build every one of them
+    const wait = setTimeout(async () => {
+      const x = await import("./kick3d").catch(() => undefined);
+      if (dead) return;
+      if (!x) return cb.current.onSkip(false);
+      hype = x.hypeOf;
+      x.makeKick(view.current!, teams, [bs[0].name, bs[1].name], rivalFor(streak).kit, calm, ground, night)
+        .then((w) => {
+          if (dead) return w.stop();
+          world = w;
+          w.run(frame);
+          setReady(true);
+        })
+        // no 3D on this device: the simulated result stands
+        .catch(() => dead || cb.current.onSkip(false));
+    }, 150);
     return () => {
+      clearTimeout(wait);
       dead = true;
       back();
       box.removeEventListener("webglcontextlost", loss, true);
@@ -356,9 +463,9 @@ export function PlayMatch({
       sound.stop();
       voice.stop();
     };
-    // one match per mount
+    // one match per mount; another ground can only be picked before kick-off, so nothing is lost by starting again
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ground, night]);
 
   // keyboard
   useEffect(() => {
@@ -372,8 +479,10 @@ export function PlayMatch({
         p.x = x / l;
         p.y = y / l;
       },
+      // Space on Left / Stay / Right presses that button
+      onDive = (e: KeyboardEvent) => e.code === "Space" && !!(e.target as Element).closest?.(".pen-dive"),
       down = (e: KeyboardEvent) => {
-        if (!live.current || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (!live.current || e.metaKey || e.ctrlKey || e.altKey || onDive(e)) return;
         if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
         const move = /^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code);
         if (KEYS[e.code]) p.press(KEYS[e.code]);
@@ -384,7 +493,7 @@ export function PlayMatch({
       },
       up = (e: KeyboardEvent) => {
         // Firefox clicks a focused button when Space comes up
-        if (live.current && e.code === "Space") e.preventDefault();
+        if (live.current && e.code === "Space" && !onDive(e)) e.preventDefault();
         if (!keys.delete(e.code)) return;
         const b = KEYS[e.code];
         // two keys can hold the same button
@@ -495,17 +604,41 @@ export function PlayMatch({
             <span>{bs[0].name}</span>
             <b className="us">{s[0]}</b>
           </div>
-          <b className={`pm3-clock ${t >= FULL - 10 ? "late" : ""}`}>{t > FULL ? `${FULL}+${t - FULL}'` : `${t}'`}</b>
+          <b className={`pm3-clock ${t >= FULL - 10 ? "late" : ""}`}>
+            {pen ? "PENS" : t > FULL ? `${FULL}+${t - FULL}'` : `${t}'`}
+          </b>
           <div className="pm3-score them" aria-hidden="true">
             <b className="them">{s[1]}</b>
             <span>{bs[1].name}</span>
           </div>
         </div>
-        <button className="pm3-skip" onClick={() => onSkip(on)}>
+        <button className="pm3-skip" disabled={over} onClick={() => onSkip(on)}>
           {on ? "Give up" : "Skip"}
         </button>
       </header>
-      {on && hud && (
+      {pen && hud && (
+        <>
+          <PenHud
+            view={pen}
+            names={[bs[0].name, bs[1].name]}
+            meters={meters}
+            touch={by === "touch"}
+            onHold={(v) => (holding.current = v)}
+            onPick={(v) => (pick.current = v)}
+          />
+          <div className="pm3-hud">
+            <div className="pm3-say" role="status">
+              {call && (
+                <p key={call.text} className={`${call.big ? "big" : ""} ${call.them ? "them" : ""}`}>
+                  {call.sub && <small>{call.sub}</small>}
+                  {call.text}
+                </p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+      {on && hud && !pen && (
         <div className="pm3-hud" ref={meters}>
           {hud.powers.map((xs, side) => (
             <ul
@@ -573,14 +706,22 @@ export function PlayMatch({
               <CardView key={c.id} card={c} size="xs" tilt={false} />
             ))}
           </div>
-          <p>Your best signings. 90 seconds. Most goals wins.</p>
+          <p>Your best signings. 90 seconds. Level at the end? Penalties.</p>
+          <Grounds streak={streak} />
           {/* a new button once ready: autofocus skips a disabled one */}
-          <button key={String(ready)} className="pm3-go" autoFocus disabled={!ready} onClick={start}>
+          <button
+            key={String(ready)}
+            className="pm3-go"
+            autoFocus={!focused.current}
+            onFocus={() => (focused.current = true)}
+            disabled={!ready}
+            onClick={start}
+          >
             {ready ? "Kick off" : "Lacing boots…"}
           </button>
         </div>
       )}
-      {!on && <RivalIntro streak={streak} onGone={() => setMet(true)} />}
+      {!on && <RivalIntro streak={streak} ground={GROUNDS[ground]} onGone={() => setMet(true)} />}
     </section>
   );
 }

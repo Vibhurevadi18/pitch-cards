@@ -10,7 +10,6 @@ import {
   PRESENT,
   ROUND,
   SECONDS,
-  Shot,
   check,
   finish,
   questions,
@@ -20,6 +19,7 @@ import {
   type Answer,
   type Question,
 } from "../engine/snow";
+import { Shot } from "../engine/shot";
 import { useGame } from "../store";
 import { GuessBox } from "../ui/CareerBoard";
 import { CardView } from "../ui/CardView";
@@ -37,7 +37,20 @@ const STARS = read(RAW),
   KEEPER = CATALOG.base.find((c) => c.positions[0] === "GK" && c.overall === 84)!,
   STEP = 1 / 60,
   FINISH = { tap: "Tap-in", curler: "Curler", volley: "Volley", bicycle: "Bicycle kick" } as const,
+  RUNGS = Object.keys(FINISH) as (keyof typeof FINISH)[],
+  rung = (points: number) => (finish(points) ?? "tap") as keyof typeof FINISH,
   today = () => new Date().toISOString().slice(0, 10);
+/** Common answer to rare one, low step to high. `at` lights the one you got. */
+const Steps = ({ at }: { at?: keyof typeof FINISH }) => (
+  <ol className={`snow-steps ${at ? "lit" : ""}`}>
+    {RUNGS.map((r) => (
+      <li key={r} className={`${r} ${r === at ? "on" : ""}`}>
+        <i />
+        {FINISH[r]}
+      </li>
+    ))}
+  </ol>
+);
 type Turn = { q: Question; a?: Answer; goal: boolean; points: number };
 type Stage = "intro" | "ask" | "walk" | "shoot" | "after" | "end";
 
@@ -244,7 +257,7 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
     };
   }, [stage]);
 
-  const how = answer && FINISH[(finish(answer.points) as "curler" | "volley" | "bicycle" | undefined) ?? "tap"],
+  const got = answer && rung(answer.points),
     fine = matchMedia("(pointer: fine)").matches;
   return (
     <section className={`pm3 snow at-${stage}`} aria-label="Snow Goals" onContextMenu={(e) => e.preventDefault()}>
@@ -269,13 +282,15 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
         </button>
       </header>
 
+      <i className="snow-lights" aria-hidden="true" />
+
       {stage === "intro" && (
         <div className="snow-box">
-          <h2>Snow Goals</h2>
-          <p>
-            Name a player and watch them shoot. The more unusual the name, the better the goal: tap-in, curler, volley,
-            bicycle kick.
-          </p>
+          <h2 className="snow-logo">
+            <span>Snow</span> <span>Goals</span>
+          </h2>
+          <p>Name a player and watch them shoot. The rarer the name, the better the goal!</p>
+          <Steps />
           <p>
             {daily
               ? `Same ${ROUND} questions for everyone today. Score ${PRESENT} for a present.`
@@ -319,10 +334,10 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
         </div>
       )}
       {(stage === "walk" || stage === "shoot") && answer && (
-        <div className="snow-call" role="status">
+        <div className={`snow-call ${got}`} role="status">
           <b>{answer.name}</b>
           <span>
-            {how}, {answer.points} points
+            {FINISH[got!]}! +{answer.points}
           </span>
         </div>
       )}
@@ -348,9 +363,10 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
         </>
       )}
       {stage === "after" && last && (
-        <div className="snow-box">
+        <div className={`snow-box ${last.goal ? "scored" : "missed"} ${last.a ? rung(last.a.points) : ""}`}>
           <small>{last.a ? `+${last.points} points` : "No shot"}</small>
           <h2>{last.goal ? "GOAL!" : last.a ? "No goal" : "Time to defrost"}</h2>
+          {last.a && <Steps at={rung(last.a.points)} />}
           {last.a && !last.goal && <p>Right answer though, so you keep half the points.</p>}
           <p>
             {last.a?.name === rarest(last.q) ? (

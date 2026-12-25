@@ -87,9 +87,9 @@ export function makeEar(rand: () => number = Math.random) {
     behind = false,
     begun = false,
     ten = false,
-    golden = false,
     talk = 0;
-  return (k: Kick, dt: number, now: number, rivalName: string): Ask[] => {
+  // `away`: on a ground that is not the rival's own, so nothing about his
+  return (k: Kick, dt: number, now: number, rivalName: string, away = false): Ask[] => {
     const out: Ask[] = [],
       say = (prio: Ask["prio"], kinds: string | string[], more: Partial<Ask> = {}) =>
         out.push({ prio, kinds: [kinds].flat(), at: now, ...more }),
@@ -142,10 +142,6 @@ export function makeEar(rand: () => number = Math.random) {
       ten = true;
       if (Math.abs(us - them) < 2) say(3, "ten", { keep: 2 });
     }
-    if (!golden && k.time >= FULL && us === them && k.phase === "ready") {
-      golden = true;
-      say(3, "golden", { keep: 4 });
-    }
     const close = !!own?.role && (own.side ? -1 : 1) * own.x > LX - 9 && Math.abs(own.z) < 6;
     if (close && !near && k.phase === "play") say(2, "chance", { who: own.card.short });
     near = close;
@@ -154,7 +150,7 @@ export function makeEar(rand: () => number = Math.random) {
     if (k.phase !== "play" || !begun || Math.abs(b.x) > 14 || out.length) talk = Math.max(talk, now + 2);
     else if (now > talk) {
       const r = rand();
-      say(1, r < 0.55 ? "build" : r < 0.8 ? "chat" : venueOf(rivalName));
+      say(1, r < 0.55 ? "build" : r < 0.8 || away ? "chat" : venueOf(rivalName));
       talk = now + 1;
     }
     return out;
@@ -170,7 +166,7 @@ const load = () =>
   ]).then(([clips, bytes]) => ({ clips, bytes })));
 
 /** `duck`: called with true while he talks, so the crowd can make room. */
-export function makeCommentary(rivalName: string, duck: (on: boolean) => void) {
+export function makeCommentary(rivalName: string, duck: (on: boolean) => void, away = false) {
   const ear = makeEar();
   let booth: Booth | undefined,
     clips: Index = {},
@@ -226,7 +222,7 @@ export function makeCommentary(rivalName: string, duck: (on: boolean) => void) {
     tick(dt: number, k: Kick) {
       const { sound, commentary } = useGame.getState(),
         now = performance.now() / 1000,
-        asks = ear(k, dt, now, rivalName),
+        asks = ear(k, dt, now, rivalName, away),
         on = sound && commentary,
         ac = on ? audio()?.ac : undefined;
       over = k.phase === "over";

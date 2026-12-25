@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 import raw from "../data/players.json";
 import { GOLD } from "./kick";
 import { mulberry32 } from "./rng";
-import { ROUND, Shot, check, type finish, questions, read, shooter } from "./snow";
+import { Shot } from "./shot";
+import { ROUND, check, type finish, questions, read, shooter } from "./snow";
 import { CATALOG } from "./catalog";
 
 const stars = read(raw),

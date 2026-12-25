@@ -4,7 +4,7 @@ import { CLUBS, NATIONS } from "../data/clubs";
 import { norm } from "../data/careers";
 import { CATALOG, type Card } from "./catalog";
 import { slug } from "./art";
-import { GOLD, Kick, LX, SIZE, type Act } from "./kick";
+import type { Act } from "./kick";
 import { hash, mulberry32 } from "./rng";
 
 export interface Raw {
@@ -223,115 +223,4 @@ export function shooter(name: string, nation = ""): Card {
     nation,
     height: 181,
   };
-}
-
-const POP = 0.42; // seconds an overhead ball hangs before he hits it
-/** One shot: he runs on to it, you hold the button and let go. Power goes up and down, the aim swings across the goal. */
-export class Shot {
-  k: Kick;
-  /** 0 waiting, then running once let go; `done` when the ball is dead */
-  charge = 0;
-  aim = 0;
-  gold = false;
-  done = false;
-  goal = false;
-  private t = 0;
-  private held = 0;
-  private since = -1;
-  private pop = -1;
-  private struck = false;
-  private phase: number;
-  constructor(
-    man: Card,
-    keeper: Card,
-    private act: Act | undefined,
-    score: [number, number],
-    rand: () => number = Math.random,
-  ) {
-    const extra = CATALOG.base.slice(0, SIZE - 1);
-    this.k = new Kick(
-      [
-        [...extra, man],
-        [keeper, ...extra],
-      ],
-      rand,
-      [0.5, 0.05],
-    );
-    this.phase = rand() * 6;
-    const { k } = this;
-    k.drill = true;
-    k.phase = "play";
-    k.score = [...score];
-    // only he and the keeper play; the rest wait at the far end, out of the picture
-    for (const [i, m] of k.men.entries())
-      if (i !== 4 && i !== SIZE) Object.assign(m, { x: -LX + 2, z: i * 2 - 9, stun: 1e9 });
-    const him = k.men[4];
-    him.x = this.spot - 4;
-    him.z = (rand() - 0.5) * 4;
-    k.men[SIZE].x = LX - 0.7;
-    k.owner = 4;
-    k.active = [4, SIZE + 4];
-    k.ball.x = him.x + 0.5;
-    k.ball.z = him.z;
-  }
-  private get spot() {
-    return LX - (this.act === "curler" ? 9 : this.act ? 8 : 7);
-  }
-  get flying() {
-    return this.pop >= 0 || this.struck;
-  }
-  step(dt: number, hold: boolean) {
-    const { k } = this,
-      him = k.men[4];
-    this.t += dt;
-    if (this.done) return void (k.beats = []);
-    if (!this.flying) {
-      this.aim = Math.sin(this.t * 2.1 + this.phase);
-      // nobody waits for ever
-      if (this.held && (!hold || this.held > 6)) this.strike();
-      else if (hold) {
-        this.held += dt;
-        const c = (this.held / 0.95) % 2;
-        this.charge = c > 1 ? 2 - c : c;
-        this.gold = this.charge >= GOLD[0] && this.charge <= GOLD[1];
-      }
-    }
-    if (this.pop >= 0) {
-      // flicked up off his own boot, then hit
-      this.pop += dt;
-      k.beats = [];
-      const u = Math.min(1, this.pop / POP);
-      k.ball.y = 0.14 + Math.sin(u * 2.2) * 1.35;
-      k.ball.x = him.x + 0.45 - u * 0.2;
-      if (this.act === "bicycle") him.dir = Math.PI * u;
-      if (u === 1) {
-        this.pop = -1;
-        this.hit();
-      }
-      return;
-    }
-    k.charge[0] = 0; // the engine would let go for us
-    const run = !this.struck && him.x < this.spot ? 0.7 : 0;
-    k.time = 1; // no clock in the snow
-    k.step(dt, [{ x: run, z: 0, sprint: false, pass: false, shoot: false }, null]);
-    if (!this.struck) {
-      k.charge[0] = this.held ? Math.max(0.02, this.charge) : 0;
-      k.aim[0] = this.aim;
-      return;
-    }
-    this.since += dt;
-    if (k.phase === "goal") {
-      this.goal = true;
-      this.done = k.t > 2.3;
-    } else this.done = this.since > 1.7;
-  }
-  private strike() {
-    if (this.act === "volley" || this.act === "bicycle") this.pop = 0;
-    else this.hit();
-  }
-  private hit() {
-    this.struck = true;
-    this.since = 0;
-    this.k.shoot(4, Math.max(0.15, this.charge), this.aim, this.gold, this.act);
-  }
 }

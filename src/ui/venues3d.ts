@@ -1,10 +1,10 @@
-/* The five grounds as plain descriptions; stadium3d.ts builds every one of them out of the same parts.
+/* Our own five grounds as plain descriptions (the famous ones are in legends3d.ts); stadium3d.ts builds every one of them out of the same parts.
    Whatever stands behind the crowd is a painted card, so a whole village costs two draws. */
 import { LX, LZ } from "../engine/kick";
 import type { VenueId } from "../engine/rivals";
 
-type G2 = CanvasRenderingContext2D;
-type RGB = [number, number, number];
+export type G2 = CanvasRenderingContext2D;
+export type RGB = [number, number, number];
 export type Seg = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export const INK = "#171326",
   FONT = "'Saira Condensed', 'Arial Narrow', sans-serif",
@@ -26,6 +26,18 @@ export interface Venue {
   step: [number, number, number];
   /** front wall, risers, treads */
   paint: [string, string, string];
+  /** the big bowl: upper risers and treads, roof, its underside and its steel */
+  bowl?: [string, string, string, string, string];
+  /** the crowd's own colours, whoever is playing: this end and that */
+  colours?: [string, string];
+  /** how much light falls on painted scenery */
+  dim?: number;
+  /** night in neon: the two colours of the tubes, the pitch lines and the beams, left and right */
+  neon?: [string, string];
+  /** its own colours for those tubes; without them every night is cyan and magenta */
+  tubes?: [string, string];
+  /** a second ring of screens, hung under the roof */
+  ring?: boolean;
   /** share of seats left empty */
   empty: number;
   night: boolean;
@@ -80,7 +92,7 @@ const TAU = Math.PI * 2,
   // the horizon on the far scenery
   sea = (foot: number) => 512 - (6.6 - foot) * 13;
 /** One inked shape. */
-const shape = (g: G2, fill: string, path: () => void, w = 9) => {
+export const shape = (g: G2, fill: string, path: () => void, w = 9) => {
   g.beginPath();
   path();
   g.fillStyle = fill;
@@ -91,18 +103,18 @@ const shape = (g: G2, fill: string, path: () => void, w = 9) => {
   g.lineJoin = g.lineCap = "round";
   g.stroke();
 };
-const poly =
+export const poly =
   (g: G2, ...p: number[]) =>
   () => {
     g.moveTo(p[0], p[1]);
     for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
     g.closePath();
   };
-const disc =
+export const disc =
   (g: G2, x: number, y: number, a: number, b = a) =>
   (): void =>
     g.ellipse(x, y, a, b, 0, 0, TAU);
-const box =
+export const box =
   (g: G2, x: number, y: number, w: number, h: number, rad = 0) =>
   () =>
     g.roundRect(x, y, w, h, rad);
@@ -149,14 +161,14 @@ const bush = (g: G2, dark: string, mid: string, lit: string, balls: [number, num
   for (const [x, y, q] of balls) shape(g, mid, disc(g, x - q * 0.12, y - q * 0.14, q * 0.82), 0);
   for (const [x, y, q] of balls) shape(g, lit, disc(g, x - q * 0.3, y - q * 0.36, q * 0.4), 0);
 };
-const word = (g: G2, s: string, x: number, y: number, px: number, c: string) => {
+export const word = (g: G2, s: string, x: number, y: number, px: number, c: string) => {
   g.font = `800 ${px}px ${FONT}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillStyle = c;
   g.fillText(s, x, y);
 };
-const stripes = `float st = abs(fract(p.x / 6.) * 2. - 1.), band = smoothstep(.5 - aa, .5 + aa, st);`;
+export const stripes = `float st = abs(fract(p.x / 6.) * 2. - 1.), band = smoothstep(.5 - aa, .5 + aa, st);`;
 
 // ── a full house on a Sunday: everybody in the village is here, and so is the burger van
 const park: Venue = {
@@ -1148,7 +1160,7 @@ const snow: Venue = {
 };
 
 // ── the one everybody dreams of
-const arena: Venue = {
+export const arena: Venue = {
   rows: [6, 6, 6, 11],
   step: [1.15, 0.46, 0.78],
   paint: ["#10183a", "#141c40", "#26315f"],
@@ -1244,4 +1256,4 @@ const arena: Venue = {
   place: (add) => add("cup", 0, -LZ - 2.6 - 4.2, 5.2, { y: 5.9 }),
 };
 
-export const VENUES: Record<VenueId, Venue> = { park, roof, beach, snow, arena };
+export const OURS: Record<VenueId, Venue> = { park, roof, beach, snow, arena };

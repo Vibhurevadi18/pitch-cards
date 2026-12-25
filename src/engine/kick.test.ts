@@ -150,7 +150,8 @@ it("a so-so player usually wins at first, and a long streak brings a real fight"
       }
       goals[0] += k.score[0] / 30;
       goals[1] += k.score[1] / 30;
-      if (k.score[0] > k.score[1]) won++;
+      // level: a shoot-out, and that is anybody's
+      won += k.score[0] > k.score[1] ? 1 : k.score[0] === k.score[1] ? 0.5 : 0;
     }
     console.log(`streak ${streak}: won ${won}/30, ${goals.map((g) => g.toFixed(1)).join("-")}`);
     return won / 30;

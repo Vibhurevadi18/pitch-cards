@@ -185,6 +185,8 @@ export const rival = (streak: number) => Math.min(0.68, 0.15 + streak * 0.045);
 
 /** metres: a rival this close and he takes it early, off his head. */
 export const MARK = 1.5;
+/** Which third of the goal: -1, 0 the middle, 1. */
+export const third = (z: number) => (Math.abs(z) < GOAL * 0.28 ? 0 : Math.sign(z));
 const turned = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** The way a ball flies after `dt` more of its spin. */
 const bent = (vx: number, vz: number, spin: number, dt: number) => {
@@ -296,6 +298,10 @@ export class Kick {
   scorer = -1;
   /** one man and a keeper (engine/snow.ts): no power-ups, and the keeper stays as good as he was */
   drill = false;
+  /** penalties: the end they are taken at, seen from behind the taker */
+  spot?: 1 | -1;
+  /** penalties: the side each keeper has picked, -1 … 1 across the goal, 0 to stand still */
+  guess: [number?, number?] = [];
   private last = -1; // last to touch it
   private lastOf: [number, number] = [SIZE - 1, 2 * SIZE - 1];
   private lock = 0; // the kicker cannot collect his own ball at once
@@ -508,13 +514,8 @@ export class Kick {
       return;
     }
     this.time += dt;
-    // full time once the ball is not on its way in; level: next goal wins, up to 30 seconds
-    if (
-      this.time >= FULL &&
-      this.clock - this.shotAt > 1.2 &&
-      (this.score[0] !== this.score[1] || this.time >= FULL + 30)
-    )
-      return this.end();
+    // full time once the ball is not on its way in; level goes to penalties (engine/pens.ts)
+    if (this.time >= FULL && this.clock - this.shotAt > 1.2) return this.end();
     this.lock -= dt;
     this.safe -= dt;
     this.swap -= dt;
@@ -1387,7 +1388,8 @@ export class Kick {
       line = -s * (LX - 0.7),
       b = this.ball,
       own = this.men[this.owner],
-      half = this.goalHalf((1 - m.side) as 0 | 1);
+      half = this.goalHalf((1 - m.side) as 0 | 1),
+      guess = this.guess[m.side];
     m.fast = false;
     if (this.owner === i) {
       m.dive = undefined;
@@ -1416,12 +1418,15 @@ export class Kick {
         this.soft(m.side) * 0.09 +
         (this.hot ? 0.12 : 0) -
         (this.how && this.how !== "star" && this.how !== "gold" && !(this.how in STRIKES) ? 0.08 : 0); // he saw the cross coming
-      if (!m.dive && this.clock - this.shotAt > Math.max(BLINK, wait)) {
+      if (!m.dive && (guess !== undefined || this.clock - this.shotAt > Math.max(BLINK, wait))) {
         const y = b.y + b.vy * eta - 0.5 * G * eta * eta,
           // he allows for some of the bend, the good ones for most of it
           read = 0.3 + n01(stat(m.card, "gkReflexes")) * 0.5,
           z = b.z + b.vz * eta - ((b.spin * Math.sign(b.vx) * eta * eta) / 2) * read;
-        if (Math.abs(z) < half + 0.9) {
+        // a penalty: right side and he goes for the ball, wrong side and he is gone
+        if (guess !== undefined)
+          m.dive = guess === third(z) ? { z, y: clamp(y, 0.2, BAR) } : { z: guess * 1.8, y: 0.8 };
+        else if (Math.abs(z) < half + 0.9) {
           m.dive = { z, y: clamp(y, 0.2, BAR) };
           this.jump(m, 0.1 + m.dive.y * 0.2);
         }
@@ -1448,7 +1453,8 @@ export class Kick {
     const threat = own && own.side !== m.side ? clamp(1 - (Math.abs(line - own.x) - 4) / 8, 0, 1) : 0,
       dist = Math.hypot(b.x - m.x, b.z - m.z),
       [, foe] = this.near(b.x, b.z, (1 - m.side) as 0 | 1),
-      loose = !own && Math.hypot(b.vx, b.vz) < 9 && dist < 5 && dist < foe && Math.abs(line - b.x) < 5;
+      loose =
+        guess === undefined && !own && Math.hypot(b.vx, b.vz) < 9 && dist < 5 && dist < foe && Math.abs(line - b.x) < 5;
     m.fast = loose;
     if (loose) this.want(m, b.x, b.z);
     else this.want(m, line + s * threat * 2.2, clamp(b.z * 0.3, -half * 0.8, half * 0.8));
@@ -1662,10 +1668,11 @@ export class Kick {
     this.t = 0;
     this.beats.push("goal");
   }
-  /** Level after extra time goes to penalties, leaning to the stronger XI. */
-  result(strength: [number, number]): MatchResult {
+  /** `pens`: how the shoot-out went. A level match without one leans to the stronger XI. */
+  result(strength: [number, number], pens?: [number, number]): MatchResult {
     const base = { score: this.score, goals: this.goals, strength, shots: this.shots, onTarget: this.onTarget };
     if (this.score[0] !== this.score[1]) return { ...base, winner: this.score[0] > this.score[1] ? 0 : 1 };
+    if (pens) return { ...base, winner: pens[0] > pens[1] ? 0 : 1, pens };
     const winner = this.rand() < 1 / (1 + Math.exp(-(strength[0] - strength[1]) * 0.15)) ? 0 : 1;
     return { ...base, winner, pens: winner ? [3, 4] : [4, 3] };
   }
