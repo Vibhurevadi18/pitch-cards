@@ -181,7 +181,7 @@
   list-style: none;
 }
 .pm3-powers.us {
-  left: calc(76px + var(--sal));
+  left: calc(108px + var(--sal)); /* clear of the longest name */
 }
 .pm3-powers.them {
   right: calc(10px + var(--sar));
