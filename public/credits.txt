@@ -88,6 +88,13 @@ Zinedine Zidane: leafar., by-sa, https://www.flickr.com/photos/89941312@N00/2841
 Gianluigi Buffon: Puma, CC BY 3.0, https://commons.wikimedia.org/wiki/File:Gianluigi_Buffon_(2014).jpg
 Thomas Müller: Michael Kranewitter, CC BY 3.0 at, https://commons.wikimedia.org/wiki/File:FIFA_WC-qualification_2014_-_Austria_vs._Germany_2012-09-11_-_Thomas_M%C3%BCller_01_edit.JPG
 Petr Čech: Warrenfish, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Petr_%C4%8Cech_Chelsea_2013.jpg
+Fernando Torres (legend card): https://commons.wikimedia.org/wiki/File:Fernando_Torres_vs_Utrecht.jpg (by Vincent Teeuwen, CC BY 2.0)
+Federico Valverde: https://commons.wikimedia.org/wiki/File:URUGUAY_5_%E2%80%93_PANAM%C3%81_0_-_220611-7104-jikatu_(Federico_Valverde).jpg (by jikatu, CC BY-SA 2.0)
+Milan Škriniar (legend card): https://commons.wikimedia.org/wiki/File:SVK_vs._SMR_2024_Slovakia_Nr._14_Skriniar.jpg (by Lukas Raich, CC BY 4.0)
+Lewis Hall: https://commons.wikimedia.org/wiki/File:Lewis_Hall_24052026_(2).jpg (by Timmy96, CC0)
+Harvey Barnes: https://commons.wikimedia.org/wiki/File:Dan_Burn_and_Harvey_Barnes_24052026_(1).jpg (by Timmy96, CC0)
+Kobbie Mainoo: https://commons.wikimedia.org/wiki/File:Kobbie_Mainoo_England_v_Ghana_23_June_2026-042.jpg (by Bryan Berlin, CC BY-SA 4.0)
+Isco (legend card): https://commons.wikimedia.org/wiki/File:Isco_-_Atletico_Madrid_9.jpg (by LauraHale, CC BY-SA 3.0)
 
 More photo credits (Home and packs): /stars/CREDITS.txt
 Match player body: "3D Male Base (Rigged)" by orange-juice-games.itch.io / BoQsc, https://github.com/BoQsc/Godot-Male-Base-Mesh (CC0)
