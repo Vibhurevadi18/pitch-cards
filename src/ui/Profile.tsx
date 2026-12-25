@@ -225,7 +225,7 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
         <div className="bc" onClick={(e) => e.stopPropagation()}>
           <div className="bc-top">
             <span className="bc-air">
-              Transfer Window · <b>Manager profile</b>
+              Baller Street FC · <b>Manager profile</b>
             </span>
             <button type="button" onClick={() => setEditing(true)}>
               Edit profile

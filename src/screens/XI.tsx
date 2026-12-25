@@ -876,7 +876,7 @@ function Online({
 function InviteBox({ code, name, joined }: { code: string; name: string; joined: boolean }) {
   const [done, setDone] = useState(""),
     url = `${location.origin}/#xi=${code}`;
-  const text = `${name} challenges you: my XI vs your XI in the Transfer Window. Winner takes ${PRIZE.online.toLocaleString()} coins:`;
+  const text = `${name} challenges you: my XI vs your XI on Baller Street FC. Winner takes ${PRIZE.online.toLocaleString()} coins:`;
   return (
     <>
       <p className="muted">

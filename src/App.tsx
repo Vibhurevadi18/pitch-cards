@@ -161,7 +161,7 @@ export function App() {
     <div className="shell">
       <header className="top">
         <button className="brand" onClick={() => go("home")} aria-label="Home">
-          <i>T</i>TRANSFER WINDOW
+          <i>B</i>BALLER STREET FC
         </button>
         <nav className="tabs" role="tablist" aria-label="Sections">
           <kbd className="shoulder" aria-hidden="true">
@@ -260,9 +260,28 @@ export function App() {
       </main>
       <footer className="foot">
         <p>
-          Developed by <b>Vibhu</b>. Commentary: elevenlabs.io
+          <span>
+            Developed by <b>Vibhu</b>
+          </span>
+          <span>
+            Commentary by{" "}
+            <a href="https://elevenlabs.io" target="_blank" rel="noreferrer">
+              elevenlabs.io
+            </a>
+          </span>
         </p>
-        <div aria-hidden="true">TRANSFER WINDOW</div>
+        {/* textLength: the name always fills the margins, whatever the screen or font; x hides the gap beside the B */}
+        <svg viewBox="0 0 1000 86" aria-hidden="true">
+          <defs>
+            <linearGradient id="foot-fade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity=".28" />
+              <stop offset="1" stopColor="#fff" stopOpacity=".06" />
+            </linearGradient>
+          </defs>
+          <text x="-7" y="82" textLength="1010" lengthAdjust="spacingAndGlyphs" fill="url(#foot-fade)">
+            BALLER STREET FC
+          </text>
+        </svg>
       </footer>
       <DetailModal />
       <AskModal />

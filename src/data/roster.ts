@@ -1,5 +1,5 @@
 /* Real players, clubs as of 25 December 2026, loans at the club they play for.
-   Overalls follow EA's published FC 27 ratings (checked 2026-12-15), except Bellingham, who stays 97 on purpose, and Neymar, who is not in EA's list.
+   Overalls follow EA's published FC 27 ratings (checked 2026-12-15), except Bellingham, who stays 97 on purpose, Neymar, who is not in EA's list, and Sunil Chhetri, 85 because the owner says so.
    The other attributes are this game's own: each line gives an archetype and a level, and the
    rating engine (src/engine/ratings.ts) generates every attribute from those.
    Birth dates and heights are in bio.ts: the age shown comes from there, the age here only shapes the attributes.
@@ -519,6 +519,7 @@ Aleksandar Pavlović|Bayern Munich|Germany|CDM/CM|DMp|83|22|R|4|3|Tiki Taka+
 Can Uzun|Eintracht Frankfurt|Turkey|CAM|AM|78|20|L|4|4|Technical
 Thomas Müller|Vancouver Whitecaps|Germany|CAM/CF|AM|80|37|R|4|3|Incisive Pass
 Neymar|Santos|Brazil|LW/CAM|AM|82|34|R|5|5|Trickster+,Finesse Shot,Technical
+Sunil Chhetri|Bengaluru|India|ST/LW|STp|85|42|R|4|4|Finesse Shot+,Aerial,First Touch
 `;
 
 /* Icons: retired legends at their peak. Club is "Icons" so they link to everyone. */

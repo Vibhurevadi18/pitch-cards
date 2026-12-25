@@ -376,6 +376,7 @@ const sat = (h: string) => {
   return Math.max(r, g, b) - Math.min(r, g, b);
 };
 function themeVars(card: Card) {
+  if (card.name === "Sunil Chhetri") return undefined; // white and saffron, in cards.css
   if (CLUBS[card.club] && card.club !== "Icons") return kitVars(card.club);
   const cols = (NATIONS[card.nation]?.colors ?? ["#1c2c5b", "#f0c24b"]).filter((c) => sat(c) > 40);
   const [k1, k2] = [cols[0] ?? "#1c2c5b", cols.find((c) => c !== cols[0]) ?? "#f0c24b"];
@@ -452,7 +453,7 @@ export const CardView = memo(function CardView({
     );
   return (
     <Tag
-      className={`card ih ${size} t-${card.tier} p-${PRINT[card.tier] ?? "foil"} ${className}`}
+      className={`card ih ${size} t-${card.tier} p-${PRINT[card.tier] ?? "foil"} ${card.name === "Sunil Chhetri" ? "chhetri" : ""} ${className}`}
       onClick={onClick}
       onPointerMove={move}
       onPointerLeave={leave}
@@ -505,7 +506,7 @@ export const CardView = memo(function CardView({
 /** The other side of every card. The parent places it and sets --w; --glow tints it. */
 export const CardBack = ({ className = "", glow }: { className?: string; glow?: string }) => (
   <div className={`ih-back ${className}`} style={{ "--glow": glow } as React.CSSProperties} aria-hidden="true">
-    <b data-t="TW">TW</b>
-    <span>Transfer Window</span>
+    <b data-t="B">B</b>
+    <span>Baller Street FC</span>
   </div>
 );

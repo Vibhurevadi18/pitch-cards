@@ -15,7 +15,7 @@ export const NATION_CODES: Record<string, string> = {
   // not in the roster today, kept so the stripe table and this map cover the same nations
   Jamaica: "jm", Kosovo: "xk", Bosnia: "ba", Paraguay: "py", Peru: "pe", Chile: "cl", Venezuela: "ve",
   Albania: "al",
-  Liberia: "lr", Bulgaria: "bg",
+  Liberia: "lr", Bulgaria: "bg", India: "in",
 };
 
 export function flagUrl(nation: string): string | null {

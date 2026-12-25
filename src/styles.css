@@ -4344,6 +4344,22 @@ img.crestimg {
     transform: rotateY(-360deg) translateZ(275px) rotateY(360deg);
   }
 }
+/* the ring is 720px wide: shrink it to its column */
+@media (min-width: 901px) {
+  .tilt3d {
+    scale: 0.9;
+  }
+}
+@media (min-width: 901px) and (max-width: 1400px) {
+  .tilt3d {
+    scale: 0.78;
+  }
+}
+@media (min-width: 901px) and (max-width: 1130px) {
+  .tilt3d {
+    scale: 0.6;
+  }
+}
 @media (max-width: 900px) {
   .stage3d {
     order: -1;
@@ -7153,26 +7169,36 @@ button.brand {
 }
 
 .foot {
-  margin-top: 40px;
-  overflow: hidden;
-  text-align: center;
+  /* same edges as main */
+  width: 100%;
+  max-width: 1400px;
+  margin: 56px auto 0;
+  padding: 0 clamp(14px, 3vw, 28px) 28px;
   color: var(--dim);
   font-size: 15px;
 }
 .foot p {
-  margin: 0 0 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  margin: 0 0 28px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
-.foot b {
-  color: var(--lime);
+.foot :is(b, a) {
+  color: #fff;
+  font-weight: 600;
 }
-.foot div {
-  font: 800 13.2vw / 0.74 var(--fd);
-  white-space: nowrap;
-  user-select: none;
-  color: transparent;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.02));
-  -webkit-background-clip: text;
-  background-clip: text;
+.foot a {
+  text-underline-offset: 4px;
+}
+.foot svg {
+  display: block;
+  width: 100%;
+}
+.foot text {
+  font: 800 114px var(--fd);
 }
 
 /* Quiz tab switch + Six-a-side Showdown */
