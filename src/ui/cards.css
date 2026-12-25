@@ -134,6 +134,38 @@
   mask-image: linear-gradient(180deg, transparent, #000);
 }
 
+/* his second picture: big, one colour, melting into the background behind him */
+.ih-ghost {
+  position: absolute;
+  left: 31%;
+  top: 37%;
+  max-width: none;
+  opacity: 0.92;
+  filter: grayscale(1) contrast(1.25) brightness(1.12);
+  mix-blend-mode: luminosity;
+  mask-image: linear-gradient(#000 55%, transparent 88%);
+}
+/* he needs room: the first picture steps back to the right, and the dots and speed lines leave his half */
+.card:not(.t-goat) .ih-art.duo {
+  overflow: visible;
+  clip-path: inset(-20% 0 0 -30%);
+  transform: scale(0.84);
+  transform-origin: 104% 92%;
+}
+.card:not(.t-goat) .ih-scene:has(.ih-ghost) {
+  background: linear-gradient(100deg, color-mix(in oklab, var(--p1) 80%, #05060f) 30%, var(--p1));
+}
+.card:not(.t-goat) .ih-scene:has(.ih-ghost)::before {
+  mask-image: linear-gradient(90deg, transparent 45%, #000 70%);
+}
+/* GOAT: a starry night */
+.card.t-goat .ih-scene {
+  background: url("/art/starry.webp") center / cover;
+}
+.card.t-goat .ih-scene::before {
+  content: none;
+}
+
 /* rating, position, flag, crest */
 .ih-side {
   position: absolute;
