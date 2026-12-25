@@ -113,7 +113,7 @@ export function makeEar(rand: () => number = Math.random) {
       talk = now + 3;
       say(3, "kickoff");
       const boss = RIVALS.findIndex((r) => r.name === rivalName);
-      if (boss >= 0) say(2, `boss-${RIVALS[boss].name.split(" ").pop()!.toLowerCase()}`, { keep: 14 });
+      if (boss >= 0) say(2, `boss-${RIVALS[boss].name.split(" ").pop()!.toLowerCase()}`, { keep: 25 });
     }
     if (beats.has("goal")) {
       const m = k.men[k.scorer],
