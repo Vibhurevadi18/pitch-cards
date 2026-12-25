@@ -100,3 +100,24 @@ More photo credits (Home and packs): /stars/CREDITS.txt
 Match player body: "3D Male Base (Rigged)" by orange-juice-games.itch.io / BoQsc, https://github.com/BoQsc/Godot-Male-Base-Mesh (CC0)
 
 Card lettering: Protest Strike (The Protest Project Authors) and Bevan Italic (The Bevan Project Authors), SIL Open Font License 1.1, cut down to capitals and figures. Licences: /fonts/protest-strike-OFL.txt, /fonts/bevan-italic-OFL.txt
+
+Match sounds: recordings from Freesound, all CC0 (public domain dedication), cut, levelled and in places layered.
+
+Crowd, quiet; applause: "CRWDReac-SOCCER Millerntor Stadium Crowd Reaction Mood Waves 01" by itmightgetloud, https://freesound.org/people/itmightgetloud/sounds/829456/ (CC0)
+Crowd, excited: "CRWDReac-SOCCER Millerntor Stadium Crowd Reaction General Ambience 01" by itmightgetloud, https://freesound.org/people/itmightgetloud/sounds/829454/ (CC0)
+Goal roar: "CRWDReac-SOCCER Millerntor Stadium Crowd Reaction Goal 01" by itmightgetloud, https://freesound.org/people/itmightgetloud/sounds/829455/ (CC0)
+Near miss 1: "CRWDReac-SOCCER Millerntor Stadium Crowd Reaction Excited 01" by itmightgetloud, https://freesound.org/people/itmightgetloud/sounds/829453/ (CC0)
+Near miss 2: "Crowd yelling huuuuu (60k persons) during a soccer game in Brazil" by felix.blume, https://freesound.org/people/felix.blume/sounds/612131/ (CC0)
+Rival goal: "CRWDReac Crowd Sigh In Disappointment" by ShangusBurger, https://freesound.org/people/ShangusBurger/sounds/763880/ (CC0)
+Rival goal: "CRWDReac Excitement Build Up, Let Down, Some Words" by ShangusBurger, https://freesound.org/people/ShangusBurger/sounds/764001/ (CC0)
+Hard kick 1, soft kick 3: "Soccer ball kick" by Luisa_Sanchez, https://freesound.org/people/Luisa_Sanchez/sounds/813402/ (CC0)
+Hard kick 2: "Soccer Ball Kick" by bittermelonheart, https://freesound.org/people/bittermelonheart/sounds/555042/ (CC0)
+Hard kick 3: "kicking a ball against a wall" by 1skyland, https://freesound.org/people/1skyland/sounds/543167/ (CC0)
+Soft kick 1: "Soccer Kick" by musita182, https://freesound.org/people/musita182/sounds/261267/ (CC0)
+Soft kick 2: "Kicking the ball" by 14FPanskaBubik_Lukas, https://freesound.org/people/14FPanskaBubik_Lukas/sounds/418552/ (CC0)
+Boards: "SoccerBallKick (ball on a wooden floor)" by purchasing102, https://freesound.org/people/purchasing102/sounds/521825/ (CC0)
+Post 1: "Rest Stop Metal Pole" by yfjesse, https://freesound.org/people/yfjesse/sounds/734237/ (CC0)
+Post 2: "Metal Pole Hit" by alegemaate, https://freesound.org/people/alegemaate/sounds/667282/ (CC0)
+Net 1: "soccer net" by Luisa_Sanchez, https://freesound.org/people/Luisa_Sanchez/sounds/816989/ (CC0)
+Net 2: "Soccer net" by Luisa_Sanchez, https://freesound.org/people/Luisa_Sanchez/sounds/813410/ (CC0)
+Whistles: "Referee whistle blow, gymnasium" by SpliceSound, https://freesound.org/people/SpliceSound/sounds/218318/ (CC0)
