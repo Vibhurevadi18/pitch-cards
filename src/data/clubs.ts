@@ -102,6 +102,7 @@ export const CLUBS: Record<string, ClubInfo> = {
   "Al Sadd": c("Qatar Stars League", "#ffffff", "#000000", "SAD"),
   "Al Shamal": c("Qatar Stars League", "#f2c800", "#1a1a1a", "SHA"),
   "Al Jazira": c("UAE Pro League", "#d2122e", "#ffffff", "JAZ"),
+  "Bengaluru": c("Indian Super League", "#1c4fa1", "#d7182a", "BFC"),
   "Icons": c(L.ICON, "#1a1206", "#e8c56b", "ICN"),
 };
 
@@ -126,7 +127,7 @@ export const NATIONS: Record<string, { colors: string[]; v?: boolean }> = {
   Ghana: { colors: ["#ce1126", "#fcd116", "#006b3f"] }, Cameroon: { colors: ["#007a5e", "#ce1126", "#fcd116"], v: true },
   "Ivory Coast": { colors: ["#f77f00", "#ffffff", "#009e60"], v: true }, Algeria: { colors: ["#006233", "#ffffff"], v: true },
   Ukraine: { colors: ["#0057b7", "#ffd700"] }, Serbia: { colors: ["#c6363c", "#0c4076", "#ffffff"] },
-  Liberia: { colors: ["#bf0a30", "#ffffff", "#002868"] }, Bulgaria: { colors: ["#ffffff", "#00966e", "#d62612"] }, Slovenia: { colors: ["#ffffff", "#0000ff", "#ff0000"] }, Hungary: { colors: ["#cd2a3e", "#ffffff", "#436f4d"] },
+  India: { colors: ["#ff9933", "#ffffff", "#138808"] }, Liberia: { colors: ["#bf0a30", "#ffffff", "#002868"] }, Bulgaria: { colors: ["#ffffff", "#00966e", "#d62612"] }, Slovenia: { colors: ["#ffffff", "#0000ff", "#ff0000"] }, Hungary: { colors: ["#cd2a3e", "#ffffff", "#436f4d"] },
   Canada: { colors: ["#ff0000", "#ffffff", "#ff0000"], v: true }, Ecuador: { colors: ["#ffdd00", "#ffdd00", "#034ea2", "#ed1c24"] },
   Mexico: { colors: ["#006847", "#ffffff", "#ce1126"], v: true }, Gabon: { colors: ["#009e60", "#fcd116", "#3a75c4"] },
   Uzbekistan: { colors: ["#0099b5", "#ffffff", "#1eb53a"] }, Iceland: { colors: ["#02529c", "#ffffff", "#dc1e35", "#ffffff", "#02529c"] },

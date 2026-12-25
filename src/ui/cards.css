@@ -630,3 +630,14 @@
   paint-order: stroke fill;
   rotate: -4deg;
 }
+
+/* Sunil Chhetri: white and saffron, like India's away kit */
+.card.ih.chhetri {
+  --k1: #ff9933;
+  --k2: #ffc58a;
+  --f1: #ffffff;
+  --f2: #fff3e3;
+  --f3: #ff9933;
+  --slab: #ffffff;
+  --ac: #ff8a1f;
+}
