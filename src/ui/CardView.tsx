@@ -379,12 +379,6 @@ function themeVars(card: Card) {
   const [k1, k2] = [cols[0] ?? "#1c2c5b", cols.find((c) => c !== cols[0]) ?? "#f0c24b"];
   return { "--k1": k1, "--k2": k2, "--code": `"${card.nation.slice(0, 3).toUpperCase()}"` } as React.CSSProperties;
 }
-/** A second, different cutout of the player for the small action shot (prime + current, or celebration + prime). */
-function altCut(card: Card, main?: string) {
-  const s = slug(card.name);
-  return [`c-${s}`, `p-${s}`, s].map((k) => `/cutouts/${k}.webp`).find((u) => u !== main && CUT.has(u.slice(9, -5)));
-}
-
 /* Every rarity is a different print job of the same comic cover (src/ui/cards.css):
    newsprint, two-colour, full colour, foil cover, and the GOAT midnight edition. */
 const PRINT: Partial<Record<Tier, string>> = { bronze: "news", silver: "duo", gold: "full", goat: "night" };
@@ -454,8 +448,6 @@ export const CardView = memo(function CardView({
         cfRef={ref}
       />
     );
-  const main = cutUrl(card),
-    alt = PRINT[card.tier] && card.tier !== "goat" ? undefined : altCut(card, main);
   return (
     <Tag
       className={`card ih ${size} t-${card.tier} p-${PRINT[card.tier] ?? "foil"} ${className}`}
@@ -477,11 +469,6 @@ export const CardView = memo(function CardView({
           <Portrait card={card} small={size === "xs" || size === "sm"} />
           <i className="ih-tone" />
         </div>
-        {alt && (
-          <div className="ih-inset">
-            <img src={alt} alt="" loading="lazy" decoding="async" draggable={false} />
-          </div>
-        )}
         <div className="ih-side">
           <b className="ih-ovr">{card.overall}</b>
           <small>{card.positions[0]}</small>

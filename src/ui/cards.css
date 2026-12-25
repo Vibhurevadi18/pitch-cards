@@ -134,33 +134,6 @@
   mask-image: linear-gradient(180deg, transparent, #000);
 }
 
-/* second pose, in its own little panel */
-.ih-inset {
-  position: absolute;
-  left: 0;
-  top: 51%;
-  width: 33%;
-  height: 25%;
-  background: var(--ln);
-  clip-path: polygon(0 8%, 100% 0, 88% 100%, 0 100%);
-}
-.ih-inset::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--k2);
-  clip-path: polygon(0 12%, 92% 4.5%, 81% 100%, 0 100%);
-}
-.ih-inset img {
-  position: absolute;
-  left: 40%;
-  top: 12%;
-  height: 150%;
-  max-width: none;
-  translate: -50% 0;
-  clip-path: inset(0);
-}
-
 /* rating, position, flag, crest */
 .ih-side {
   position: absolute;
@@ -328,7 +301,6 @@
   }
 }
 @container (max-width: 139px) {
-  .ih-inset,
   .ih-foot {
     display: none;
   }
@@ -471,6 +443,52 @@
   --p1: color-mix(in oklab, var(--k1) 42%, #070920);
   --p2: #ffd45c;
   --hi: color-mix(in oklab, var(--k1) 80%, white);
+}
+
+/* legends: he stands in front of a blaze of light, with sparks rising past him */
+.card.ih:is(.t-goat, .t-icon, .t-prime) {
+  --spark: #ffd45c;
+  --blaze: #ffb52e;
+}
+.card.ih.t-prime {
+  --spark: #d8f5ff;
+  --blaze: #58c8ff;
+}
+.card.ih:is(.t-goat, .t-prime) .ih-scene::before {
+  clip-path: none;
+  background:
+    radial-gradient(
+      circle at 63% 36%,
+      #fff 6%,
+      var(--spark) 20%,
+      color-mix(in srgb, var(--blaze) 75%, transparent) 34%,
+      transparent 62%
+    ),
+    repeating-conic-gradient(
+      from 2deg at 63% 36%,
+      transparent 0 5deg,
+      color-mix(in srgb, var(--spark) 70%, transparent) 7deg 8.5deg,
+      transparent 11deg 16deg,
+      color-mix(in srgb, var(--blaze) 45%, transparent) 19deg 22deg,
+      transparent 25deg 30deg
+    ),
+    linear-gradient(200deg, var(--p1) 30%, color-mix(in oklab, var(--p1) 30%, #05060f));
+}
+.card.ih:is(.t-goat, .t-icon, .t-prime) .ih-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 9% 78%, var(--spark) 0 0.9%, transparent 1.3%),
+    radial-gradient(circle at 17% 66%, #fff 0 0.5%, transparent 0.9%),
+    radial-gradient(circle at 25% 88%, var(--spark) 0 1.2%, transparent 1.7%),
+    radial-gradient(circle at 30% 72%, var(--spark) 0 0.5%, transparent 0.8%),
+    radial-gradient(circle at 13% 92%, #fff 0 0.7%, transparent 1.1%);
+}
+
+/* the name bar leaves only the fist of his far arm, floating on its own */
+.ih-fit:has(> [src$="/c-lionel-messi.webp"]) {
+  clip-path: inset(-10% -10% -10% 28%);
 }
 
 /* ── movement: hover, or once on the one big card ── */
