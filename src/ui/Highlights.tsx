@@ -227,7 +227,7 @@ export function Highlights({
             </button>
           )}
           <button className="btn" onClick={onDone}>
-            Skip to result ⏭
+            Skip to result
           </button>
         </div>
 
@@ -318,7 +318,7 @@ export function Highlights({
                   >
                     <span className="num">{e.min}'</span>
                     {e.kind === "goal" ? (
-                      <b>⚽ {e.text}</b>
+                      <b>{e.text}</b>
                     ) : e.kind === "card" ? (
                       <span>
                         <i className="lm-yc" role="img" aria-label="Yellow card" /> {e.text}
@@ -524,7 +524,7 @@ export function FullTime({ bs, formation, result }: { bs: [Bidder, Bidder]; form
                       <span className="pos">{r.slot}</span>
                       <span className="nm">
                         {card(r.id).short}
-                        {r.goals ? ` ${"⚽".repeat(r.goals)}` : ""}
+                        {r.goals ? ` · ${r.goals} ${r.goals > 1 ? "goals" : "goal"}` : ""}
                       </span>
                       <b className={`num lm-rt ${rateCls(r.r)}`}>{r.r.toFixed(1)}</b>
                     </li>

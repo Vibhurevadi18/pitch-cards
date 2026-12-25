@@ -598,6 +598,8 @@ export const POS_GROUP: Record<string, "GK" | "DEF" | "MID" | "ATT"> = {
   CF: "ATT",
 };
 
+/** What a card sells for. Far below its market price, and flatter: a pack gives back less than it cost on average, yet a big pull pays. */
+export const resale = (price: number) => Math.round(3 * price ** 0.6);
 export function priceOf(overall: number, tierMult: number) {
   const o = overall;
   const curve =

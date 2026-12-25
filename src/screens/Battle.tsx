@@ -33,7 +33,7 @@ export default function Battle() {
     return m ? { kind: "guest", code: m[1].toUpperCase() } : null;
   });
   useEffect(() => {
-    if (location.hash.startsWith("#pb=")) history.replaceState(null, "", location.pathname);
+    if (location.hash.startsWith("#pb=")) history.replaceState(history.state, "", location.pathname);
   }, []);
   useEffect(() => {
     if (import.meta.env.MODE !== "test") loadFoil().catch(() => {});
@@ -150,7 +150,7 @@ function Online({
         ) : !room.code ? (
           <h2>Opening room…</h2>
         ) : (
-          <Invite code={room.code} link="pb" text={`📦 ${name} wants a Pack Battle. Highest-rated pulls win.`} />
+          <Invite code={room.code} link="pb" text={`${name} wants a Pack Battle. Highest-rated pulls win.`} />
         )}
         <button className="btn" onClick={onLeave}>
           Leave

@@ -1,14 +1,16 @@
 /* Draws a live match (engine/kick.ts): flat, inked footballers in a night stadium (stadium3d.ts). No rules here. */
 import * as THREE from "three";
-import FACES from "../data/faces.json";
 import type { Card } from "../engine/catalog";
 import { BALL, BAR, GOAL, LX, SIZE, type Kick } from "../engine/kick";
-import { loadBodies, ramp, type Footballer } from "./body3d";
-import { cutUrl } from "./CardView";
+import { venueOf } from "../engine/rivals";
+import { hash } from "../engine/rng";
+import { CUTS, loadBodies, ramp, type Footballer } from "./body3d";
 import { makeFx } from "./fx3d";
 import { move } from "./moves3d";
+import { looks } from "./people3d";
 import { makePickups } from "./pickups3d";
 import { makeStage, type Keep } from "./scene3d";
+import { at } from "./run3d";
 import { stadium } from "./stadium3d";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -22,43 +24,6 @@ function paint(keep: Keep, w: number, h: number, draw: Draw) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
-}
-
-/** Skin and hair colours read off the player's own card picture; a neutral look when there is none. */
-async function looks(card: Card): Promise<{ skin: string; hair: string }> {
-  const plain = { skin: "#c68a63", hair: "#2a1c17" },
-    url = cutUrl(card),
-    f = url && (FACES as unknown as Record<string, number[]>)[url.slice(9, -5)];
-  if (!url || !f) return plain;
-  try {
-    const im = new Image();
-    im.src = url;
-    await im.decode();
-    const c = document.createElement("canvas"),
-      g = c.getContext("2d", { willReadFrequently: true })!;
-    c.width = c.height = 24;
-    const [cx, cy, fh] = f,
-      at = (y: number, half: number) => {
-        const r = half * fh * im.height;
-        g.clearRect(0, 0, 24, 24);
-        g.drawImage(im, cx * im.width - r, (cy + y * fh) * im.height - r / 2, r * 2, r, 0, 0, 24, 24);
-        const d = g.getImageData(0, 0, 24, 24).data,
-          px: number[][] = [];
-        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 220) px.push([d[i], d[i + 1], d[i + 2]]);
-        px.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]);
-        return px;
-      },
-      skin = at(0.08, 0.22),
-      hair = at(-0.56, 0.18);
-    if (skin.length < 50) return plain;
-    const s = skin[Math.floor(skin.length * 0.6)],
-      h = hair[Math.floor(hair.length * 0.15)] ?? [40, 28, 24];
-    if (s[0] - s[2] < 12) return plain; // a black and white photo
-    const css = (p: number[], k: number) => `rgb(${p.map((v) => Math.min(255, Math.round(v * k))).join()})`;
-    return { skin: css(s, 1.06), hair: css(h, 0.95) };
-  } catch {
-    return plain;
-  }
 }
 
 /** A goal at one end, its net a sheet of strings that bulges. */
@@ -159,7 +124,7 @@ export async function makeKick(
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  const ground = stadium(scene, keep, phone, { home: "#1f9e8c", away: kit[0], names, calm }),
+  const ground = stadium(scene, keep, phone, { home: "#1f9e8c", away: kit[0], names, calm, venue: venueOf(names[1]) }),
     nets = [goal(scene, keep, 1), goal(scene, keep, -1)],
     pickups = makePickups(scene, keep, calm),
     effects = makeFx(scene, keep, calm);
@@ -190,40 +155,78 @@ export async function makeKick(
   scene.add(ball);
   const mark = (color: string) => {
     const g = new THREE.Group(),
-      ringM = new THREE.Mesh(
-        keep(new THREE.RingGeometry(0.52, 0.66, 36)),
-        keep(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false })),
-      ),
-      tip = new THREE.Mesh(keep(new THREE.ConeGeometry(0.2, 0.32, 4)), keep(new THREE.MeshBasicMaterial({ color })));
-    ringM.rotation.x = -Math.PI / 2;
-    ringM.position.y = 0.03;
+      flat = (r0: number, r1: number, color: string, y: number) => {
+        const m = new THREE.Mesh(
+          keep(new THREE.RingGeometry(r0, r1, 40)),
+          keep(new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false })),
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = y;
+        return m;
+      },
+      tip = new THREE.Mesh(keep(new THREE.ConeGeometry(0.24, 0.34, 4)), keep(new THREE.MeshBasicMaterial({ color }))),
+      line = new THREE.Mesh(
+        tip.geometry,
+        keep(new THREE.MeshBasicMaterial({ color: "#17131c", side: THREE.BackSide })),
+      );
+    line.scale.setScalar(1.35);
+    tip.add(line);
     tip.rotation.x = Math.PI;
-    tip.position.y = 2.62;
-    g.add(ringM, tip);
+    g.add(flat(0.55, 0.82, "#17131c", 0.028), flat(0.6, 0.77, color, 0.032), tip);
     scene.add(g);
     return { g, tip };
   };
   const you = mark("#ffd23f");
+  // a soft dark patch under every boot: he stands on the grass, whichever way the lamps throw his shadow
+  const under = new THREE.InstancedMesh(
+      keep(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
+      keep(
+        new THREE.MeshBasicMaterial({
+          transparent: true,
+          depthWrite: false,
+          map: paint(keep, 64, 64, (g) => {
+            const r = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+            r.addColorStop(0, "rgba(12,10,30,.6)");
+            r.addColorStop(1, "rgba(12,10,30,0)");
+            g.fillStyle = r;
+            g.fillRect(0, 0, 64, 64);
+          }),
+        }),
+      ),
+      SIZE * 4,
+    ),
+    patch = new THREE.Matrix4();
+  under.frustumCulled = false;
+  scene.add(under);
 
   let men: Footballer[];
   try {
     const [make, faces] = await Promise.all([loadBodies(keep), Promise.all(teams.flat().map(looks))]);
-    men = teams.flatMap((t, side) =>
-      t.map((card, role) => {
-        const gk = !role,
-          f = make({
-            shirt: gk ? (side ? "#8a4fc0" : "#f0a92b") : side ? kit[0] : "#1f9e8c",
-            shorts: gk ? "#2b3047" : side ? kit[1] : "#fff3dc",
-            socks: side ? "#fff3dc" : "#1f9e8c",
-            boots: "#fffdf6",
-            gloves: gk ? "#fff6df" : undefined,
-            ...faces[side * SIZE + role],
-          });
-        f.name(card.short, String([1, 4, 8, 10, 9][role]), side || gk ? "#fff8e6" : "#fff8e6");
-        scene.add(f.root);
-        return f;
-      }),
-    );
+    men = [];
+    const best = teams.map((t) => t.reduce((a, b) => (b.overall > a.overall ? b : a)));
+    for (const [i, card] of teams.flat().entries()) {
+      // a breath between men, so a slow phone never freezes while they are modelled
+      await new Promise((r) => setTimeout(r));
+      const side = i < SIZE ? 0 : 1,
+        role = i % SIZE,
+        gk = !role,
+        f = make({
+          shirt: gk ? (side ? "#8a4fc0" : "#f0a92b") : side ? kit[0] : "#1f9e8c",
+          shorts: gk ? "#2b3047" : side ? kit[1] : "#fff3dc",
+          socks: side ? "#fff3dc" : "#1f9e8c",
+          boots: "#fffdf6",
+          gloves: gk ? "#fff6df" : undefined,
+          // you play in the yoke; each rival kit keeps a print of its own
+          cut: gk ? CUTS.keeper : side ? 1 + (hash(kit[0]) % 4) : CUTS.yoke,
+          captain: card === best[side],
+          ...faces[i],
+        });
+      f.name(card.short, String([1, 4, 8, 10, 9][role]), "#fff8e6");
+      scene.add(f.root);
+      men.push(f);
+    }
+    // the inks are mixed off to the side, so the first picture does not wait for them
+    await renderer.compileAsync(scene, cam);
   } catch (e) {
     st.stop();
     throw e;
@@ -243,7 +246,23 @@ export async function makeKick(
     }
     const b = k.ball,
       party = k.phase === "goal" || k.phase === "over";
-    k.men.forEach((m, i) => move(men[i], m, k, time));
+    k.men.forEach((m, i) => {
+      const { root } = men[i],
+        size = root.scale.y + ((k.powers[m.side].giant ? 1.35 : 1) - root.scale.y) * (1 - Math.exp(-dt * 9)); // as in pickups3d
+      root.scale.setScalar(size);
+      move(men[i], m, k, time);
+      const won = k.phase === "goal" && k.men[k.scorer]?.side === m.side;
+      men[i].mood(won ? "shout" : k.phase === "play" && Math.hypot(m.vx, m.vz) > 6.5 ? "effort" : "calm");
+    });
+    men.forEach((f, i) => {
+      for (const [n, foot] of (["footL", "footR"] as const).entries()) {
+        const p = at(f, foot),
+          s = f.root.scale.y,
+          w = Math.max(0, 1 - Math.max(0, p.y - 0.12 * s) / 0.9) * 0.62 * s;
+        under.setMatrixAt(i * 2 + n, patch.makeScale(w, 1, w).setPosition(p.x, 0.022, p.z));
+      }
+    });
+    under.instanceMatrix.needsUpdate = true;
     pickups.tick(dt, k, k.active[0]);
     juice = effects.tick(dt, k);
     if (k.beats.includes("goal")) {
@@ -258,21 +277,31 @@ export async function makeKick(
     const a = k.men[k.active[0]];
     you.g.visible = k.phase === "play" || k.phase === "ready";
     you.g.position.set(a.x, 0, a.z);
-    you.tip.position.y = 2.62 + Math.sin(time * 6) * 0.08;
+    you.tip.position.y = 2.85 * men[k.active[0]].root.scale.y + Math.sin(time * 6) * 0.08;
     // the camera: from the touchline on a wide screen, from behind your goal on a tall one
     const star = party && (k.phase === "over" || k.t > 0.6) && k.men[k.scorer],
       fx = star ? star.x : b.x,
       fz = star ? star.z : b.z;
     if (tall) {
       // deep in your own half, drop and look up the pitch: otherwise it is all grass
-      const deep = star ? 0 : Math.max(0, Math.min(1, (-fx - 7) / 10));
-      eye.set(Math.max(-LX - 3, Math.min(LX - 14, fx - (star ? 8 : 12.5))), (star ? 6 : 10.5) - deep * 2.5, fz * 0.82);
-      look.set(star ? fx + 1 : fx + 3 + deep * 6, 0.6, fz * 0.9);
+      const deep = star ? 0 : Math.max(0, Math.min(1, (-fx - 7) / 10)),
+        // near their goal with it, or lining up a shot: step out behind him so the goal is not off the side
+        lean = star || k.men[k.owner]?.side !== 0 ? 0 : k.charge[0] ? 1 : Math.max(0, Math.min(1, (fx - 6) / 8));
+      eye.set(
+        Math.max(-LX - 3, Math.min(LX - 14, fx - (star ? 8 : 12.5))),
+        (star ? 6 : 10.5) - deep * 2.5,
+        fz * (0.82 + lean * 0.3),
+      );
+      look.set(star ? fx + 1 : fx + 3 + deep * 6, 0.6, fz * (0.9 - lean * 0.3));
     } else {
       // a held shot or a goal: lean towards the goal so the aim star stays in the picture
       const near = k.phase === "goal" || k.charge[0] ? 7 : 9,
-        cx = Math.max(-LX + 9, Math.min(LX - near, fx * 0.95 + (k.charge[0] ? 4 : 0)));
-      eye.set(cx, star ? 4.2 : 6.6, star ? fz + 9.5 : 17.5 + fz * 0.25);
+        // from far out the lean is longer, but he stays in the picture too
+        cx = Math.max(
+          -LX + 9,
+          Math.min(LX - near, k.charge[0] ? Math.max(fx * 0.95 + 4, Math.min(10, fx + 9)) : fx * 0.95),
+        );
+      eye.set(cx, star ? 4.2 : 6.6, star ? fz + 9.5 : 17.5 + fz * 0.25 + Math.max(0, fz - 8) * 0.8); // back a step from the near boards
       look.set(cx + (star ? 0 : (fx - cx) * 0.3), star ? 2.1 : 2, star ? fz : -2.5 + fz * 0.45);
     }
     if (cut) {

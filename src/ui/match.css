@@ -181,7 +181,7 @@
   list-style: none;
 }
 .pm3-powers.us {
-  left: calc(76px + var(--sal));
+  left: calc(108px + var(--sal)); /* clear of the longest name */
 }
 .pm3-powers.them {
   right: calc(10px + var(--sar));
@@ -439,6 +439,12 @@
   font-size: 18px;
   font-weight: 700;
   text-shadow: none;
+}
+/* a tall screen has the goal up there: keep it in view */
+@media (max-aspect-ratio: 1 / 1) {
+  .pm3-say .tip {
+    top: calc(255px + var(--sat));
+  }
 }
 .pm3-say .big {
   width: 100%;

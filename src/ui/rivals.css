@@ -173,6 +173,10 @@
 .rv-ladder .dark .rv-disc {
   fill: #e6dcc2;
 }
+/* the draw screen greys its paragraphs; on this paper that is unreadable */
+.lk .rv-ladder p {
+  color: var(--ink);
+}
 .rv-ladder p {
   display: flex;
   flex-wrap: wrap;

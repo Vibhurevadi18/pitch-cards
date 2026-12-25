@@ -181,21 +181,6 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.lk-back {
-  display: grid;
-  place-items: center;
-  border-radius: 7px;
-  border: 2px solid color-mix(in srgb, var(--glow, #8fa0bd) 80%, #000);
-  background:
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--glow, #54627c) 55%, transparent), transparent 62%),
-    repeating-conic-gradient(from 0deg, #0b101b 0 9deg, #121a2a 9deg 18deg);
-}
-.lk-back b {
-  font: 900 calc(var(--w) * 0.3) / 1 var(--ff);
-  font-stretch: 125%;
-  letter-spacing: -0.06em;
-  color: #fff;
-}
 .lk-strip .lk-back {
   position: relative;
   aspect-ratio: 0.716;
@@ -520,7 +505,7 @@
 @media (max-height: 480px) {
   .lk {
     --w: min(10vw, 33svh);
-    --f: min(8vw, 21svh);
+    --f: min(5.5vw, 21svh);
     padding-block: 6px;
   }
   .lk-floor {
@@ -531,11 +516,15 @@
   }
   .lk-reels {
     grid-row: 1 / 3;
-    gap: 10px;
+    gap: 6px;
   }
   .lk-slot {
-    width: max(var(--w), 92px);
+    width: max(var(--w), 66px);
     justify-items: center;
+  }
+  .lk-label .lk-quiet {
+    padding: 0 4px;
+    font-size: 13px;
   }
   .lk-versus {
     width: auto;
@@ -567,49 +556,10 @@
   }
 }
 
-/* the ways in: lobby and Home */
-.lk-in {
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-}
-.hero .heroctas:has(.lk-in) .btn.big {
-  padding-inline: 22px;
-}
-.lk-in small {
-  font: 500 13px / 1.2 var(--ff);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--dim);
-}
+/* the ways in: Home */
 @media (max-width: 760px) {
   .hero .heroctas:has(.lk-in) {
     display: grid;
     grid-template-columns: 1fr 1fr;
-  }
-  .hero .heroctas:has(.lk-in) .btn.big {
-    padding-inline: 8px;
-    letter-spacing: 0.03em;
-  }
-}
-.tn-ctas {
-  display: flex;
-  gap: 12px;
-}
-html[data-look="tunnel"] .tn-go.lk-home {
-  background: rgba(5, 7, 12, 0.55);
-  color: #fff;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
-}
-html[data-look="tunnel"] .tn-go.lk-home:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-@media (max-width: 760px) {
-  .tn-ctas {
-    width: 100%;
-  }
-  html[data-look="tunnel"] .tn-ctas .tn-go {
-    flex: 1;
-    padding: 0 8px;
   }
 }

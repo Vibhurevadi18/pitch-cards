@@ -642,7 +642,7 @@ export function makeFx(scene: THREE.Scene, keep: Keep, calm: boolean) {
       // same sums as Kick.shoot, so the star is where a perfect strike goes
       const x = LX,
         y = Math.min(BAR - 0.2, 0.25 + c * 1.45),
-        z = k.aim[0] * (GOAL - 0.4),
+        z = k.aim[0] * (k.goalHalf(0) - 0.4),
         sweet = c >= GOLD[0] && c <= GOLD[1],
         late = c > GOLD[1],
         s = sweet ? 1.15 + Math.sin(time * 30) * 0.08 : 0.95,

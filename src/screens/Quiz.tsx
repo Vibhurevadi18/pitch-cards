@@ -1,6 +1,6 @@
 /* Crest Quiz: a player's career as a board of club crests and years. Guess who.
    The nation is free; more hints cost coins. Wrong guesses lower the fee. Each player pays the fee once. */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGame } from "../store";
 import { CAREERS, hiddenLetters, isRight, type Career } from "../data/careers";
 import { CareerBoard, GuessBox } from "../ui/CareerBoard";
@@ -9,7 +9,7 @@ import { DUEL_PRIZE } from "../engine/showdown";
 import Showdown from "./Showdown";
 import WhoDuel, { type Duel } from "./WhoDuel";
 
-export const QUIZ_PAY = [4000, 2500, 1500]; // by guess number; a match win pays 3,000
+export const QUIZ_PAY = [6000, 4000, 2500]; // by guess number; an auction win pays 8,000
 export const HINT_COST = { initials: 400, letter: 250, clubs: 800 };
 
 function pick(done: string[], not?: string): Career {
@@ -26,7 +26,7 @@ export default function Quiz() {
   const [game, setGame] = useState<"who" | "six">(kind === "duel" ? "six" : "who");
   const [duel, setDuel] = useState<Duel | null>(kind === "who" && code ? { role: "guest", code } : null);
   useEffect(() => {
-    if (/^#(duel|who)=/i.test(location.hash)) history.replaceState(null, "", location.pathname);
+    if (/^#(duel|who)=/i.test(location.hash)) history.replaceState(history.state, "", location.pathname);
   }, []);
   return (
     <>
@@ -106,7 +106,7 @@ function WhoQuiz() {
   // not on arrival: a focused input swallows the Q/E tab shortcuts, trapping keyboard users on this tab
   const [round, setRound] = useState(0);
   const top = useRef<HTMLElement>(null);
-  const paid = useMemo(() => done.includes(p.name), [done, p]);
+  const [paid, setPaid] = useState(() => done.includes(p.name)); // before this round: solving it now is not "solved before"
   const left = QUIZ_PAY.length - wrong.length;
 
   const check = (g: string) => {
@@ -127,7 +127,10 @@ function WhoQuiz() {
   };
   const next = () => {
     setRound((r) => r + 1);
-    setP(pick(useGame.getState().quizDone, p.name));
+    const solved = useGame.getState().quizDone,
+      n = pick(solved, p.name);
+    setP(n);
+    setPaid(solved.includes(n.name));
     setWrong([]);
     setOver(null);
     setHint({ initials: false, clubs: false, letters: [] });

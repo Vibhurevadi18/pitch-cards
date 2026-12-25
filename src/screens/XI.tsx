@@ -52,7 +52,12 @@ export default function XI({ goPacks }: { goPacks: () => void }) {
     return m ? { kind: "guest", code: m[1].toUpperCase() } : null;
   });
   useEffect(() => {
-    if (location.hash.startsWith("#xi=")) history.replaceState(null, "", location.pathname);
+    if (location.hash.startsWith("#xi=")) history.replaceState(history.state, "", location.pathname);
+  }, []);
+  // first visit, also straight from an invite: start from the best XI you own
+  const { cards, team, players, setTeam } = useMyXI();
+  useEffect(() => {
+    if (!xiSquad(team).cards.some(Boolean) && players >= 11) setTeam(autoXI(cards));
   }, []);
   const leave = () => setMode(null);
   if (mode?.kind === "ai") return <AIGame onLeave={leave} />;
@@ -314,7 +319,7 @@ function Streak() {
     best = useGame((g) => g.xiBest);
   return (
     <p className={`xi-streak ${s ? "hot" : ""}`}>
-      {s ? `🔥 ${s} win streak` : "No win streak yet"} <span className="muted">· best {best}</span>
+      {s ? `${s} win streak` : "No win streak yet"} <span className="muted">· best {best}</span>
     </p>
   );
 }
@@ -326,10 +331,6 @@ function Lobby({ onGo, goPacks }: { onGo: (m: Mode) => void; goPacks: () => void
   useEffect(() => {
     useGame.getState().xiSettle();
   }, []); // a match left half-watched pays out here
-  // first visit: start from the best XI you own
-  useEffect(() => {
-    if (!xiSquad(team).cards.some(Boolean) && players >= 11) setTeam(autoXI(cards));
-  }, []);
   const join = () => code.length === 4 && onGo({ kind: "guest", code });
   if (players < 11)
     return (
@@ -361,7 +362,7 @@ function Lobby({ onGo, goPacks }: { onGo: (m: Mode) => void; goPacks: () => void
             sfx("flip");
           }}
         >
-          ⚡ Auto-pick best XI
+          Auto-pick best XI
         </button>
         <ManagerBox team={team} />
         <Streak />
@@ -875,7 +876,7 @@ function Online({
 function InviteBox({ code, name, joined }: { code: string; name: string; joined: boolean }) {
   const [done, setDone] = useState(""),
     url = `${location.origin}/#xi=${code}`;
-  const text = `⚽ ${name} challenges you: my XI vs your XI in the Transfer Window. Winner takes ${PRIZE.online.toLocaleString()} coins:`;
+  const text = `${name} challenges you: my XI vs your XI in the Transfer Window. Winner takes ${PRIZE.online.toLocaleString()} coins:`;
   return (
     <>
       <p className="muted">
@@ -893,7 +894,7 @@ function InviteBox({ code, name, joined }: { code: string; name: string; joined:
       </button>
       <div className="row center wrap">
         <button className="btn go" onClick={() => shareOut(text, url, setDone)}>
-          📨 Send invite link
+          Send invite link
         </button>
         <a
           className="btn"

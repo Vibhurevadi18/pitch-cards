@@ -236,3 +236,25 @@ html[data-look="tunnel"] {
     animation: none;
   }
 }
+/* the two buttons on the Auction stop */
+.tn-ctas {
+  display: flex;
+  gap: 12px;
+}
+html[data-look="tunnel"] .tn-go.lk-home {
+  background: rgba(5, 7, 12, 0.55);
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
+}
+html[data-look="tunnel"] .tn-go.lk-home:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+@media (max-width: 760px) {
+  .tn-ctas {
+    width: 100%;
+  }
+  html[data-look="tunnel"] .tn-ctas .tn-go {
+    flex: 1;
+    padding: 0 8px;
+  }
+}

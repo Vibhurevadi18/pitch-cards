@@ -27,7 +27,7 @@
       ]
     },
     {
-      "source": "/(cutouts|art)/(.*)",
+      "source": "/(cutouts|drawn|art)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

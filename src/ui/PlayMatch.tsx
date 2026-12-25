@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { squadOf, type Bidder, type MatchResult } from "../engine/auction";
 import type { Card } from "../engine/catalog";
 import { rivalFor } from "../engine/rivals";
-import { FIRE, five, FULL, GOLD, Kick, POWERS, rival, type Beat, type Power } from "../engine/kick";
+import { FIRE, five, FULL, GOLD, Kick, POWERS, rival, type Beat, type Power, type Trick } from "../engine/kick";
 import { CardView } from "./CardView";
-import { makeMatchSound } from "./matchSound";
+import { makeCommentary } from "./commentary";
+import { duck, makeMatchSound } from "./matchSound";
 import { RivalIntro } from "./Rivals";
 import type { Kick3D } from "./kick3d";
 import { modeOf, Pad, type Btn, type Mode } from "./matchPad";
@@ -17,6 +18,14 @@ const GOALS: Record<NonNullable<Kick["how"]>, string> = {
   bicycle: "BICYCLE KICK!",
   volley: "VOLLEY!",
   header: "HEADER!",
+  diving: "DIVING HEADER!",
+  scorpion: "SCORPION KICK!",
+  trivela: "TRIVELA!",
+  curler: "TOP BINS CURLER!",
+  knuckle: "KNUCKLEBALL!",
+  panenka: "PANENKA!",
+  rabona: "RABONA!",
+  backheel: "BACKHEEL!",
   gold: "GOLDEN STRIKE!",
   star: "UNSTOPPABLE!",
 };
@@ -30,6 +39,13 @@ const POWER: Record<Power, { name: string; icon: string }> = {
   giant: { name: "GIANTS", icon: "M12 2l7 8h-4v5H9v-5H5zM5 18h14v3H5z" },
   magnet: { name: "MAGNET", icon: "M4 3h5v9a3 3 0 0 0 6 0V3h5v9a8 8 0 0 1-16 0zM4 6v2h5V6zM15 6v2h5V6z" },
   wide: { name: "WIDE GOAL", icon: "M3 6h18v13h-2V8H5v11H3zM7 13l3-3v2h4v-2l3 3-3 3v-2h-4v2z" },
+};
+const TRICK: Record<Trick, string> = {
+  stepover: "STEPOVER!",
+  roulette: "ROULETTE!",
+  elastico: "ELASTICO!",
+  rainbow: "RAINBOW FLICK!",
+  nutmeg: "NUTMEG!",
 };
 type By = "touch" | "keys" | "pad";
 const KEYS: Record<string, Btn> = {
@@ -72,9 +88,10 @@ const TIPS: { ball: boolean; say: (b: By) => string }[] = [
   { ball: true, say: (b) => `Hold ${b === "touch" ? "Shoot" : HINT.shoot[b]}, aim, let go in the gold` },
   { ball: false, say: () => "Slide or poke to win it back" },
   { ball: true, say: (b) => `Hold ${b === "touch" ? "Pass" : HINT.pass[b]} and he runs. Let go to play him in` },
+  { ball: true, say: () => "Burst at a man does a trick. Push forward, sideways or back" },
   { ball: true, say: () => "Jump over slides, and up for headers" },
 ];
-const SEEN = "tw-match-tips";
+const SEEN = "tw-match-tips-2";
 const firstMatch = () => {
   try {
     if (localStorage.getItem(SEEN)) return false;
@@ -105,12 +122,15 @@ export function PlayMatch({
   bs,
   formation,
   streak,
+  quick,
   onDone,
   onSkip,
 }: {
   bs: [Bidder, Bidder];
   formation: string;
   streak: number;
+  /** he has pressed Kick off already: straight in after the rival's face */
+  quick?: boolean;
   onDone: (r: MatchResult) => void;
   /** `started`: he walked off a live match */
   onSkip: (started: boolean) => void;
@@ -141,6 +161,10 @@ export function PlayMatch({
   };
   const go = useRef(start);
   go.current = start;
+  const [met, setMet] = useState(false);
+  useEffect(() => {
+    if (quick && ready && met) go.current();
+  }, [quick, ready, met]);
   // the full set of keys shows for a moment, again after a change of device
   useEffect(() => {
     if (!on) return;
@@ -167,8 +191,21 @@ export function PlayMatch({
       tipAt = 1.5,
       moved = false;
     const was = new Set<number>(),
-      sound = makeMatchSound();
-    let hype: ((k: Kick) => number) | undefined;
+      sound = makeMatchSound(),
+      voice = makeCommentary(rivalFor(streak).name, duck);
+    let hype: ((k: Kick) => number) | undefined,
+      lost = 0; // the phone took the 3D away: wait a moment for it, with the match held
+    const box = view.current!,
+      loss = () => {
+        lost ||= window.setTimeout(() => dead || cb.current.onSkip(false), 3000);
+      },
+      back = () => {
+        clearTimeout(lost);
+        lost = 0;
+      };
+    // these do not bubble
+    box.addEventListener("webglcontextlost", loss, true);
+    box.addEventListener("webglcontextrestored", back, true);
     const say = (c: Call, secs: number) => {
       call = c;
       until = clock + secs;
@@ -205,6 +242,8 @@ export function PlayMatch({
       }
     };
     const frame = (dt: number) => {
+      match.beats = [];
+      if (lost) return match;
       clock += dt;
       gamepad();
       const beats: Beat[] = [];
@@ -221,6 +260,7 @@ export function PlayMatch({
       }
       match.beats = beats;
       sound.tick(dt, match, { hype: hype?.(match) ?? 0 });
+      voice.tick(dt, match);
       for (const b of new Set(beats)) {
         if (b === "kick") how = match.how;
         // played on since: a goal now is not that shot
@@ -233,7 +273,9 @@ export function PlayMatch({
             navigator.vibrate?.([30, 40, 80]);
           }
         } else if (b === "save") say({ text: "SAVED!" }, 0.9);
-        else if (b === "post") say({ text: "OFF THE POST!" }, 0.9);
+        else if (b in TRICK) {
+          if (match.men[match.active[0]].trick === b) say({ text: TRICK[b as Trick] }, 0.8);
+        } else if (b === "post") say({ text: "OFF THE POST!" }, 0.9);
         else if (b === "power" && match.got) {
           const { side, kind } = match.got;
           say({ text: side ? `THEY GOT ${POWER[kind].name}` : `${POWER[kind].name}!`, them: !!side }, 1.4);
@@ -267,7 +309,7 @@ export function PlayMatch({
         m = meters.current?.style;
       m?.setProperty("--charge", c.toFixed(3));
       m?.setProperty("--aim", match.aim[0].toFixed(3));
-      m?.setProperty("--cool", Math.min(1, a.cool / 1.6).toFixed(2));
+      m?.setProperty("--cool", Math.min(1, a.cool / 2.2).toFixed(2));
       m?.setProperty("--star", (match.fire[0] > 0 ? match.fire[0] / FIRE : match.star[0]).toFixed(2));
       const h: Hud = {
           score: [...match.score],
@@ -307,8 +349,12 @@ export function PlayMatch({
       .catch(() => dead || cb.current.onSkip(false));
     return () => {
       dead = true;
+      back();
+      box.removeEventListener("webglcontextlost", loss, true);
+      box.removeEventListener("webglcontextrestored", back, true);
       world?.stop();
       sound.stop();
+      voice.stop();
     };
     // one match per mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -519,7 +565,7 @@ export function PlayMatch({
           )}
         </div>
       )}
-      {!on && (
+      {!on && (!quick || (met && !ready)) && (
         <div className="pm3-how">
           <h2>5 v 5</h2>
           <div className="pm3-team">
@@ -534,7 +580,7 @@ export function PlayMatch({
           </button>
         </div>
       )}
-      {!on && <RivalIntro streak={streak} />}
+      {!on && <RivalIntro streak={streak} onGone={() => setMet(true)} />}
     </section>
   );
 }

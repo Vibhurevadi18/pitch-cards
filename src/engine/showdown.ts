@@ -39,7 +39,7 @@ export const SLOTS: { line: Line; x: number; y: number }[] = [
   { line: "FWD", x: 50, y: 14 },
 ];
 export const ROUND_SECONDS = 25;
-export const DUEL_PRIZE = { ai: 3_000, online: 10_000 } as const;
+export const DUEL_PRIZE = { ai: 6_000, online: 20_000 } as const;
 
 /** One card per player: their best version. */
 const best = new Map<string, Card>();

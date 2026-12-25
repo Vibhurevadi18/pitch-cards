@@ -101,7 +101,7 @@ export default function WhoDuel({ role, code, onLeave }: Duel & { onLeave: () =>
           <Invite
             code={room.code}
             link="who"
-            text={`⚽ ${name} challenges you to Who's this? First to name the player wins.`}
+            text={`${name} challenges you to Who's this? First to name the player wins.`}
           />
         )}
         <button className="btn" onClick={onLeave}>

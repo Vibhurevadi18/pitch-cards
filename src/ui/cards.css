@@ -1,0 +1,632 @@
+/* Inked Hero cards: a comic cover per player, to match the inked footballers in the live 4v4 match.
+   Everything is sized from var(--w). Detail is dropped by the card's real width (container query), because
+   screens override --w. Only transform and opacity move, and only on hover or on the one big card. */
+.card.ih {
+  container-type: inline-size;
+  --ln: #15131f; /* the ink */
+  --k1: #1c2c5b;
+  --k2: #f0c24b;
+  --paper: #ffd02e;
+  --ac: #ffd02e; /* rating and name */
+  --slab: var(--ln);
+  --tilt: -4deg;
+  filter: none;
+}
+.card.ih .cf {
+  background: var(--paper);
+  border: calc(var(--w) * 0.02) solid var(--ln);
+  border-radius: calc(var(--w) * 0.04);
+  box-sizing: border-box;
+  box-shadow: 0 calc(var(--w) * 0.03) calc(var(--w) * 0.07) rgba(0, 0, 0, 0.5);
+  transform-style: flat;
+  animation: none;
+}
+.card.ih .cf::before,
+.card.ih .cf::after {
+  content: none;
+}
+.card.ih :is(i, em) {
+  font-style: normal;
+}
+.card.ih:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* the panel: a slanted window the player bursts out of */
+.ih-panel,
+.ih-scene,
+.ih-art {
+  position: absolute;
+  inset: 0;
+}
+.ih-panel {
+  background: var(--ln);
+  clip-path: polygon(4% 16.6%, 96% 10%, 96% 84%, 4% 84%);
+}
+.ih-scene {
+  overflow: hidden;
+  clip-path: polygon(6.2% 18.1%, 93.8% 11.8%, 93.8% 100%, 6.2% 100%);
+  --p1: var(--k1);
+  --p2: var(--k2);
+  --hi: color-mix(in oklab, var(--p1) 62%, white);
+  background:
+    radial-gradient(circle at 63% 34%, var(--hi) 12%, transparent 46%),
+    radial-gradient(circle, var(--p2) 0 32%, transparent 36%) 0 0 / calc(var(--w) * 0.045) calc(var(--w) * 0.045),
+    var(--p1);
+}
+/* speed lines, uneven on purpose */
+.ih-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 63% 34%, var(--hi) 14%, transparent 40%),
+    repeating-conic-gradient(
+      from 4deg at 63% 34%,
+      var(--p1) 0 5deg,
+      var(--p2) 5.4deg 6.8deg,
+      var(--p1) 7.2deg 13deg,
+      #fff 13.3deg 13.7deg,
+      var(--p1) 14deg 17deg,
+      var(--ln) 17.4deg 18.8deg,
+      var(--p1) 19.2deg 24deg
+    );
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 62% 100%, 0 46%);
+}
+.ih-glint {
+  position: absolute;
+  inset: -20% 100% -20% -34%;
+  rotate: 14deg;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7) 45% 55%, transparent);
+}
+
+/* the player */
+.ih-art {
+  bottom: 16%;
+  overflow: hidden;
+}
+.ih-fit {
+  position: absolute;
+}
+.ih-fit canvas {
+  position: absolute;
+  max-width: none;
+}
+.card.ih .ih-fit .face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  translate: none;
+}
+.card.ih .face.photo {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 15%;
+  clip-path: polygon(6.2% 21.5%, 93.8% 14%, 93.8% 100%, 6.2% 100%);
+}
+.card.ih svg.shirt {
+  left: 60%;
+  top: 13%;
+  bottom: auto;
+  width: 74%;
+  height: auto;
+  translate: -50% 0;
+  rotate: 4deg;
+  overflow: visible;
+}
+.card.ih svg.shirt path:first-child {
+  stroke: var(--ln);
+  stroke-width: 4;
+  paint-order: stroke;
+}
+/* halftone shade creeping up the shirt, never as high as the face */
+.ih-tone {
+  position: absolute;
+  inset: 70% 6.2% 0;
+  background:
+    radial-gradient(circle, var(--ln) 0 38%, transparent 44%) 0 0 / calc(var(--w) * 0.026) calc(var(--w) * 0.026);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000);
+  mask-image: linear-gradient(180deg, transparent, #000);
+}
+
+/* rating, position, flag, crest */
+.ih-side {
+  position: absolute;
+  left: 3%;
+  top: 1.2%;
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--w) * 0.022);
+}
+.card.ih .ih-ovr {
+  font:
+    italic 900 calc(var(--w) * 0.27) / 0.82 Archivo,
+    sans-serif;
+  font-stretch: 88%;
+  letter-spacing: -0.05em;
+  padding-right: 0.08em;
+  color: var(--ac);
+  -webkit-text-stroke: calc(var(--w) * 0.04) var(--ln);
+  paint-order: stroke fill;
+  text-shadow: calc(var(--w) * 0.018) calc(var(--w) * 0.02) 0 var(--ln);
+  rotate: var(--tilt);
+}
+.ih-side small {
+  margin-left: calc(var(--w) * 0.035);
+  padding: calc(var(--w) * 0.014) calc(var(--w) * 0.035);
+  background: var(--ln);
+  color: #fff;
+  font:
+    italic 800 calc(var(--w) * 0.088) / 1 "Saira Condensed",
+    sans-serif;
+  letter-spacing: 0.03em;
+  rotate: var(--tilt);
+}
+.ih-flag {
+  margin-left: calc(var(--w) * 0.05);
+  width: calc(var(--w) * 0.135);
+  height: calc(var(--w) * 0.09);
+  object-fit: cover;
+  border: calc(var(--w) * 0.01) solid var(--ln);
+  box-sizing: border-box;
+}
+.ih-crest {
+  margin-left: calc(var(--w) * 0.055);
+  width: calc(var(--w) * 0.14);
+  height: calc(var(--w) * 0.14);
+  object-fit: contain;
+  box-sizing: border-box;
+  padding: calc(var(--w) * 0.012);
+  background: #fff;
+  border: calc(var(--w) * 0.01) solid var(--ln);
+  border-radius: 50%;
+}
+
+/* name slab */
+.ih-slab {
+  position: absolute;
+  inset: 73% 0 0;
+  --cut: 72%;
+}
+.ih-slab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--slab);
+  clip-path: polygon(0 18%, 100% 0, 100% var(--cut), 0 calc(var(--cut) + 5%));
+}
+.ih-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18%;
+  text-align: center;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: var(--ac);
+  font:
+    italic 800 min(calc(var(--w) * 0.175), calc(var(--w) * 1.6 / var(--n))) / calc(var(--w) * 0.175) "Saira Condensed",
+    sans-serif;
+  rotate: var(--tilt);
+}
+.ih-move {
+  position: absolute;
+  right: 2.5%;
+  bottom: 92%;
+  padding: calc(var(--w) * 0.028) calc(var(--w) * 0.05) calc(var(--w) * 0.028) calc(var(--w) * 0.06);
+  background: var(--ln);
+  rotate: calc(var(--tilt) * 1.8);
+  --jag: polygon(0 12%, 90% 0, 96% 22%, 91% 36%, 100% 52%, 92% 66%, 97% 100%, 6% 92%, 2% 70%, 6% 48%, 0 34%);
+  clip-path: var(--jag);
+}
+.ih-move::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--w) * 0.011);
+  background: #fff;
+  clip-path: var(--jag);
+}
+.card.ih .ih-move em {
+  position: relative;
+  display: block;
+  color: var(--ln);
+  font:
+    italic 900 calc(var(--w) * 0.078) / 1 Archivo,
+    sans-serif;
+  font-stretch: 80%;
+}
+.ih-stats {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 18.5%;
+  display: none;
+  justify-content: space-between;
+}
+.ih-stats span {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--w) * 0.008);
+  color: var(--on, var(--ln));
+}
+.ih-stats em {
+  font:
+    600 calc(var(--w) * 0.04) / 1 "Saira Condensed",
+    sans-serif;
+  opacity: 0.8;
+}
+.ih-stats b {
+  font:
+    800 calc(var(--w) * 0.066) / 1 "Saira Condensed",
+    sans-serif;
+}
+.ih-foot {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 8%;
+  display: flex;
+  justify-content: space-between;
+  color: var(--on, var(--ln));
+  font:
+    700 calc(var(--w) * 0.05) / 1 "Saira Condensed",
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ih-foot .hot {
+  padding: 0 0.4em;
+  background: #ff7a1a;
+  color: #160800;
+}
+
+@container (min-width: 200px) {
+  .ih-stats {
+    display: flex;
+  }
+  .ih-slab {
+    top: 69%;
+    --cut: 58%;
+  }
+  .ih-name {
+    top: 14%;
+  }
+  .ih-foot {
+    bottom: 5%;
+  }
+}
+@container (max-width: 139px) {
+  .ih-foot {
+    display: none;
+  }
+  .ih-slab {
+    top: 75%;
+    --cut: 85%;
+  }
+  .ih-name {
+    top: 25%;
+  }
+}
+@container (max-width: 89px) {
+  .ih-move,
+  .ih-crest,
+  .ih-tone {
+    display: none;
+  }
+  .card.ih .ih-ovr {
+    font-size: calc(var(--w) * 0.33);
+  }
+  .ih-side small {
+    font-size: calc(var(--w) * 0.135);
+  }
+  .ih-flag {
+    width: calc(var(--w) * 0.17);
+    height: calc(var(--w) * 0.115);
+  }
+  .ih-name {
+    font-size: min(calc(var(--w) * 0.19), calc(var(--w) * 1.72 / var(--n)));
+  }
+}
+
+/* ── print jobs ── */
+/* newsprint: one black ink on cheap paper */
+.card.p-news {
+  --paper: #d8cbaf;
+  --ac: #f2e7cd;
+}
+.p-news .ih-scene {
+  --p1: #b9a987;
+  --p2: #6d6048;
+  --hi: #e6dcc3;
+}
+.p-news .face:not(.shirt),
+.p-duo .face:not(.shirt) {
+  filter: grayscale(1) contrast(1.12);
+}
+/* two-colour: black plus one spot colour */
+.card.p-duo {
+  --paper: #eef1f4;
+  --ac: #fff;
+}
+.p-duo .ih-scene {
+  --p2: #fff;
+}
+/* foil covers: metal trim, its own colour per tier */
+.card.p-foil .cf {
+  background: linear-gradient(
+    125deg,
+    var(--f1),
+    var(--f2) 18%,
+    var(--f3) 34%,
+    var(--f1) 48%,
+    var(--f2) 62%,
+    var(--f3) 80%,
+    var(--f1)
+  );
+}
+.card.t-rare_gold {
+  --f1: #ffd23f;
+  --f2: #fff6cf;
+  --f3: #e39a0c;
+}
+.card.t-totw {
+  --on: #ffd45c;
+  --f1: #2a2833;
+  --f2: #6d6a7c;
+  --f3: #17151f;
+}
+.card.t-toty {
+  --on: #fff;
+  --f1: #2f6bff;
+  --f2: #7fa6ff;
+  --f3: #1230a8;
+}
+.card.t-future {
+  --f1: #ff4fc3;
+  --f2: #ffe08a;
+  --f3: #7a35ff;
+  --ac: #ff9be0;
+}
+.card.t-flashback {
+  --f1: #ff8a3c;
+  --f2: #ffe9b8;
+  --f3: #18a89b;
+  --ac: #ffb35c;
+}
+.card.t-evo {
+  --f1: #4fe07a;
+  --f2: #f0ffc2;
+  --f3: #0d8f5b;
+  --ac: #b8ff5c;
+}
+.card.t-prime {
+  --f1: #9fe6ff;
+  --f2: #ffffff;
+  --f3: #3f9fd6;
+  --ac: #a9ecff;
+}
+.card.t-icon {
+  --f1: #f6ead0;
+  --f2: #ffffff;
+  --f3: #d3ae62;
+  --ac: #ffe9b0;
+}
+/* midnight edition */
+.card.t-goat.ih {
+  --on: #ffd45c;
+  --paper: #0c1030;
+  --ac: #ffd45c;
+  --slab: #0a0c22;
+}
+.card.p-night .cf {
+  border-color: #ffd45c;
+}
+
+.card.p-night .cf {
+  /* a few stars on the midnight paper */
+  background:
+    radial-gradient(circle at 48% 5%, #fff 0 0.5%, transparent 0.8%),
+    radial-gradient(circle at 57% 2.5%, #ffd45c 0 0.35%, transparent 0.6%),
+    radial-gradient(circle at 88% 4%, #fff 0 0.6%, transparent 0.9%),
+    radial-gradient(circle at 95% 8.5%, #ffd45c 0 0.4%, transparent 0.7%),
+    radial-gradient(circle at 78% 7%, #fff 0 0.3%, transparent 0.5%), var(--paper);
+}
+.p-night .ih-panel {
+  background: #ffd45c;
+}
+.p-night .ih-scene {
+  --p1: color-mix(in oklab, var(--k1) 42%, #070920);
+  --p2: #ffd45c;
+  --hi: color-mix(in oklab, var(--k1) 80%, white);
+}
+
+/* the name bar leaves only the fist of his far arm, floating on its own */
+.ih-fit:has(> [src$="/c-lionel-messi.webp"]) {
+  clip-path: inset(-10% -10% -10% 28%);
+}
+
+/* ── movement: hover, or once on the one big card ── */
+.ih-fit,
+.ih-move,
+.ih-glint {
+  transition: transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.ih-glint {
+  transition: transform 0.6s ease-out;
+}
+@media (hover: hover) {
+  .card.ih:hover .ih-fit {
+    transform: scale(1.035);
+  }
+  .card.ih:hover .ih-move {
+    transform: scale(1.1);
+  }
+  .card.ih:hover .ih-glint {
+    transform: translateX(420%);
+  }
+}
+.card.ih:is(.lg, .xl) {
+  .ih-ovr {
+    animation: ih-slam 0.38s cubic-bezier(0.3, 0, 0.4, 1) 0.12s backwards;
+  }
+  .ih-move {
+    animation: ih-slam 0.32s cubic-bezier(0.3, 0, 0.4, 1) 0.4s backwards;
+  }
+}
+@keyframes ih-slam {
+  0% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.92);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card.ih :is(.ih-ovr, .ih-move, .ih-fit, .ih-glint) {
+    animation: none !important;
+    transition: none;
+    transform: none !important;
+  }
+}
+
+@font-face {
+  font-family: "Protest Strike";
+  src: url("/fonts/protest-strike.woff2") format("woff2");
+  font-display: swap;
+}
+/* ── the back: same ink, same burst, TW on the cover ── */
+.ih-back {
+  container-type: inline-size;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: calc(var(--w) * 0.02) solid #15131f;
+  border-radius: calc(var(--w) * 0.04);
+  --tint: var(--glow, #ffd02e);
+  background:
+    radial-gradient(circle at 50% 46%, transparent 40%, rgba(21, 19, 31, 0.55)),
+    radial-gradient(circle, rgba(21, 19, 31, 0.5) 0 30%, transparent 36%) 0 0 / calc(var(--w) * 0.06)
+    calc(var(--w) * 0.06),
+    repeating-conic-gradient(
+      from 5deg at 50% 46%,
+      #1d2a6b 0 9deg,
+      #2f45a8 9.4deg 14deg,
+      #1d2a6b 14.4deg 20deg,
+      var(--tint) 20.4deg 21.6deg,
+      #1d2a6b 22deg 30deg
+    );
+}
+.ih-back::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: calc(var(--w) * 0.045) solid var(--tint);
+  box-shadow: inset 0 0 0 calc(var(--w) * 0.015) #15131f;
+}
+.ih-back b {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  translate: -50% -50%;
+  padding: 0;
+  font:
+    400 calc(var(--w) * 0.5) / 1 "Protest Strike",
+    "Title Stand-in",
+    sans-serif;
+  letter-spacing: -0.02em;
+  color: #fff;
+  -webkit-text-stroke: calc(var(--w) * 0.05) #15131f;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+  text-shadow: calc(var(--w) * 0.02) calc(var(--w) * 0.02) 0 var(--tint);
+  transform: skew(-9deg, -4deg);
+}
+.ih-back span {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: 13%;
+  padding: calc(var(--w) * 0.03) 0;
+  background: #15131f;
+  color: var(--tint);
+  text-align: center;
+  white-space: nowrap;
+  font:
+    400 calc(var(--w) * 0.1) / 1 "Protest Strike",
+    "Title Stand-in",
+    sans-serif;
+  text-transform: uppercase;
+  rotate: -4deg;
+}
+@container (max-width: 89px) {
+  .ih-back span {
+    display: none;
+  }
+  .ih-back b {
+    top: 50%;
+  }
+}
+
+/* Ronaldo's own card keeps its tunnel and his SIUUU; it only borrows the lettering of the midnight edition */
+.card.siu .cf {
+  border-radius: calc(var(--w) * 0.04);
+}
+.card.siu.t-goat {
+  filter: none;
+}
+.card.siu .siu-edge {
+  padding: calc(var(--w) * 0.02);
+  background: #ffd45c;
+}
+.card.siu .siu-ovr {
+  font:
+    italic 900 calc(var(--w) * 0.27) / 0.82 Archivo,
+    sans-serif;
+  font-stretch: 88%;
+  letter-spacing: -0.05em;
+  padding-right: 0.08em;
+  color: #ffd45c;
+  -webkit-text-stroke: calc(var(--w) * 0.04) #15131f;
+  paint-order: stroke fill;
+  rotate: -4deg;
+}
+.card.siu .siu-side {
+  left: 3%;
+  top: 1.2%;
+  align-items: flex-start;
+  gap: calc(var(--w) * 0.022);
+}
+.card.siu .siu-side small {
+  margin-left: calc(var(--w) * 0.035);
+  padding: calc(var(--w) * 0.014) calc(var(--w) * 0.035);
+  background: #ffd45c;
+  color: #15131f;
+  font:
+    italic 800 calc(var(--w) * 0.088) / 1 "Saira Condensed",
+    sans-serif;
+  text-shadow: none;
+  rotate: -4deg;
+}
+.card.siu :is(.siu-flag, .siu-crest) {
+  margin-left: calc(var(--w) * 0.05);
+}
+.card.siu .siu-name b {
+  font:
+    italic 800 calc(var(--w) * 0.2) / 0.9 "Saira Condensed",
+    sans-serif;
+  color: #ffd45c;
+  -webkit-text-stroke: calc(var(--w) * 0.03) #15131f;
+  paint-order: stroke fill;
+  rotate: -4deg;
+}

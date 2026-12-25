@@ -43,7 +43,7 @@ export default function Combined() {
   const [code, setCode] = useState("");
   const [clubs, setClubs] = useState<[string, string]>(["Arsenal", "Real Madrid"]);
   useEffect(() => {
-    if (location.hash.startsWith("#cxi=")) history.replaceState(null, "", location.pathname);
+    if (location.hash.startsWith("#cxi=")) history.replaceState(history.state, "", location.pathname);
   }, []);
   const leave = () => setMode(null);
   if (mode?.kind === "host" || mode?.kind === "guest")
@@ -197,7 +197,7 @@ function Online({
           <Invite
             code={room.code}
             link="cxi"
-            text={`⚽ ${clubs[0]} or ${clubs[1]}? ${name} wants to settle the Combined XI with you.`}
+            text={`${clubs[0]} or ${clubs[1]}? ${name} wants to settle the Combined XI with you.`}
           />
         )}
         <button className="btn" onClick={onLeave}>

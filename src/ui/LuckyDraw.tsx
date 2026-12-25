@@ -20,7 +20,7 @@ import {
 import { POS_GROUP } from "../engine/ratings";
 import { mulberry32 } from "../engine/rng";
 import { useGame } from "../store";
-import { CardView, cutUrl } from "./CardView";
+import { CardBack, CardView, cutUrl } from "./CardView";
 import { Coin, focusStill, sfx } from "./kit";
 import { Confetti, glowOf } from "./PackOpening";
 import { PlayMatch } from "./PlayMatch";
@@ -32,12 +32,12 @@ const best = (f: readonly Card[]) => [...f].sort((a, b) => b.overall - a.overall
 
 /* ── the script of a draw: what happens when, in ms ── */
 type Beat = { at: number; do: "land" | "burst" | "foe" | "vs" | "go"; i: number };
-function script(cards: readonly Card[], slots: number[], full: boolean): Beat[] {
+export function script(cards: readonly Card[], slots: number[], full: boolean): Beat[] {
   const out: Beat[] = [];
   let t = full ? 250 : 350,
     rares = 0;
   slots.forEach((i, n) => {
-    t += n === 3 ? 850 : 650; // the striker keeps you waiting
+    t += n === LINES.length - 1 ? 850 : 650; // the striker keeps you waiting
     out.push({ at: t, do: "land", i });
     if (!isRare(cards[i])) return;
     // a second or third big one in the same draw comes quicker, so a dream draw does not drag
@@ -66,12 +66,6 @@ const left = (t: number, end: number) => {
 };
 
 type Slot = "spin" | "tease" | "in" | "rare";
-const Back = ({ glow }: { glow?: string }) => (
-  <div className="lk-back" style={{ "--glow": glow } as React.CSSProperties} aria-hidden="true">
-    <b>TW</b>
-  </div>
-);
-
 type Stage = { at: "draw" } | { at: "match" } | { at: "end"; result?: MatchResult; walked?: boolean; pay: number };
 
 export function LuckyDraw({ name, onLeave }: { name: string; onLeave: () => void }) {
@@ -83,24 +77,23 @@ export function LuckyDraw({ name, onLeave }: { name: string; onLeave: () => void
   };
   const [game, setGame] = useState(deal),
     [stage, setStage] = useState<Stage>({ at: "draw" });
-  const settled = useRef(false),
-    kicked = useRef(false);
+  const settled = useRef(false);
   const streak = useGame((g) => g.luckyStreak);
   // fetch the pitch while the reels spin
   useEffect(() => void import("./kick3d").catch(() => {}), []);
   const again = () => {
-    settled.current = kicked.current = false;
+    settled.current = false;
     setGame(deal());
     setStage({ at: "draw" });
   };
-  const settle = (result?: MatchResult) => {
+  const settle = (result?: MatchResult, walked = false) => {
     if (settled.current) return;
     settled.current = true;
     const g = useGame.getState();
     if (!result) {
       // no coins either way; walking off a match you had started is a loss, or a losing score could never end a streak
-      if (kicked.current) g.set({ luckyStreak: 0 });
-      return setStage({ at: "end", walked: kicked.current, pay: 0 });
+      if (walked) g.set({ luckyStreak: 0 });
+      return setStage({ at: "end", walked, pay: 0 });
     }
     const won = result.winner === 0,
       run = won ? g.luckyStreak + 1 : 0,
@@ -112,20 +105,15 @@ export function LuckyDraw({ name, onLeave }: { name: string; onLeave: () => void
   const { draw, rival } = game;
   if (stage.at === "match")
     return (
-      <div
-        onClickCapture={(e) => {
-          if ((e.target as HTMLElement).closest(".pm3-go")) kicked.current = true;
-        }}
-      >
-        <PlayMatch
-          key={game.key}
-          bs={[luckyBidder(name, draw.sides[0]), luckyBidder(rival, draw.sides[1])]}
-          formation={FORMATION}
-          streak={streak}
-          onDone={settle}
-          onSkip={() => settle()}
-        />
-      </div>
+      <PlayMatch
+        key={game.key}
+        bs={[luckyBidder(name, draw.sides[0]), luckyBidder(rival, draw.sides[1])]}
+        formation={FORMATION}
+        streak={streak}
+        quick
+        onDone={(r) => settle(r)}
+        onSkip={(started) => settle(undefined, started)}
+      />
     );
   if (stage.at === "end")
     return <End draw={draw} names={[name, rival]} stage={stage} onAgain={again} onLeave={onLeave} />;
@@ -261,7 +249,7 @@ function Reels({
   };
   useEffect(() => {
     root.current?.focus({ preventScroll: true });
-    play(mine, script(mine, [0, 1, 2, 3], true));
+    play(mine, script(mine, [...LINES.keys()], true));
     return () => cancelAnimationFrame(run.current.raf);
     // one opening run per draw: re-spins start their own
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -310,7 +298,7 @@ function Reels({
             const s = slots[i],
               glow = isRare(c) ? glowOf(c) : "#ffffff",
               reel = passing[i],
-              prize = isRare(c) ? <Back glow={glow} /> : <CardView card={c} tilt={false} />;
+              prize = isRare(c) ? <CardBack className="lk-back" glow={glow} /> : <CardView card={c} tilt={false} />;
             return (
               <div key={i} className={`lk-slot is-${s}`} style={{ "--glow": glow } as React.CSSProperties}>
                 <div className="lk-win">
@@ -332,7 +320,7 @@ function Reels({
                         <div className="lk-front">
                           <CardView card={c} />
                         </div>
-                        {isRare(c) && <Back glow={glow} />}
+                        {isRare(c) && <CardBack className="lk-back" glow={glow} />}
                       </div>
                     </>
                   )}
@@ -363,7 +351,7 @@ function Reels({
               <div className="lk-front" aria-hidden={i >= foes}>
                 <CardView card={c} size="xs" tilt={false} />
               </div>
-              <Back />
+              <CardBack className="lk-back" />
             </div>
           ))}
         </div>
@@ -448,7 +436,12 @@ function End({
         )}
         <div className="lk-five">
           {mine.map((c) => (
-            <CardView key={c.id} card={c} size="sm" badge={goals(c.id) ? `⚽ ${goals(c.id)}` : undefined} />
+            <CardView
+              key={c.id}
+              card={c}
+              size="sm"
+              badge={goals(c.id) ? `${goals(c.id)} ${goals(c.id) > 1 ? "goals" : "goal"}` : undefined}
+            />
           ))}
         </div>
         <div className="lk-run lk-big">

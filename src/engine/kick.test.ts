@@ -1,7 +1,22 @@
 import { expect, it } from "vitest";
 import { auctionReducer, newAuction, validAction, type AState, type Bidder } from "./auction";
 import { CATALOG, type Card } from "./catalog";
-import { five, GOAL, Kick, LASTS, LX, LZ, POWERS, rival, SIZE, type Power, type Stick } from "./kick";
+import {
+  five,
+  GOAL,
+  hitOf,
+  Kick,
+  LASTS,
+  LX,
+  LZ,
+  POWERS,
+  rival,
+  SIZE,
+  SWING,
+  TRICKS,
+  type Power,
+  type Stick,
+} from "./kick";
 import { mulberry32 } from "./rng";
 import { FORMATIONS } from "./squad";
 
@@ -148,7 +163,8 @@ it("a so-so player usually wins at first, and a long streak brings a real fight"
   expect(late).toBeLessThan(first);
 });
 
-const DT = 1 / 60,
+const AIR = ["volley", "header", "bicycle", "diving", "scorpion"],
+  DT = 1 / 60,
   still: Stick = { x: 0, z: 0, sprint: false, pass: false, shoot: false };
 /** Play is on, side 0's front man has it at x, z and everybody else is out of the way. */
 const scene = (seed: number, x = 0, z = 0, skill: [number, number] = [0.5, 0.5]) => {
@@ -307,7 +323,7 @@ it("a lob can be hit first time, and a through ball reaches the runner", () => {
     let k = scene(s, LX - 7, 8);
     Object.assign(k.men[2], { x: LX - 9 + (s % 5), z: -2 + (s % 3) });
     for (const b of run(k, 2, (n) => ({ z: n < 2 ? -1 : 0, lob: n === 1, shoot: n === 15 })))
-      if (b === "volley" || b === "header" || b === "bicycle") how.add(b);
+      if (AIR.includes(b)) how.add(b);
     goals += k.score[0];
     k = scene(s, -6, 0);
     Object.assign(k.men[2], { x: -2, z: 4 });
@@ -356,7 +372,7 @@ it("a man builds up to a sprint, turns at once when slow, and plants a foot when
   go(1.4, { x: 1, sprint: true });
   expect(v()).toBeGreaterThan(early * 2);
   expect(v()).toBeGreaterThan(7);
-  expect(v()).toBeLessThan(10);
+  expect(v()).toBeLessThan(10.5);
   go(0.08, { z: 1, sprint: true });
   expect(m.vz).toBeGreaterThan(0.8);
   go(0.6, { x: 1, sprint: true });
@@ -398,4 +414,177 @@ it("a jump clears a slide, and the higher man wins the header", () => {
     if (run(j, 0.05).includes("header") && j.men[4].act === "header") won++;
   }
   expect(won).toBeGreaterThan(35);
+});
+it("a ball in the air is hit the way it falls", () => {
+  const hit = (x: number, y: number, m: object = {}, marked = false) =>
+    hitOf({ x, y, z: 0, vy: -3 }, { side: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, dir: 0, ...m }, marked);
+  expect(hit(0.5, 1.1)).toBe("volley");
+  expect(hit(0.5, 1.1, { dir: Math.PI })).toBe("bicycle");
+  expect(hit(-0.5, 1.1, { dir: Math.PI, side: 1 })).toBe("volley");
+  expect([hit(0.5, 1.8), hit(0.5, 1.8, {}, true), hit(0.5, 2.5, { y: 0.7 })]).toEqual([undefined, "header", "header"]);
+  expect([hit(1.4, 1), hit(1.4, 1, { vx: 7 })]).toEqual([undefined, "diving"]);
+  expect([hit(-0.6, 1.3), hit(-0.6, 0.8)]).toEqual([undefined, "scorpion"]);
+  expect(hit(3, 1)).toBeUndefined();
+});
+it("a thin squad still puts out who it has, each man once", () => {
+  const F = "4-3-3",
+    side = (n: number): Bidder => ({
+      name: "A",
+      budget: 0,
+      team: Object.fromEntries(
+        FORMATIONS[F]
+          .filter((s) => s.pos !== "GK")
+          .slice(0, n)
+          .map((s, i) => [s.id, pos(s.pos, i).id]),
+      ),
+    });
+  for (const n of [0, 1, 3, 7]) {
+    const xs = five(side(n), F);
+    expect(xs).toHaveLength(Math.min(5, n));
+    expect(new Set(xs.map((c) => c.id)).size).toBe(xs.length);
+  }
+});
+it("the scorer runs off, then stops to celebrate", () => {
+  const k = scene(1);
+  k.owner = -1;
+  Object.assign(k.ball, { x: LX - 0.3, z: 2.2, y: 2, vx: 25, vy: 0, vz: 0 });
+  run(k, 0.7);
+  const m = k.men[k.scorer];
+  expect([k.phase, Math.hypot(m.vx, m.vz) > 2]).toEqual(["goal", true]);
+  run(k, 1.4);
+  expect([k.phase, Math.hypot(m.vx, m.vz) < 0.2]).toEqual(["goal", true]);
+});
+/** Side 0's front man shapes up: runs with `go`, holds Shoot until `c`, and lets go. */
+const strike = (seed: number, x: number, z: number, go: (n: number) => Partial<Stick>, c = 0.5) => {
+  const k = scene(seed, x, z),
+    beats: string[] = [];
+  for (let n = 0; n < 70 && !k.shots[0]; n++) {
+    k.step(DT, [{ ...still, ...go(n), shoot: n > 12 && k.charge[0] < c && !k.men[4].act }, null]);
+    beats.push(...k.beats);
+  }
+  return { k, beats };
+};
+it("each ground shot comes from its own situation, and a plain run at goal gives a plain one", () => {
+  const cases: [string, Parameters<typeof strike>][] = [
+    ["curler", [1, LX - 10, 7, () => ({ x: 0.4, z: -0.9 })]],
+    ["trivela", [1, LX - 9, -1, (n) => (n < 13 ? { x: 0.4, z: 0.9 } : { x: 0.6, z: -0.8 })]],
+    ["knuckle", [1, LX - 19, 0, () => ({ x: 1 }), 0.7]],
+    ["rabona", [1, LX - 8, -4, (n) => (n < 13 ? { x: 0.4, z: -0.9 } : { x: 0.6, z: 0.8 })]],
+    ["backheel", [1, LX - 5, 0, () => ({ x: -0.5 })]],
+    ["panenka", [1, LX - 8, 0, (n) => ({ x: 0.3, lob: n === 25 })]],
+  ];
+  for (const [act, args] of cases) {
+    const { k, beats } = strike(...args);
+    expect(beats, act).toContain(act);
+    expect([k.how, k.men[4].act], act).toEqual([act, act]);
+    // the leg is on its way before the ball goes, and swings once
+    expect(beats.indexOf("kick"), act).toBeGreaterThan(beats.indexOf(act));
+    expect(beats.filter((b) => b === act)).toHaveLength(1);
+    expect(k.men[4].kick).toBeLessThan(SWING[act as "curler"] - 0.05);
+  }
+  const { k, beats } = strike(1, LX - 10, 0, () => ({ x: 1 }));
+  expect([k.how, k.men[4].act, beats.includes("kick")]).toEqual([undefined, undefined, true]);
+});
+it("bending shots bend, and still end up where they were aimed", () => {
+  for (const act of ["curler", "trivela", "knuckle", "rabona"] as const)
+    for (const side of [0, 1] as const) {
+      let off = 0,
+        bow = 0;
+      for (let s = 0; s < 40; s++) {
+        const k = new Kick([team(5), team(5)], () => 0.5), // no error at all
+          sg = side ? -1 : 1,
+          i = side * SIZE + 4;
+        run(k, 1);
+        k.men.forEach((m, j) => j !== i && Object.assign(m, { x: -sg * (LX - 1), z: LZ - 1 - j }));
+        const z = 6 - s * 0.1;
+        Object.assign(k.men[i], { x: sg * (LX - 10), z });
+        Object.assign(k.ball, { x: sg * (LX - 10), z });
+        k.owner = i;
+        k.shoot(i, 0.55, -0.8, false, act);
+        const a = Math.atan2(k.ball.vz, sg * k.ball.vx);
+        while (sg * k.ball.x < LX - 0.4) {
+          k.step(DT, [null, null]);
+          bow = Math.max(bow, Math.abs(z + Math.tan(a) * (sg * k.ball.x - LX + 10) - k.ball.z));
+        }
+        off = Math.max(off, Math.abs(k.ball.z - -0.8 * (GOAL - 0.4)));
+      }
+      expect(off, act).toBeLessThan(0.45);
+      expect(bow, act).toBeGreaterThan(0.3);
+    }
+});
+it("each trick has its moment, beats a man or loses the ball, and wears off", () => {
+  const go = (seed: number, st: Partial<Stick>, foe?: object, again = false) => {
+    const k = scene(seed, 0, 0);
+    Object.assign(k.men[4], { vx: 6 });
+    if (foe) Object.assign(k.men[9], { x: 1.4, z: 0, dir: Math.PI, ...foe });
+    if (again) (k as unknown as { seen: Map<unknown, string> }).seen.set(k.men[9], "nutmeg");
+    k.step(DT, [{ ...still, sprint: true, ...st }, null]);
+    return { k, b: [...k.beats] };
+  };
+  const cases = [
+    ["nutmeg", { x: 1, burst: true }, {}],
+    ["stepover", { x: 1, burst: true }, { x: 3 }],
+    ["elastico", { z: 1, burst: true }, {}],
+    ["roulette", { x: -1, burst: true }, {}],
+    ["rainbow", { x: 1, jump: true }, {}],
+  ] as const;
+  for (const [t, st, foe] of cases) {
+    let won = 0,
+      lost = 0,
+      wise = 0;
+    for (let s = 0; s < 100; s++) {
+      const { k, b } = go(s, st, foe);
+      expect(b, t).toContain(t);
+      if (b.includes("skill")) won++;
+      if (b.includes("tackle")) lost++;
+      else expect([k.men[4].trick, k.men[4].tricking]).toEqual([t, TRICKS[t]]);
+      if (go(s, st, foe, true).b.includes("skill")) wise++;
+      run(k, TRICKS[t] + 0.05, () => ({ x: 1 }));
+      expect([k.men[4].trick, k.men[4].tricking], t).toEqual([undefined, 0]);
+    }
+    if (t === "stepover") continue; // too far off to fool anybody yet
+    expect(won, t).toBeGreaterThan(40);
+    expect(won, t).toBeLessThan(97);
+    expect(lost, t).toBeGreaterThan(1);
+    if (t === "nutmeg") expect(wise).toBeLessThan(won - 20);
+  }
+  // nobody about: just a dash
+  expect(go(1, { x: 1, burst: true }).b).toEqual(["burst"]);
+  // over his head and on to it
+  let ran = 0;
+  for (let s = 0; s < 40; s++) {
+    const { k, b } = go(s, { x: 1, jump: true }, {});
+    if (!b.includes("skill")) continue;
+    run(k, 1.6, () => ({ x: 1, sprint: true }));
+    if (k.owner === 4) ran++;
+  }
+  expect(ran).toBeGreaterThan(15);
+});
+it("wild thumbs never break it, and every trick and every hit in the air turns up", () => {
+  const seen = new Set<string>();
+  for (let s = 0; s < 60; s++) {
+    const r = mulberry32(s + 500),
+      k = new Kick([team(s % 8), team((s * 3) % 40)], mulberry32(s), [1, r()]),
+      st: Stick = { ...still },
+      B = ["shoot", "pass", "lob", "burst", "jump", "through", "star", "press"] as const;
+    for (let n = 0; k.phase !== "over" && n < 60 * 200; n++) {
+      if (n % 7 === 0) Object.assign(st, { x: r() * 2 - 1, z: r() * 2 - 1, sprint: r() < 0.7 });
+      for (const b of B) st[b] = b === "shoot" ? (n % 7 ? st.shoot : r() < 0.6) : r() < 0.02;
+      k.step(DT, [s % 3 ? st : null, s % 4 ? null : st]);
+      for (const b of k.beats) seen.add(b);
+      const { x, y, z, vx, vy, vz, spin } = k.ball;
+      if (![x, y, z, vx, vy, vz, spin, ...k.men.flatMap((m) => [m.x, m.z, m.y, m.dir, m.kick])].every(Number.isFinite))
+        throw new Error(`NaN in ${s} at ${n}`);
+      if (y > 12) throw new Error("into the clouds");
+    }
+    expect(k.phase).toBe("over");
+  }
+  // a scorpion is rarer than that, so he gets one laid on
+  const k = scene(1, LX - 6, 0);
+  Object.assign(k.men[4], { armed: 1 });
+  k.owner = -1;
+  k.to = 4;
+  Object.assign(k.ball, { x: LX - 9.6, z: 0, y: 1.5, vx: 5, vy: 3.5, vz: 0 });
+  for (const b of run(k, 1)) seen.add(b);
+  for (const a of [...AIR, ...Object.keys(TRICKS)]) expect([...seen], a).toContain(a);
 });

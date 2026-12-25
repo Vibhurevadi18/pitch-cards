@@ -225,7 +225,7 @@ function Online({
           <Invite
             code={room.code}
             link="duel"
-            text={`⚽ ${name} challenges you to a Six-a-side Showdown: ${CATS[cat].ask.toLowerCase()}!`}
+            text={`${name} challenges you to a Six-a-side Showdown: ${CATS[cat].ask.toLowerCase()}!`}
           />
         )}
         <button className="btn" onClick={onLeave}>
@@ -273,7 +273,7 @@ export function Invite({ code, link, text }: { code: string; link: "duel" | "who
       </button>
       <div className="row center wrap">
         <button className="btn go" onClick={() => shareOut(text, url, setDone)}>
-          📨 Send invite link
+          Send invite link
         </button>
         <a
           className="btn"

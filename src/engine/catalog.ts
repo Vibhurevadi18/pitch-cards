@@ -2,6 +2,7 @@
    chosen by algorithm (Team of the Year, Team of the Week, Future Stars). */
 import FORM from "../data/form.json";
 import { ROSTER, ICONS, GOATS, PRIMES } from "../data/roster";
+import { BIO, ageOn } from "../data/bio";
 import { CLUBS } from "../data/clubs";
 import {
   generateAttrs,
@@ -14,7 +15,7 @@ import {
   type Face,
   type AttrKey,
 } from "./ratings";
-import { hash, mulberry32, slug } from "./rng";
+import { mulberry32, slug } from "./rng";
 
 export type Tier =
   | "bronze"
@@ -81,6 +82,21 @@ const SHORT: Record<string, string> = {
   "Luis Suárez Charris": "Luis Suárez",
   "André-Frank Zambo Anguissa": "Anguissa",
   "Trent Alexander-Arnold": "Alexander-Arnold",
+  "Alexis Mac Allister": "Mac Allister",
+  "João Pedro": "João Pedro",
+  "Randal Kolo Muani": "Kolo Muani",
+  "Emile Smith Rowe": "Smith Rowe",
+  "Jørgen Strand Larsen": "Strand Larsen",
+  "Luiz Júnior": "Luiz Júnior",
+  "Giovani Lo Celso": "Lo Celso",
+  "Amad Diallo": "Amad",
+  "Roberto Carlos": "Roberto Carlos",
+  "Alessandro Del Piero": "Del Piero",
+  "Roque Santa Cruz": "Santa Cruz",
+  "Abedi Pelé": "Abedi Pelé",
+  "Rui Costa": "Rui Costa",
+  "Park Ji-sung": "Park",
+  "Juninho Pernambucano": "Juninho",
 };
 const shortName = (n: string) => {
   if (SHORT[n]) return SHORT[n];
@@ -91,24 +107,11 @@ const shortName = (n: string) => {
   return i > 0 ? parts.slice(i).join(" ") : parts[parts.length - 1];
 };
 
-const HEIGHT: Record<string, number> = {
-  STt: 191,
-  CBs: 188,
-  CBb: 187,
-  GK: 191,
-  GKs: 190,
-  DMd: 181,
-  STc: 184,
-  STp: 182,
-  STs: 180,
-  CMb: 181,
-  CMp: 176,
-  DMp: 180,
-  AM: 175,
-  Wp: 175,
-  Wi: 176,
-  FBa: 177,
-  FBd: 179,
+/** Spelling corrected later: the attributes stay seeded by the old one, so nobody's numbers change. */
+const SEED: Record<string, string> = {
+  "Péter Gulácsi": "Peter Gulácsi",
+  "Fábio Silva": "Fabio Silva",
+  "Hugo Ekitike": "Hugo Ekitiké",
 };
 
 function build(line: string, isIcon: boolean): Card | null {
@@ -118,7 +121,7 @@ function build(line: string, isIcon: boolean): Card | null {
   const level = +lvl;
   if (!level) return null;
   const positions = posStr.split("/");
-  const attrs = generateAttrs(name, arch, level, +age, positions[0]);
+  const attrs = generateAttrs(SEED[name] ?? name, arch, level, +age, positions[0]);
   const isGK = positions[0] === "GK";
   const face = faceOf(attrs, isGK);
   const overall = overallOf(positions[0], face);
@@ -139,6 +142,7 @@ function build(line: string, isIcon: boolean): Card | null {
       : overall >= 65
         ? "silver"
         : "bronze";
+  const bio = BIO.get(name);
   const id = slug(name);
   return {
     id,
@@ -154,13 +158,13 @@ function build(line: string, isIcon: boolean): Card | null {
     overall,
     face,
     attrs,
-    age: +age,
+    age: isIcon || !bio ? +age : ageOn(bio.born),
     foot: foot as "R" | "L",
     wf: +wf,
     sm: +sm,
     styles,
     stylesPlus,
-    height: (HEIGHT[arch] ?? 180) + Math.round((hash(name) % 9) - 4),
+    height: bio?.height ?? 180,
     price: priceOf(overall, TIER_INFO[tier].mult),
   };
 }
@@ -236,7 +240,7 @@ const EVOS: [string, number][] = [
   ["Marcos Llorente", 3],
   ["Yan Diomande", 4],
   ["Endrick", 4],
-  ["Hugo Ekitiké", 3],
+  ["Hugo Ekitike", 3],
   ["Morgan Rogers", 3],
   ["Rayan Cherki", 2],
   ["Lennart Karl", 4],

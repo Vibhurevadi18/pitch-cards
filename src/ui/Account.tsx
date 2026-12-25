@@ -80,7 +80,17 @@ export function AccountChip() {
         aria-label={user ? "Account" : "Log in to save your club"}
         title={user ? "Account" : "Log in"}
       >
-        {user ? "☁" : "👤"}
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c1-5 4-7 8-7s7 2 8 7" />
+        </svg>
       </button>
       {open && createPortal(<AccountModal onClose={() => setOpen(false)} />, document.body)}
     </>

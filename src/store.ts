@@ -1,4 +1,5 @@
 /* Game state: one Zustand store, persisted to localStorage. */
+import { resale } from "./engine/ratings";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { CATALOG, getCard, type Card } from "./engine/catalog";
@@ -32,6 +33,7 @@ interface State {
   sincePull: number;
   freePacks: string[];
   sound: boolean;
+  commentary: boolean; // the match commentator; `sound` off mutes him too
   stats: {
     runs: number;
     cups: number;
@@ -86,6 +88,7 @@ export const initial = (): State => ({
   sincePull: 0,
   freePacks: ["gold"],
   sound: true,
+  commentary: true,
   stats: { runs: 0, cups: 0, bestRound: -1, matches: 0, wins: 0, goals: 0, packs: 0, best: 0 },
   xp: 0,
   counts: { packs: 0, walkouts: 0, auctions: 0, auctionWins: 0, sbcs: 0 },
@@ -112,6 +115,7 @@ const PERSISTED = [
   "sincePull",
   "freePacks",
   "sound",
+  "commentary",
   "stats",
   "xp",
   "counts",
@@ -165,7 +169,7 @@ export const useGame = create<State & Actions>()(
         for (const c of cards) {
           if (owned.has(c.id)) {
             dupes.add(c.id);
-            refund += Math.round(c.price * 0.4);
+            refund += resale(c.price);
             continue;
           }
           owned.add(c.id);
@@ -227,13 +231,13 @@ export const useGame = create<State & Actions>()(
         for (let L = before + 1; L <= after; L++) {
           const r = levelReward(L);
           if (r.kind === "pack") freePacks.push(r.pack);
-          msgs.push(`⬆ Level ${L}! Free ${PACKS.find((p) => r.kind === "pack" && p.id === r.pack)?.name ?? "reward"}`);
+          msgs.push(`Level ${L}! Free ${PACKS.find((p) => r.kind === "pack" && p.id === r.pack)?.name ?? "reward"}`);
         }
         for (const o of s.objectives) {
           const def = OBJECTIVES[o.t % OBJECTIVES.length];
           const was = s.counts[def.key] - o.base,
             now = counts[def.key] - o.base;
-          if (was < def.n && now >= def.n) msgs.push(`✅ Objective done: ${def.label}`);
+          if (was < def.n && now >= def.n) msgs.push(`Objective done: ${def.label}`);
         }
         set({ counts, xp, freePacks });
         return msgs;
@@ -302,8 +306,7 @@ globalThis.addEventListener?.("storage", (e) => {
 export const cardOf = (id: string) => getCard(id) ?? CATALOG.base[0];
 
 /** Coins you get for selling these cards. */
-export const sellValue = (cards: (Card | undefined)[]) =>
-  cards.reduce((n, c) => n + Math.round((c?.price ?? 0) * 0.35), 0);
+export const sellValue = (cards: (Card | undefined)[]) => cards.reduce((n, c) => n + resale(c?.price ?? 0), 0);
 const PEAK = new Set<string>(["goat", "prime", "icon", "flashback"]);
 /** Spare versions of a player: the best prime-era card and the best current card stay, the rest can be sold. */
 export function extraCopies(club: Owned[], card: (id: string) => Card = cardOf) {

@@ -11,7 +11,7 @@ import { MANAGERS, getManager } from "../data/managers";
 export const XI_FORMATION = "4-3-3";
 export const XI_SLOTS = FORMATIONS[XI_FORMATION];
 /** Coins for a win. Online pays more (a real opponent); the AI pays a tenth so it can't be farmed into the economy. */
-export const PRIZE = { online: 100_000, ai: 10_000 } as const;
+export const PRIZE = { online: 100_000, ai: 15_000 } as const;
 export type Team = Record<string, string>; // slot id → card id (same shape as an auction Bidder's team), plus optional "mgr" → manager id
 
 export const asBidder = (name: string, team: Team): Bidder => ({ name, budget: 0, team });
