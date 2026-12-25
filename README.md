@@ -12,7 +12,7 @@ A football card game in the browser. Outbid a friend or the AI for 800+ player c
 | --- | --- | --- |
 | ![A foil Icon pack in the tunnel](docs/pack.webp) | ![The collection, sorted by rating](docs/collection.webp) | ![The Combined XI mode](docs/combined-xi.webp) |
 
-Built with React 19, TypeScript, Vite, Zustand and three.js. There is no backend: the game runs in the browser, online matches are peer to peer, and progress is saved to `localStorage`.
+Built with React 19, TypeScript, Vite, Zustand and three.js. The game runs in the browser, online matches are peer to peer, and progress is saved to `localStorage`. Optional Google login and cloud save use Supabase (PostgreSQL with row-level security). There is no game server.
 
 ## Game modes
 
