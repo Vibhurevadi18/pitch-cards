@@ -32,12 +32,12 @@ const best = (f: readonly Card[]) => [...f].sort((a, b) => b.overall - a.overall
 
 /* ── the script of a draw: what happens when, in ms ── */
 type Beat = { at: number; do: "land" | "burst" | "foe" | "vs" | "go"; i: number };
-function script(cards: readonly Card[], slots: number[], full: boolean): Beat[] {
+export function script(cards: readonly Card[], slots: number[], full: boolean): Beat[] {
   const out: Beat[] = [];
   let t = full ? 250 : 350,
     rares = 0;
   slots.forEach((i, n) => {
-    t += n === 3 ? 850 : 650; // the striker keeps you waiting
+    t += n === LINES.length - 1 ? 850 : 650; // the striker keeps you waiting
     out.push({ at: t, do: "land", i });
     if (!isRare(cards[i])) return;
     // a second or third big one in the same draw comes quicker, so a dream draw does not drag
@@ -249,7 +249,7 @@ function Reels({
   };
   useEffect(() => {
     root.current?.focus({ preventScroll: true });
-    play(mine, script(mine, [0, 1, 2, 3], true));
+    play(mine, script(mine, [...LINES.keys()], true));
     return () => cancelAnimationFrame(run.current.raf);
     // one opening run per draw: re-spins start their own
     // eslint-disable-next-line react-hooks/exhaustive-deps
