@@ -128,6 +128,8 @@ Matías Soulé: https://commons.wikimedia.org/wiki/File:Soul%C3%A9_ASRoma_2025_(
 Isco: https://commons.wikimedia.org/wiki/File:Isco_-_Atletico_Madrid_9.jpg (by LauraHale, CC BY-SA 3.0)
 Park Ji-sung (legend card): https://commons.wikimedia.org/wiki/File:Ji-Sung_Park_vs_Fulham_(cropped).jpg (by Magnus D, CC BY 2.0)
 Nick Pope: https://commons.wikimedia.org/wiki/File:Nick_Pope_07112026_(1).jpg (by Timmy96, CC0)
+Andy Robertson: https://commons.wikimedia.org/wiki/File:Andrew_Robertson_2019.jpg (by Анна Джалалян, CC BY-SA 3.0)
+Kieran Trippier: https://commons.wikimedia.org/wiki/File:FWC_2018_-_Round_of_16_-_COL_v_ENG_-_K_Trippier.jpg (by Voltmetro, CC BY-SA 4.0)
 
 More photo credits (Home and packs): /stars/CREDITS.txt
 Match player body: "3D Male Base (Rigged)" by orange-juice-games.itch.io / BoQsc, https://github.com/BoQsc/Godot-Male-Base-Mesh (CC0)
