@@ -93,6 +93,9 @@ export function useRoom<M>(
     const deliver = (d: unknown) => {
       // anyone can write to the public relay; an error thrown in here would also kill the connection
       if (dead || typeof d !== "object" || !d) return;
+      const { name, names } = d as { name?: unknown; names?: unknown[] };
+      // an object where a name belongs would crash the screen that prints it
+      if ([name, names?.[0], names?.[1]].some((n) => typeof n === "object" && n)) return;
       if (heard) heard = Date.now();
       if (!isCtl(d)) handler.current(d as M);
       else if (d.__ === "here") {

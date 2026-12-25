@@ -5,8 +5,8 @@ import { DEALT } from "./engine/art";
 import { MANAGERS } from "./data/managers";
 
 const COINS = 999_000_000;
-const KEY = "tw-owner",
-  HASH = "2ffbf5f6e1486c4cfbe381cdf63d8c47a3370767c6bebea43570873c4792cb89";
+export const OWNER_KEY = "tw-owner"; // forgotten on log out, so a shared device does not stay the owner
+const HASH = "2ffbf5f6e1486c4cfbe381cdf63d8c47a3370767c6bebea43570873c4792cb89";
 const sha = async (s: string) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -39,9 +39,9 @@ export async function owner() {
     grantAll();
     return;
   }
-  const key = link || localStorage.getItem(KEY);
+  const key = link || localStorage.getItem(OWNER_KEY);
   if (!key) return;
   if ((await sha(key)) !== HASH) return;
-  localStorage.setItem(KEY, key);
+  localStorage.setItem(OWNER_KEY, key);
   grantAll();
 }
