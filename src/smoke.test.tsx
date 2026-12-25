@@ -201,10 +201,17 @@ describe("my XI vs your XI", () => {
 });
 
 describe("card without a photo", () => {
-  it("shows the player's own shirt, and only a real, known number", async () => {
-    const { Face } = await import("./ui/CardView");
+  it("has a drawing of the player", async () => {
+    const { cutUrl } = await import("./ui/CardView");
     const { CATALOG } = await import("./engine/catalog");
-    const svg = (n: string) => renderToString(<Face card={CATALOG.all.find((c) => c.name === n)!} />);
+    const { slug } = await import("./engine/art");
+    const drawn = new Set(Object.keys(import.meta.glob("../public/drawn/*.webp")).map((f) => f.slice(16, -5)));
+    expect(CATALOG.all.filter((c) => !cutUrl(c) && !drawn.has(slug(c.name))).map((c) => c.name)).toEqual([]);
+  });
+  it("shows the player's own shirt, and only a real, known number", async () => {
+    const { Shirt } = await import("./ui/CardView");
+    const { CATALOG } = await import("./engine/catalog");
+    const svg = (n: string) => renderToString(<Shirt card={CATALOG.all.find((c) => c.name === n)!} />);
     expect(svg("Eric Cantona")).toMatch(/CANTONA<\/text>.*>7<\/text>/);
     expect(svg("Federico Valverde").match(/<text/g)).toHaveLength(1);
   });

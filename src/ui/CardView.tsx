@@ -167,14 +167,18 @@ const NUMBER: Record<string, number> = {
   "John Terry": 26,
   "Ashley Cole": 3,
 };
-/** No good photo yet: the back of the player's shirt, never a made-up face. */
-export const Face = memo(function Face({ card, className }: { card: Card; className?: string }) {
+/** Shirt and lettering in the card's own colours: its club's, or for Icons the country's. */
+export function shirtOf(card: Card): [string, string] {
   const own =
-    CLUBS[card.club] && card.club !== "Icons"
-      ? CLUBS[card.club].colors
-      : (NATION_KIT[card.nation] ?? NATIONS[card.nation]?.colors ?? ["#1c2c5b", "#fff"]);
-  const shirt = own[0],
-    ink = own.find((c) => Math.abs(lum(c) - lum(shirt)) > 70) ?? (lum(shirt) > 140 ? "#111" : "#fff");
+      CLUBS[card.club] && card.club !== "Icons"
+        ? CLUBS[card.club].colors
+        : (NATION_KIT[card.nation] ?? NATIONS[card.nation]?.colors ?? ["#1c2c5b", "#fff"]),
+    shirt = own[0];
+  return [shirt, own.find((c) => Math.abs(lum(c) - lum(shirt)) > 70) ?? (lum(shirt) > 140 ? "#111" : "#fff")];
+}
+/** The last resort, when even his drawing does not load: the back of the player's shirt. */
+export const Shirt = memo(function Shirt({ card, className }: { card: Card; className?: string }) {
+  const [shirt, ink] = shirtOf(card);
   const name = card.name === "Roberto Carlos" ? "R. CARLOS" : card.short.replace(/^\S\.\s*/, "").toUpperCase(),
     num = NUMBER[card.name];
   return (
@@ -222,6 +226,16 @@ export const Face = memo(function Face({ card, className }: { card: Card; classN
   );
 });
 
+/** No good photo yet: him as a comic drawing in his club's or country's colours, prerendered by scripts/drawn.mjs. */
+const drawnUrl = (card: Card) => `/drawn/${slug(card.name)}.webp`;
+/** Every drawing is framed alike: face centre, face height, width / height, height in px, as in faces.json. */
+const DRAWN_FIT = [0.5, 0.36, 0.354, 1.1, 480];
+export const Face = memo(function Face({ card, className }: { card: Card; className?: string }) {
+  const [bad, setBad] = useState(false);
+  if (bad) return <Shirt card={card} className={className} />;
+  return <img className={className} src={drawnUrl(card)} alt="" draggable={false} onError={() => setBad(true)} />;
+});
+
 /** Signature celebrations: special cards use this cutout (public/cutouts/c-<slug>.webp) and the walkout shouts it. */
 export const CELEBRATIONS: Record<string, string> = {
   "Cristiano Ronaldo": "SIUUU!",
@@ -248,7 +262,7 @@ const TOP_CUT = new Set(HEAD_CROPPED as string[]);
 /** Where a cutout sits on the card (rules: place.ts, data: scripts/faces.py). */
 function faceFit(url: string): React.CSSProperties | undefined {
   const key = url.slice(9, -5),
-    f = (FACES as unknown as Record<string, number[]>)[key];
+    f = url.startsWith("/drawn/") ? DRAWN_FIT : (FACES as unknown as Record<string, number[]>)[key];
   return f && placeStyle(f, TOP_CUT.has(key), ART_H);
 }
 
@@ -283,7 +297,7 @@ function inkOutline(img: HTMLImageElement, cv: HTMLCanvasElement | null, line: n
   ring(r1, INK);
 }
 
-/** Player art: an inked cutout when we made one (public/cutouts), else the photo, else the player's shirt.
+/** Player art: an inked cutout when we made one (public/cutouts), else the photo, else a drawing of him, else his shirt.
     Prime, GOAT and Icon cards use the peak-era photo (src/data/primePhotos.json). */
 const Portrait = memo(function Portrait({ card, small }: { card: Card; small: boolean }) {
   const peakUrl = PEAK_TIERS.has(card.tier) ? (PRIME_PHOTOS as Record<string, string>)[card.name] : undefined;
@@ -292,9 +306,12 @@ const Portrait = memo(function Portrait({ card, small }: { card: Card; small: bo
   // off-pitch photos only (press, suits, close-ups): drawn art until we get a real match photo
   const live = usePhoto(card.name),
     url = NO_PHOTO_SET.has(slug(card.name)) ? undefined : (peakUrl ?? live);
-  const [bad, setBad] = useState(0);
-  if (cut && bad < 1) {
-    const fit = faceFit(cut),
+  const [bad, setBad] = useState<string[]>([]);
+  const src = [cut, url, drawnUrl(card)].find((u) => u && !bad.includes(u)),
+    failed = () => src && setBad((b) => [...b, src]);
+  if (!src) return <Shirt card={card} className="face" />;
+  if (src !== url) {
+    const fit = faceFit(src),
       // line width in card units, whatever the photo's scale on the card; thicker on small cards so it still reads
       u = 1 / (1.4 * ART_H * (parseFloat(String(fit?.height ?? 90)) / 100)),
       rim = RIM[card.tier];
@@ -304,7 +321,7 @@ const Portrait = memo(function Portrait({ card, small }: { card: Card; small: bo
         {/* decoding="sync": with async decoding Chromium sometimes never paints the finished image (blank card) */}
         <img
           className="face cut"
-          src={cut}
+          src={src}
           alt=""
           loading="lazy"
           decoding="sync"
@@ -318,12 +335,11 @@ const Portrait = memo(function Portrait({ card, small }: { card: Card; small: bo
               rim ?? INK,
             )
           }
-          onError={() => setBad(1)}
+          onError={failed}
         />
       </span>
     );
   }
-  if (!url || bad > 1) return <Face card={card} className="face" />;
   return (
     <img
       className="face photo"
@@ -333,7 +349,7 @@ const Portrait = memo(function Portrait({ card, small }: { card: Card; small: bo
       decoding="async"
       referrerPolicy="no-referrer"
       draggable={false}
-      onError={() => setBad(2)}
+      onError={failed}
     />
   );
 });
