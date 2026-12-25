@@ -2220,10 +2220,6 @@ kbd {
   inset: -50%;
   z-index: -1;
 }
-.walkrow {
-  gap: 8px;
-}
-
 /* ── live match ── */
 .match.live {
   max-width: 980px;

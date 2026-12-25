@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { isWalkout, type PackDef } from "../engine/packs";
 import type { Card } from "../engine/catalog";
+import { resale } from "../engine/ratings";
 import { CardBack, CardView, celebUrl, Crest, cutUrl, Face, Flag } from "./CardView";
 import { usePhoto } from "./photos";
 import { NO_PHOTO_SET, slug } from "../engine/art";
@@ -669,16 +670,26 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
             >
-              {walks.length > 0 && (
-                <div className="row center walkrow">
-                  {walks.map((w, i) => (
-                    <span key={i} className="tag new">
-                      Walkout · {w.short} {w.overall}
-                    </span>
-                  ))}
-                </div>
-              )}
               <div className="results">
+                {/* the stars you just met lead the line-up, already face up */}
+                {walks.map((c, i) => (
+                  <motion.div
+                    key={`w${i}`}
+                    className="wrap"
+                    initial={{ y: 60, scale: 0.7, opacity: 0 }}
+                    animate={{ y: 0, scale: 1, opacity: 1 }}
+                    transition={{ delay: i * 0.12, type: "spring", stiffness: 160, damping: 16 }}
+                  >
+                    <CardView
+                      card={c}
+                      size={rest.length || innerWidth < 760 ? "md" : "lg"}
+                      onClick={() => openDetail(c)}
+                    />
+                    <span className={`tag ${data.dupes.has(c.id) ? "dupe" : "new"}`}>
+                      {data.dupes.has(c.id) ? `Dupe · +${resale(c.price).toLocaleString()}` : "New"}
+                    </span>
+                  </motion.div>
+                ))}
                 {rest.map((c, i) => {
                   const up = i < flipped;
                   return (
@@ -704,7 +715,7 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
                         className={`tag ${!up ? "" : data.dupes.has(c.id) ? "dupe" : "new"}`}
                         style={{ visibility: up ? "visible" : "hidden" }}
                       >
-                        {data.dupes.has(c.id) ? `Dupe · +${Math.round(c.price * 0.4).toLocaleString()}` : "New"}
+                        {data.dupes.has(c.id) ? `Dupe · +${resale(c.price).toLocaleString()}` : "New"}
                       </span>
                     </motion.div>
                   );
