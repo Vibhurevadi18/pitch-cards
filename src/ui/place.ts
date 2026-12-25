@@ -1,7 +1,7 @@
 /** scripts/faces.py: face centre x, y, face height, width / height, height in px, left cut x, y, right cut x, y (y 2 = no cut). */
 type FaceData = number[];
 /** Of the card: face centre (x may move between x0 and x1), face height and its limit, foot = where the name slab hides
-    the cut, slab = its top edge at the left and right, frame = inner edge of the white line round the card. */
+    the cut, slab = its top edge at the left and right, frame = inner edge of the side rails. */
 const AT = {
   x: 0.63,
   x0: 0.5,
@@ -10,13 +10,13 @@ const AT = {
   size: 0.29,
   max: 0.36,
   foot: 0.86,
-  slab: [0.77, 0.73],
-  frame: 0.012,
+  slab: [0.75, 0.7],
+  frame: 0.04,
 };
 const RATIO = 1.4; // card height / width
 
 /** Lines every head up: face centre, then size, at about the same spot on each card, whatever the photo's crop.
-    Where the photo's own edge slices a shoulder, the picture grows and moves until that edge is behind the card's white line
+    Where the photo's own edge slices a shoulder, the picture grows and moves until that edge is behind the card's side rail
     or the name slab. `clip`: end the picture at the frame on that side. `fade`: no room to hide the cut, so fade it. */
 export function place([cx, cy, fh, ar, px, lx, ly, rx, ry]: FaceData, topCut = false) {
   // few face pixels: draw the face smaller instead of a soft, blown-up one; the floor keeps cards from looking empty

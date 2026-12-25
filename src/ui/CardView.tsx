@@ -3,21 +3,15 @@ import { CLUBS, NATIONS } from "../data/clubs";
 import { flagUrl } from "../data/nationCodes";
 import CRESTS from "../data/crests.json";
 import PRIME_PHOTOS from "../data/primePhotos.json";
-import { CATALOG, TIER_INFO, type Card, type Tier } from "../engine/catalog";
+import { CATALOG, TIER_INFO, type Card } from "../engine/catalog";
 import FACES from "../data/faces.json";
 import { CUT, NO_PHOTO_SET, PEAK_TIERS, slug } from "../engine/art";
 import HEAD_CROPPED from "../data/headCropped.json";
 import { moveOf } from "../engine/moves";
-import { nameEm } from "./lettering";
-import { MoveIcon } from "./moveIcons";
-import { CardArt } from "./CardArt";
 import { usePhoto } from "./photos";
 import { placeStyle } from "./place";
 import { SiuCard } from "./SiuCard";
 import "./cards.css";
-import "./cards-art.css";
-import "./cards-type.css";
-import "./cards-finish.css";
 
 /** Real flag image (flagcdn.com); drawn stripes if there's no code or it fails to load. */
 export const Flag = memo(function Flag({ nation, className }: { nation: string; className?: string }) {
@@ -266,43 +260,11 @@ function faceFit(url: string): React.CSSProperties | undefined {
   return f && placeStyle(f, TOP_CUT.has(key), ART_H);
 }
 
-const INK = "#15131f";
-/** Ink line round a cutout, drawn once into a canvas when the photo lands. A CSS drop-shadow outline looks the same
-    but makes Chromium skip photos and stutter in long lists. `line` and `rim` are shares of the photo's height. */
-function inkOutline(img: HTMLImageElement, cv: HTMLCanvasElement | null, line: number, rim: number, rimColor: string) {
-  const k = Math.min(1, 520 / img.naturalHeight),
-    w = Math.round(img.naturalWidth * k),
-    h = Math.round(img.naturalHeight * k),
-    r1 = line * h,
-    r2 = r1 + rim * h,
-    pad = Math.ceil(r2) + 1;
-  const flat = document.createElement("canvas"),
-    f = flat.getContext("2d"),
-    g = cv?.getContext("2d");
-  if (!cv || !f || !g || !w) return;
-  flat.width = w;
-  flat.height = h;
-  cv.width = w + pad * 2;
-  cv.height = h + pad * 2;
-  cv.style.cssText = `left:${(-pad / w) * 100}%;top:${(-pad / h) * 100}%;width:${(cv.width / w) * 100}%;height:${(cv.height / h) * 100}%`;
-  f.drawImage(img, 0, 0, w, h);
-  f.globalCompositeOperation = "source-in";
-  const ring = (r: number, color: string) => {
-    f.fillStyle = color;
-    f.fillRect(0, 0, w, h);
-    for (let a = 0; a < 24; a++)
-      g.drawImage(flat, pad + r * Math.cos((a * Math.PI) / 12), pad + r * Math.sin((a * Math.PI) / 12));
-  };
-  if (rim) ring(r2, rimColor);
-  ring(r1, INK);
-}
-
-/** Player art: an inked cutout when we made one (public/cutouts), else the photo, else a drawing of him, else his shirt.
+/** Player art: a cutout when we made one (public/cutouts), else the photo, else a drawing of him, else his shirt.
     Prime, GOAT and Icon cards use the peak-era photo (src/data/primePhotos.json). */
-const Portrait = memo(function Portrait({ card, small }: { card: Card; small: boolean }) {
+const Portrait = memo(function Portrait({ card }: { card: Card }) {
   const peakUrl = PEAK_TIERS.has(card.tier) ? (PRIME_PHOTOS as Record<string, string>)[card.name] : undefined;
   const cut = cutUrl(card);
-  const ink = useRef<HTMLCanvasElement>(null);
   // off-pitch photos only (press, suits, close-ups): drawn art until we get a real match photo
   const live = usePhoto(card.name),
     url = NO_PHOTO_SET.has(slug(card.name)) ? undefined : (peakUrl ?? live);
@@ -310,36 +272,13 @@ const Portrait = memo(function Portrait({ card, small }: { card: Card; small: bo
   const src = [cut, url, drawnUrl(card)].find((u) => u && !bad.includes(u)),
     failed = () => src && setBad((b) => [...b, src]);
   if (!src) return <Shirt card={card} className="face" />;
-  if (src !== url) {
-    const fit = faceFit(src),
-      // line width in card units, whatever the photo's scale on the card; thicker on small cards so it still reads
-      u = 1 / (1.4 * ART_H * (parseFloat(String(fit?.height ?? 90)) / 100)),
-      rim = RIM[card.tier];
+  if (src !== url)
     return (
-      <span className="ih-fit" style={fit}>
-        <canvas ref={ink} aria-hidden="true" />
+      <span className="ih-fit" style={faceFit(src)}>
         {/* decoding="sync": with async decoding Chromium sometimes never paints the finished image (blank card) */}
-        <img
-          className="face cut"
-          src={src}
-          alt=""
-          loading="lazy"
-          decoding="sync"
-          draggable={false}
-          onLoad={(e) =>
-            inkOutline(
-              e.currentTarget,
-              ink.current,
-              u * (small ? 0.021 : 0.014),
-              rim ? u * (small ? 0.02 : 0.014) : 0,
-              rim ?? INK,
-            )
-          }
-          onError={failed}
-        />
+        <img className="face cut" src={src} alt="" loading="lazy" decoding="sync" draggable={false} onError={failed} />
       </span>
     );
-  }
   return (
     <img
       className="face photo"
@@ -372,40 +311,19 @@ function kitVars(club: string) {
 }
 
 /** Epic theme: the club's kit, or the nation's colours for Icons (club "Icons"). */
-export const sat = (h: string) => {
+const sat = (h: string) => {
   const n = parseInt(h.slice(1), 16),
     r = n >> 16,
     g = (n >> 8) & 255,
     b = n & 255;
   return Math.max(r, g, b) - Math.min(r, g, b);
 };
-export function themeVars(card: Card) {
+function themeVars(card: Card) {
   if (CLUBS[card.club] && card.club !== "Icons") return kitVars(card.club);
   const cols = (NATIONS[card.nation]?.colors ?? ["#1c2c5b", "#f0c24b"]).filter((c) => sat(c) > 40);
   const [k1, k2] = [cols[0] ?? "#1c2c5b", cols.find((c) => c !== cols[0]) ?? "#f0c24b"];
   return { "--k1": k1, "--k2": k2, "--code": `"${card.nation.slice(0, 3).toUpperCase()}"` } as React.CSSProperties;
 }
-/** A second, different cutout of the player for the small action shot (prime + current, or celebration + prime). */
-function altCut(card: Card, main?: string) {
-  const s = slug(card.name);
-  return [`c-${s}`, `p-${s}`, s].map((k) => `/cutouts/${k}.webp`).find((u) => u !== main && CUT.has(u.slice(9, -5)));
-}
-
-/* Every rarity is a different print job of the same comic cover (src/ui/cards.css):
-   newsprint, two-colour, full colour, foil cover, and the GOAT midnight edition. */
-const PRINT: Partial<Record<Tier, string>> = { bronze: "news", silver: "duo", gold: "full", goat: "night" };
-/** Second line outside the ink: white on foil covers, gold on the midnight edition. */
-const RIM: Partial<Record<Tier, string>> = {
-  rare_gold: "#fff",
-  totw: "#ffd45c",
-  toty: "#fff",
-  future: "#fff",
-  flashback: "#fff",
-  evo: "#fff",
-  prime: "#fff",
-  icon: "#fff",
-  goat: "#ffd45c",
-};
 const ISSUE = new Map(CATALOG.all.map((c, i) => [c.id, i + 1]));
 
 interface Props {
@@ -460,12 +378,9 @@ export const CardView = memo(function CardView({
         cfRef={ref}
       />
     );
-  const main = cutUrl(card),
-    skill = moveOf(card),
-    alt = PRINT[card.tier] && card.tier !== "goat" ? undefined : altCut(card, main);
   return (
     <Tag
-      className={`card ih ${size} t-${card.tier} p-${PRINT[card.tier] ?? "foil"} ${className}`}
+      className={`card ih ${size} t-${card.tier} ${className}`}
       onClick={onClick}
       onPointerMove={move}
       onPointerLeave={leave}
@@ -475,41 +390,21 @@ export const CardView = memo(function CardView({
     >
       {badge && <span className="badge">{badge}</span>}
       <div className="cf" ref={ref}>
-        <span className="ih-stamp">{TIER_INFO[card.tier].label}</span>
-        <CardArt card={card} small={size === "xs" || size === "sm"} />
+        <div className="ih-win" />
         <div className="ih-art">
-          <Portrait card={card} small={size === "xs" || size === "sm"} />
-          <i className="ih-tone" />
+          <Portrait card={card} />
         </div>
-        {alt && (
-          <div className="ih-inset">
-            <img src={alt} alt="" loading="lazy" decoding="async" draggable={false} />
-          </div>
-        )}
+        <i className="ih-seal" />
         <div className="ih-side">
-          <b className="ih-ovr" data-t={card.overall}>
-            {card.overall}
-          </b>
-          <div className="ih-box">
-            <small>{card.positions[0]}</small>
-            <Flag nation={card.nation} className="ih-flag" />
-            {card.club !== "Icons" && <Crest club={card.club} className="ih-crest" />}
-            <span className="ih-no">
-              {ISSUE.get(card.id)}/{ISSUE.size}
-            </span>
-          </div>
+          <b className="ih-ovr">{card.overall}</b>
+          <small>{card.positions[0]}</small>
+          <Flag nation={card.nation} className="ih-flag" />
+          {card.club !== "Icons" && <Crest club={card.club} className="ih-crest" />}
         </div>
         <div className="ih-slab">
-          <span className="ih-move">
-            <MoveIcon move={skill} />
-            <em>{skill}</em>
-          </span>
-          <div
-            className="ih-name"
-            data-t={card.short}
-            style={{ "--em": nameEm(card.short, card.tier === "icon" || card.tier === "goat") } as React.CSSProperties}
-          >
-            {card.short}
+          <span className="ih-move">{moveOf(card)}</span>
+          <div className="ih-name" style={{ "--n": Math.max(8, card.short.length) } as React.CSSProperties}>
+            <b>{card.short}</b>
           </div>
           <div className="ih-stats">
             {Object.entries(card.face).map(([k, v]) => (
@@ -521,8 +416,12 @@ export const CardView = memo(function CardView({
           </div>
           <div className="ih-foot">
             <span className={hot ? "hot" : ""}>{hot ? `In form +${card.form}` : TIER_INFO[card.tier].label}</span>
+            <span>
+              {ISSUE.get(card.id)}/{ISSUE.size}
+            </span>
           </div>
         </div>
+        <i className="ih-glint" />
       </div>
     </Tag>
   );

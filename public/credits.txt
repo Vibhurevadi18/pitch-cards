@@ -134,7 +134,7 @@ Kieran Trippier: https://commons.wikimedia.org/wiki/File:FWC_2018_-_Round_of_16_
 More photo credits (Home and packs): /stars/CREDITS.txt
 Match player body: "3D Male Base (Rigged)" by orange-juice-games.itch.io / BoQsc, https://github.com/BoQsc/Godot-Male-Base-Mesh (CC0)
 
-Card lettering: Protest Strike (The Protest Project Authors) and Bevan Italic (The Bevan Project Authors), SIL Open Font License 1.1, cut down to capitals and figures. Licences: /fonts/protest-strike-OFL.txt, /fonts/bevan-italic-OFL.txt
+Shirt and card-back lettering: Protest Strike (The Protest Project Authors), SIL Open Font License 1.1, cut down to capitals and figures. Licences: /fonts/protest-strike-OFL.txt, /fonts/bevan-italic-OFL.txt
 
 Match sounds: recordings from Freesound, all CC0 (public domain dedication), cut, levelled and in places layered.
 

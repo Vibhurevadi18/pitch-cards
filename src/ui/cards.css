@@ -1,84 +1,82 @@
-/* Inked Hero cards: a comic cover per player, to match the inked footballers in the live 4v4 match.
-   Everything is sized from var(--w). Detail is dropped by the card's real width (container query), because
-   screens override --w. Only transform and opacity move, and only on hover or on the one big card. */
+/* Player cards: a struck metal cover with a slanted window, kept from the first comic edition and printed like a
+   collectable: no ink lines, halftone or stickers. Everything is sized from var(--w); detail is dropped by the card's
+   real width (container query), because screens override --w. */
+@font-face {
+  font-family: "Protest Strike";
+  src: url("/fonts/protest-strike.woff2") format("woff2");
+  font-display: swap;
+}
 .card.ih {
   container-type: inline-size;
-  --ln: #15131f; /* the ink */
   --k1: #1c2c5b;
   --k2: #f0c24b;
-  --paper: #ffd02e;
-  --ac: #ffd02e; /* rating and name */
-  --slab: var(--ln);
-  --tilt: -4deg;
+  /* the metal: dark, light, mid; --on is engraved in it, --ac is the foil of the rating and the name */
+  --m1: #9a7426;
+  --m2: #f1dca0;
+  --m3: #c9a14a;
+  --on: #1a1408;
+  --ac: linear-gradient(180deg, #fff8dc 20%, #f0d182 55%, #c89a3c 60%, #f3dc9a 85%);
+  --tilt: -3.5deg;
+  --metal:
+    repeating-linear-gradient(93deg, rgba(255, 255, 255, 0.09) 0 1px, transparent 1px 3px),
+    linear-gradient(122deg, var(--m1), var(--m2) 20%, var(--m3) 38%, var(--m2) 55%, var(--m1) 76%, var(--m3));
   filter: none;
 }
 .card.ih .cf {
-  background: var(--paper);
-  border: calc(var(--w) * 0.02) solid var(--ln);
-  border-radius: calc(var(--w) * 0.04);
-  box-sizing: border-box;
-  box-shadow: 0 calc(var(--w) * 0.03) calc(var(--w) * 0.07) rgba(0, 0, 0, 0.5);
+  background: var(--metal);
+  border-radius: calc(var(--w) * 0.045);
+  box-shadow: 0 calc(var(--w) * 0.03) calc(var(--w) * 0.08) rgba(0, 0, 0, 0.55);
   transform-style: flat;
   animation: none;
-}
-.card.ih .cf::before,
-.card.ih .cf::after {
-  content: none;
-}
-.card.ih :is(i, em) {
-  font-style: normal;
 }
 .card.ih:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
+.card.ih :is(i, em) {
+  font-style: normal;
+}
 
-/* the panel: a slanted window the player bursts out of */
-.ih-panel,
-.ih-scene,
+/* the window: a dark groove, then the club's colour lit from behind the head */
+.ih-win,
+.ih-win::before,
 .ih-art {
   position: absolute;
   inset: 0;
 }
-.ih-panel {
-  background: var(--ln);
-  clip-path: polygon(4% 16.6%, 96% 10%, 96% 84%, 4% 84%);
+.ih-win {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.45));
+  clip-path: polygon(4% 15.4%, 96% 9.4%, 96% 82%, 4% 82%);
 }
-.ih-scene {
-  overflow: hidden;
-  clip-path: polygon(6.2% 18.1%, 93.8% 11.8%, 93.8% 100%, 6.2% 100%);
-  --p1: var(--k1);
-  --p2: var(--k2);
-  --hi: color-mix(in oklab, var(--p1) 62%, white);
-  background:
-    radial-gradient(circle at 63% 34%, var(--hi) 12%, transparent 46%),
-    radial-gradient(circle, var(--p2) 0 32%, transparent 36%) 0 0 / calc(var(--w) * 0.045) calc(var(--w) * 0.045),
-    var(--p1);
-}
-/* speed lines, uneven on purpose */
-.ih-scene::before {
+.ih-win::before {
   content: "";
-  position: absolute;
-  inset: 0;
+  --lit: var(--k1);
   background:
-    radial-gradient(circle at 63% 34%, var(--hi) 14%, transparent 40%),
-    repeating-conic-gradient(
-      from 4deg at 63% 34%,
-      var(--p1) 0 5deg,
-      var(--p2) 5.4deg 6.8deg,
-      var(--p1) 7.2deg 13deg,
-      #fff 13.3deg 13.7deg,
-      var(--p1) 14deg 17deg,
-      var(--ln) 17.4deg 18.8deg,
-      var(--p1) 19.2deg 24deg
+    linear-gradient(
+      112deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.13) 30.4% 41%,
+      transparent 41.4% 46%,
+      rgba(255, 255, 255, 0.07) 46.4% 50%,
+      transparent 50.4%
+    ),
+    repeating-radial-gradient(
+      circle at 63% 34%,
+      rgba(255, 255, 255, 0.07) 0 calc(var(--w) * 0.004),
+      transparent calc(var(--w) * 0.006) calc(var(--w) * 0.03)
+    ),
+    radial-gradient(
+      circle at 63% 34%,
+      color-mix(in oklab, var(--lit) 62%, white) 4%,
+      var(--lit) 38%,
+      color-mix(in oklab, var(--lit) 40%, #05060c) 82%
     );
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 62% 100%, 0 46%);
+  clip-path: polygon(5% 16.2%, 95% 10.4%, 95% 82%, 5% 82%);
 }
-.ih-glint {
-  position: absolute;
-  inset: -20% 100% -20% -34%;
-  rotate: 14deg;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7) 45% 55%, transparent);
+@supports (color: oklch(from red l c h)) {
+  .ih-win::before {
+    --lit: oklch(from var(--k1) clamp(0.36, l, 0.6) c h);
+  }
 }
 
 /* the player */
@@ -88,10 +86,7 @@
 }
 .ih-fit {
   position: absolute;
-}
-.ih-fit canvas {
-  position: absolute;
-  max-width: none;
+  transition: transform 0.25s ease-out;
 }
 .card.ih .ih-fit .face {
   position: absolute;
@@ -107,7 +102,7 @@
   height: 100%;
   object-fit: cover;
   object-position: 50% 15%;
-  clip-path: polygon(6.2% 21.5%, 93.8% 14%, 93.8% 100%, 6.2% 100%);
+  clip-path: polygon(5% 19.3%, 95% 12.4%, 95% 100%, 5% 100%);
 }
 .card.ih svg.shirt {
   left: 60%;
@@ -116,381 +111,406 @@
   width: 74%;
   height: auto;
   translate: -50% 0;
-  rotate: 4deg;
   overflow: visible;
 }
-.card.ih svg.shirt path:first-child {
-  stroke: var(--ln);
-  stroke-width: 4;
-  paint-order: stroke;
-}
-/* halftone shade creeping up the shirt, never as high as the face */
-.ih-tone {
+/* one print for all photos: the shirt sinks into the shadow of the name bar */
+.ih-art::after {
+  content: "";
   position: absolute;
-  inset: 70% 6.2% 0;
-  background:
-    radial-gradient(circle, var(--ln) 0 38%, transparent 44%) 0 0 / calc(var(--w) * 0.026) calc(var(--w) * 0.026);
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000);
-  mask-image: linear-gradient(180deg, transparent, #000);
+  inset: 55% 5% 0;
+  background: linear-gradient(transparent, rgba(5, 6, 12, 0.72));
 }
 
-/* second pose, in its own little panel */
-.ih-inset {
-  position: absolute;
-  left: 0;
-  top: 51%;
-  width: 33%;
-  height: 25%;
-  background: var(--ln);
-  clip-path: polygon(0 8%, 100% 0, 88% 100%, 0 100%);
-}
-.ih-inset::before {
+/* side rails lie over the picture, the head may break out of the top; then the bevel of the whole cover */
+.card.ih .cf::before,
+.card.ih .cf::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--k2);
-  clip-path: polygon(0 12%, 92% 4.5%, 81% 100%, 0 100%);
+  border-radius: inherit;
+  pointer-events: none;
 }
-.ih-inset img {
-  position: absolute;
-  left: 40%;
-  top: 12%;
-  height: 150%;
-  max-width: none;
-  translate: -50% 0;
-  clip-path: inset(0);
+.card.ih .cf::before {
+  z-index: 1;
+  background: var(--metal);
+  mask:
+    linear-gradient(#000 0 0) left / 4% 100% no-repeat,
+    linear-gradient(#000 0 0) right / 4% 100% no-repeat;
+  clip-path: inset(22% 0 0);
+}
+.card.ih .cf::after {
+  z-index: 4;
+  box-shadow:
+    inset 0 0 0 calc(var(--w) * 0.006) rgba(0, 0, 0, 0.5),
+    inset 0 0 0 calc(var(--w) * 0.012) rgba(255, 255, 255, 0.5);
 }
 
-/* rating, position, flag, crest */
+/* rating, position, flag and crest on one dark ribbon hanging from the top edge */
 .ih-side {
   position: absolute;
-  left: 3%;
-  top: 1.2%;
+  z-index: 2;
+  left: 7%;
+  top: 0;
+  width: 23%;
+  box-sizing: border-box;
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: calc(var(--w) * 0.022);
+  padding: calc(var(--w) * 0.05) 0 calc(var(--w) * 0.07);
+  background: linear-gradient(180deg, #20232f, #0a0b11);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--w) * 0.045), 50% 100%, 0 calc(100% - var(--w) * 0.045));
+}
+.card.ih :is(.ih-ovr, .ih-name b) {
+  background: var(--ac);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .card.ih .ih-ovr {
   font:
-    italic 900 calc(var(--w) * 0.27) / 0.82 Archivo,
+    800 calc(var(--w) * 0.205) / 0.8 "Saira Condensed",
     sans-serif;
-  font-stretch: 88%;
-  letter-spacing: -0.05em;
-  padding-right: 0.08em;
-  color: var(--ac);
-  -webkit-text-stroke: calc(var(--w) * 0.04) var(--ln);
-  paint-order: stroke fill;
-  text-shadow: calc(var(--w) * 0.018) calc(var(--w) * 0.02) 0 var(--ln);
-  rotate: var(--tilt);
+  letter-spacing: -0.01em;
 }
 .ih-side small {
-  margin-left: calc(var(--w) * 0.035);
-  padding: calc(var(--w) * 0.014) calc(var(--w) * 0.035);
-  background: var(--ln);
   color: #fff;
   font:
-    italic 800 calc(var(--w) * 0.088) / 1 "Saira Condensed",
+    700 calc(var(--w) * 0.078) / 1 "Saira Condensed",
     sans-serif;
-  letter-spacing: 0.03em;
-  rotate: var(--tilt);
+  letter-spacing: 0.04em;
 }
 .ih-flag {
-  margin-left: calc(var(--w) * 0.05);
-  width: calc(var(--w) * 0.135);
-  height: calc(var(--w) * 0.09);
+  width: calc(var(--w) * 0.125);
+  height: calc(var(--w) * 0.083);
   object-fit: cover;
-  border: calc(var(--w) * 0.01) solid var(--ln);
-  box-sizing: border-box;
 }
 .ih-crest {
-  margin-left: calc(var(--w) * 0.055);
-  width: calc(var(--w) * 0.14);
-  height: calc(var(--w) * 0.14);
+  width: calc(var(--w) * 0.13);
+  height: calc(var(--w) * 0.13);
   object-fit: contain;
-  box-sizing: border-box;
-  padding: calc(var(--w) * 0.012);
-  background: #fff;
-  border: calc(var(--w) * 0.01) solid var(--ln);
-  border-radius: 50%;
 }
 
-/* name slab */
+/* the slanted name bar, edged in metal; stats and edition are engraved in the cover below it */
 .ih-slab {
   position: absolute;
-  inset: 73% 0 0;
-  --cut: 72%;
+  z-index: 2;
+  inset: 70% 0 0;
+  color: var(--on);
 }
-.ih-slab::before {
+.ih-slab::before,
+.ih-slab::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--slab);
-  clip-path: polygon(0 18%, 100% 0, 100% var(--cut), 0 calc(var(--cut) + 5%));
+  background: var(--metal);
+  clip-path: polygon(0 13%, 100% -4%, 100% 100%, 0 100%);
+}
+.ih-slab::after {
+  background: linear-gradient(90deg, #0a0b11, #232735 50%, #0a0b11);
+  clip-path: polygon(0 16%, 100% -1%, 100% 41%, 0 52%);
 }
 .ih-name {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 18%;
+  z-index: 1;
+  inset: 9.5% 4% auto;
   text-align: center;
   white-space: nowrap;
   text-transform: uppercase;
-  color: var(--ac);
   font:
-    italic 800 min(calc(var(--w) * 0.175), calc(var(--w) * 1.6 / var(--n))) / calc(var(--w) * 0.175) "Saira Condensed",
+    italic 800 min(calc(var(--w) * 0.15), calc(var(--w) * 1.5 / var(--n))) / calc(var(--w) * 0.15) "Saira Condensed",
     sans-serif;
   rotate: var(--tilt);
 }
+.ih-name b {
+  font-weight: inherit;
+  display: inline-block;
+  padding: 0.12em 0.16em 0; /* the paint reaches accents and the lean of the last letter */
+  margin-top: -0.12em;
+}
 .ih-move {
   position: absolute;
-  right: 2.5%;
-  bottom: 92%;
-  padding: calc(var(--w) * 0.028) calc(var(--w) * 0.05) calc(var(--w) * 0.028) calc(var(--w) * 0.06);
-  background: var(--ln);
-  rotate: calc(var(--tilt) * 1.8);
-  --jag: polygon(0 12%, 90% 0, 96% 22%, 91% 36%, 100% 52%, 92% 66%, 97% 100%, 6% 92%, 2% 70%, 6% 48%, 0 34%);
-  clip-path: var(--jag);
-}
-.ih-move::before {
-  content: "";
-  position: absolute;
-  inset: calc(var(--w) * 0.011);
-  background: #fff;
-  clip-path: var(--jag);
-}
-.card.ih .ih-move em {
-  position: relative;
-  display: block;
-  color: var(--ln);
-  font:
-    italic 900 calc(var(--w) * 0.078) / 1 Archivo,
-    sans-serif;
-  font-stretch: 80%;
-}
-.ih-stats {
-  position: absolute;
-  left: 5%;
-  right: 5%;
-  bottom: 18.5%;
-  display: none;
-  justify-content: space-between;
-}
-.ih-stats span {
-  display: flex;
-  align-items: baseline;
-  gap: calc(var(--w) * 0.008);
-  color: #fff;
-}
-.ih-stats em {
-  font:
-    600 calc(var(--w) * 0.04) / 1 "Saira Condensed",
-    sans-serif;
-  opacity: 0.8;
-}
-.ih-stats b {
-  font:
-    800 calc(var(--w) * 0.066) / 1 "Saira Condensed",
-    sans-serif;
-}
-.ih-foot {
-  position: absolute;
-  left: 5%;
-  right: 5%;
-  bottom: 8%;
-  display: flex;
-  justify-content: space-between;
+  z-index: 1;
+  right: 4%;
+  bottom: 103%;
+  padding: calc(var(--w) * 0.014) calc(var(--w) * 0.03);
+  background: rgba(8, 9, 15, 0.82);
   color: #fff;
   font:
     700 calc(var(--w) * 0.05) / 1 "Saira Condensed",
     sans-serif;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
+  rotate: var(--tilt);
+}
+.ih-stats,
+.ih-foot {
+  position: absolute;
+  z-index: 1;
+  left: 6%;
+  right: 6%;
+  display: flex;
+  justify-content: space-between;
+}
+.ih-stats {
+  bottom: 17%;
+}
+.ih-stats span {
+  display: grid;
+  justify-items: center;
+}
+.ih-stats em {
+  font:
+    700 calc(var(--w) * 0.04) / 1 "Saira Condensed",
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+.ih-stats b {
+  font:
+    800 calc(var(--w) * 0.083) / 0.92 "Saira Condensed",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ih-foot {
+  bottom: 4.5%;
+  font:
+    700 calc(var(--w) * 0.042) / 1 "Saira Condensed",
+    sans-serif;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 .ih-foot .hot {
   padding: 0 0.4em;
-  background: #ff7a1a;
-  color: #160800;
+  background: #c8400a;
+  color: #fff;
 }
 
-@container (min-width: 200px) {
-  .ih-stats {
-    display: flex;
-  }
-  .ih-slab {
-    top: 69%;
-    --cut: 58%;
-  }
-  .ih-name {
-    top: 14%;
-  }
-  .ih-foot {
-    bottom: 5%;
-  }
+/* the hologram that proves a rare card is real */
+.ih-seal {
+  position: absolute;
+  z-index: 2;
+  right: 5%;
+  top: 1.9%;
+  width: calc(var(--w) * 0.085);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(from 40deg, #ff8ac4, #ffe98a, #8affc1, #8ad4ff, #c9a2ff, #ff8ac4);
+  box-shadow:
+    inset 0 0 0 calc(var(--w) * 0.007) rgba(255, 255, 255, 0.75),
+    0 0 0 calc(var(--w) * 0.004) rgba(0, 0, 0, 0.45);
 }
+:is(.t-bronze, .t-silver, .t-gold) .ih-seal {
+  display: none;
+}
+
+/* ── metals ── */
+.card.t-bronze {
+  --m1: #6b4527;
+  --m2: #d3a47a;
+  --m3: #98683f;
+  --ac: linear-gradient(180deg, #ffe9d6 20%, #dcab80 55%, #a97348 60%, #e5bb95 85%);
+}
+.card.t-silver {
+  --m1: #7f8996;
+  --m2: #f1f4f7;
+  --m3: #b2bbc5;
+  --ac: linear-gradient(180deg, #fff 20%, #d5dce4 55%, #98a4b1 60%, #e9eef3 85%);
+}
+.card.t-rare_gold {
+  --m1: #7d5510;
+  --m2: #ffe7a0;
+  --m3: #c98f22;
+}
+.card.t-totw {
+  --m1: #12131a;
+  --m2: #5d6272;
+  --m3: #2a2d38;
+  --on: #f3dc9a;
+}
+.card.t-toty {
+  --m1: #0a1f73;
+  --m2: #7e9ff5;
+  --m3: #1b3fc0;
+  --on: #fff;
+}
+.card.t-future {
+  --m1: #4a1478;
+  --m2: #e79be0;
+  --m3: #8430bd;
+  --on: #fff;
+  --ac: linear-gradient(180deg, #fff 20%, #f7b8ec 55%, #cf6fd0 60%, #fbd3f4 85%);
+}
+.card.t-flashback {
+  --m1: #6e2410;
+  --m2: #f7b384;
+  --m3: #b6502a;
+  --on: #fff;
+  --ac: linear-gradient(180deg, #fff3e6 20%, #ffc497 55%, #e08a50 60%, #ffd9bb 85%);
+}
+.card.t-evo {
+  --m1: #073d27;
+  --m2: #7fdca0;
+  --m3: #127a4b;
+  --on: #fff;
+  --ac: linear-gradient(180deg, #f3fff6 20%, #a6f0be 55%, #5cc987 60%, #cbf8d8 85%);
+}
+.card.t-prime {
+  --m1: #2b6a90;
+  --m2: #e9f8ff;
+  --m3: #74b9dc;
+  --on: #08202f;
+  --ac: linear-gradient(180deg, #fff 20%, #bfe8fb 55%, #79bfe2 60%, #dcf4ff 85%);
+}
+.card.t-icon {
+  --m1: #b39a66;
+  --m2: #fffaf0;
+  --m3: #dccba4;
+}
+.card.t-goat {
+  --m1: #07080f;
+  --m2: #3d3a30;
+  --m3: #14151f;
+  --on: #f3dc9a;
+}
+/* dark metals: engraved figures need an even ground */
+.card.ih:is(.t-toty, .t-future, .t-flashback, .t-evo) .ih-slab::before {
+  background: linear-gradient(90deg, var(--m1), var(--m3) 50%, var(--m1));
+}
+
+/* ── by real width ── */
 @container (max-width: 139px) {
-  .ih-inset,
-  .ih-foot {
+  .ih-stats,
+  .ih-foot,
+  .ih-move {
     display: none;
   }
   .ih-slab {
-    top: 75%;
-    --cut: 85%;
+    top: 76%;
+  }
+  .ih-slab::after {
+    clip-path: polygon(0 20%, 100% -1%, 100% 74%, 0 86%);
   }
   .ih-name {
-    top: 25%;
+    top: 20%;
+    font-size: min(calc(var(--w) * 0.18), calc(var(--w) * 1.62 / var(--n)));
   }
 }
 @container (max-width: 89px) {
-  .ih-move,
   .ih-crest,
-  .ih-tone {
+  .ih-seal {
     display: none;
   }
+  .ih-side {
+    width: 31%;
+    left: 5%;
+  }
   .card.ih .ih-ovr {
-    font-size: calc(var(--w) * 0.33);
+    font-size: calc(var(--w) * 0.28);
   }
   .ih-side small {
-    font-size: calc(var(--w) * 0.135);
+    font-size: calc(var(--w) * 0.12);
   }
   .ih-flag {
     width: calc(var(--w) * 0.17);
-    height: calc(var(--w) * 0.115);
-  }
-  .ih-name {
-    font-size: min(calc(var(--w) * 0.19), calc(var(--w) * 1.72 / var(--n)));
+    height: calc(var(--w) * 0.113);
   }
 }
 
-/* ── print jobs ── */
-/* newsprint: one black ink on cheap paper */
-.card.p-news {
-  --paper: #d8cbaf;
-  --ac: #f2e7cd;
-}
-.p-news .ih-scene {
-  --p1: #b9a987;
-  --p2: #6d6048;
-  --hi: #e6dcc3;
-}
-.p-news .face:not(.shirt),
-.p-duo .face:not(.shirt) {
-  filter: grayscale(1) contrast(1.12);
-}
-/* two-colour: black plus one spot colour */
-.card.p-duo {
-  --paper: #eef1f4;
-  --ac: #fff;
-}
-.p-duo .ih-scene {
-  --p2: #fff;
-}
-/* specials: their own colours, used by the art */
-.card.t-rare_gold {
-  --f1: #ffd23f;
-  --f2: #fff6cf;
-  --f3: #e39a0c;
-}
-.card.t-totw {
-  --f1: #2a2833;
-  --f2: #6d6a7c;
-  --f3: #17151f;
-}
-.card.t-toty {
-  --f1: #2f6bff;
-  --f2: #7fa6ff;
-  --f3: #1230a8;
-}
-.card.t-future {
-  --f1: #ff4fc3;
-  --f2: #ffe08a;
-  --f3: #7a35ff;
-  --ac: #ff9be0;
-}
-.card.t-flashback {
-  --f1: #ff8a3c;
-  --f2: #ffe9b8;
-  --f3: #18a89b;
-  --ac: #ffb35c;
-}
-.card.t-evo {
-  --f1: #4fe07a;
-  --f2: #f0ffc2;
-  --f3: #0d8f5b;
-  --ac: #b8ff5c;
-}
-.card.t-prime {
-  --f1: #9fe6ff;
-  --f2: #ffffff;
-  --f3: #3f9fd6;
-  --ac: #a9ecff;
-}
-.card.t-icon {
-  --f1: #f6ead0;
-  --f2: #ffffff;
-  --f3: #d3ae62;
-  --ac: #ffe9b0;
-}
-/* midnight edition */
-.card.t-goat.ih {
-  --paper: #0c1030;
-  --ac: #ffd45c;
-  --slab: #0a0c22;
-}
-.p-night .ih-panel {
-  background: #ffd45c;
-}
-.p-night .ih-scene {
-  --p1: color-mix(in oklab, var(--k1) 42%, #070920);
-  --p2: #ffd45c;
-  --hi: color-mix(in oklab, var(--k1) 80%, white);
-}
-
-/* ── movement: hover, or once on the one big card ── */
-.ih-fit,
-.ih-move,
+/* ── a light runs over the cover when you touch it ── */
 .ih-glint {
-  transition: transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1);
+  position: absolute;
+  z-index: 3;
+  inset: -20% 100% -20% -40%;
+  rotate: 14deg;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45) 45% 55%, transparent);
+  transition: transform 0.7s ease-out;
+  pointer-events: none;
 }
-.ih-glint {
-  transition: transform 0.6s ease-out;
-}
-@media (hover: hover) {
-  .card.ih:hover .ih-fit {
-    transform: scale(1.035);
-  }
-  .card.ih:hover .ih-move {
-    transform: scale(1.1);
-  }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .card.ih:hover .ih-glint {
     transform: translateX(420%);
   }
-}
-.card.ih:is(.lg, .xl) {
-  .ih-ovr {
-    animation: ih-slam 0.38s cubic-bezier(0.3, 0, 0.4, 1) 0.12s backwards;
-  }
-  .ih-move {
-    animation: ih-slam 0.32s cubic-bezier(0.3, 0, 0.4, 1) 0.4s backwards;
-  }
-}
-@keyframes ih-slam {
-  0% {
-    opacity: 0;
-    transform: scale(2.4);
-  }
-  70% {
-    opacity: 1;
-    transform: scale(0.92);
-  }
-  100% {
-    transform: none;
+  .card.ih:hover .ih-fit {
+    transform: scale(1.03);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card.ih :is(.ih-ovr, .ih-move, .ih-fit, .ih-glint) {
-    animation: none !important;
-    transition: none;
+  .card.ih .cf {
+    --mx: 30% !important;
+    --my: 20% !important;
     transform: none !important;
+  }
+}
+
+/* ── the back: same ink, same burst, TW on the cover ── */
+.ih-back {
+  container-type: inline-size;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: calc(var(--w) * 0.02) solid #15131f;
+  border-radius: calc(var(--w) * 0.04);
+  --tint: var(--glow, #ffd02e);
+  background:
+    radial-gradient(circle at 50% 46%, transparent 40%, rgba(21, 19, 31, 0.55)),
+    radial-gradient(circle, rgba(21, 19, 31, 0.5) 0 30%, transparent 36%) 0 0 / calc(var(--w) * 0.06)
+    calc(var(--w) * 0.06),
+    repeating-conic-gradient(
+      from 5deg at 50% 46%,
+      #1d2a6b 0 9deg,
+      #2f45a8 9.4deg 14deg,
+      #1d2a6b 14.4deg 20deg,
+      var(--tint) 20.4deg 21.6deg,
+      #1d2a6b 22deg 30deg
+    );
+}
+.ih-back::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: calc(var(--w) * 0.045) solid var(--tint);
+  box-shadow: inset 0 0 0 calc(var(--w) * 0.015) #15131f;
+}
+.ih-back b {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  translate: -50% -50%;
+  padding: 0;
+  font:
+    400 calc(var(--w) * 0.5) / 1 "Protest Strike",
+    "Title Stand-in",
+    sans-serif;
+  letter-spacing: -0.02em;
+  color: #fff;
+  -webkit-text-stroke: calc(var(--w) * 0.05) #15131f;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+  text-shadow: calc(var(--w) * 0.02) calc(var(--w) * 0.02) 0 var(--tint);
+  transform: skew(-9deg, -4deg);
+}
+.ih-back span {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: 13%;
+  padding: calc(var(--w) * 0.03) 0;
+  background: #15131f;
+  color: var(--tint);
+  text-align: center;
+  white-space: nowrap;
+  font:
+    400 calc(var(--w) * 0.1) / 1 "Protest Strike",
+    "Title Stand-in",
+    sans-serif;
+  text-transform: uppercase;
+  rotate: -4deg;
+}
+@container (max-width: 89px) {
+  .ih-back span {
+    display: none;
+  }
+  .ih-back b {
+    top: 50%;
   }
 }
 
@@ -502,46 +522,19 @@
   filter: none;
 }
 .card.siu .siu-edge {
-  background: #fff;
+  background: linear-gradient(122deg, #6b5420, #ffe9ae 25%, #8a6a24 50%, #ffe9ae 75%, #6b5420);
 }
-.card.siu .siu-ovr {
+.card.siu :is(.siu-ovr, .siu-name b) {
   font:
-    italic 900 calc(var(--w) * 0.27) / 0.82 Archivo,
+    800 calc(var(--w) * 0.205) / 0.85 "Saira Condensed",
     sans-serif;
-  font-stretch: 88%;
-  letter-spacing: -0.05em;
-  padding-right: 0.08em;
-  color: #ffd45c;
-  -webkit-text-stroke: calc(var(--w) * 0.04) #15131f;
-  paint-order: stroke fill;
-  rotate: -4deg;
-}
-.card.siu .siu-side {
-  left: 3%;
-  top: 1.2%;
-  align-items: flex-start;
-  gap: calc(var(--w) * 0.022);
-}
-.card.siu .siu-side small {
-  margin-left: calc(var(--w) * 0.035);
-  padding: calc(var(--w) * 0.014) calc(var(--w) * 0.035);
-  background: #ffd45c;
-  color: #15131f;
-  font:
-    italic 800 calc(var(--w) * 0.088) / 1 "Saira Condensed",
-    sans-serif;
+  background: linear-gradient(180deg, #fff8dc 20%, #f0d182 55%, #c89a3c 60%, #f3dc9a 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   text-shadow: none;
-  rotate: -4deg;
-}
-.card.siu :is(.siu-flag, .siu-crest) {
-  margin-left: calc(var(--w) * 0.05);
 }
 .card.siu .siu-name b {
-  font:
-    italic 800 calc(var(--w) * 0.2) / 0.9 "Saira Condensed",
-    sans-serif;
-  color: #ffd45c;
-  -webkit-text-stroke: calc(var(--w) * 0.03) #15131f;
-  paint-order: stroke fill;
-  rotate: -4deg;
+  font-style: italic;
+  padding-right: 0.1em;
 }

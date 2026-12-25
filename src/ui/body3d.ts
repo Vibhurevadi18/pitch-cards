@@ -419,7 +419,7 @@ function print(t: THREE.CanvasTexture, name: string, no: string, ink: string) {
   g.lineJoin = "round";
   g.textAlign = "center";
   name = name.toUpperCase();
-  word(name, 128, 62, Math.min(70, 236 / nameEm(name, false)), 9);
+  word(name, 128, 62, Math.min(70, 236 / nameEm(name)), 9);
   word(no, 122, 236, 200, 20);
   word(no, 380, 222, 220, 24);
   t.needsUpdate = true;
