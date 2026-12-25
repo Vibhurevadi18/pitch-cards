@@ -17,6 +17,7 @@ export interface Kit extends Partial<Look> {
   hair: string;
   gloves?: string; // a keeper: long sleeves and gloves
   cut?: number; // what the shirt is printed with, see CUTS
+  print?: string; // in what colour, when it is not a shade of the shirt
   captain?: boolean;
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -425,6 +426,10 @@ function print(t: THREE.CanvasTexture, name: string, no: string, ink: string) {
 }
 
 const mixed = (a: string, b: string, k: number) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+const lit = (x: string) => {
+  const c = new THREE.Color(x);
+  return (c.r + c.g + c.b) / 3;
+};
 const dark = (x: string) => new THREE.Color(x).getHSL({ h: 0, s: 0, l: 0 }).l < 0.45;
 function palette(kit: Kit) {
   const c = (x: string) => new THREE.Color(x),
@@ -452,6 +457,7 @@ function palette(kit: Kit) {
       accent: c(dark(kit.boots) ? "#ffd23f" : "#ff4f3a"),
       tape: c(kit.tape ?? kit.skin),
       armband: c("#ffd23f"),
+      print: kit.print ? c(kit.print) : mixed(kit.shirt, lit(kit.shirt) < 0.12 ? "#ffffff" : "#0a081c", 0.3),
     };
   return Object.keys(PART).map((k) => p[k as keyof typeof PART]);
 }
@@ -469,7 +475,7 @@ const PRINT = `
   vec3 k = vPal;
   float side = abs(vR.x);
   bool top = vPart > 9.7 && vPart < 11.3, shirt = top && vPart < 10.3, front = vN.z > .0;
-  vec3 deep = mix(k, dot(k, vec3(.33)) < .12 ? vec3(1.) : vec3(.04, .03, .12), .3);
+  vec3 deep = uPal[22];
   float cell = fwidth(vR.y) * 42.;
   // read before any branch: inside one, the picture's edge would draw a faint box round the number
   vec2 uv = front ? vec2(vR.x / .19 + .5, (vR.y - .2) / .18) : vec2(.5 - vR.x / .31, (vR.y - .07) / .4);
@@ -666,6 +672,10 @@ export class Footballer {
   /** His face: calm, straining, or shouting for joy. */
   mood(m: "calm" | "effort" | "shout") {
     this.live.uMood.value = MOOD[m];
+  }
+  /** Eyes shut or open, until the next pose. */
+  blink(shut: boolean) {
+    this.live.uBlink.value = shut ? 1 : 0;
   }
   name(name: string, no: string, ink: string) {
     print(this.back, name, no, ink);
