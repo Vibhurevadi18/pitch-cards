@@ -379,20 +379,6 @@ function themeVars(card: Card) {
   const [k1, k2] = [cols[0] ?? "#1c2c5b", cols.find((c) => c !== cols[0]) ?? "#f0c24b"];
   return { "--k1": k1, "--k2": k2, "--code": `"${card.nation.slice(0, 3).toUpperCase()}"` } as React.CSSProperties;
 }
-/** A second, different cutout of the player (prime + current, or celebration + prime), shown large and faded behind him. */
-function altCut(card: Card, main?: string) {
-  const s = slug(card.name),
-    face = (k?: string) => String((FACES as unknown as Record<string, number[]>)[k ?? ""]);
-  // same face numbers = the same photo saved under both names
-  const k = [`c-${s}`, `p-${s}`, s].find((k) => CUT.has(k) && face(k) !== face(main?.slice(9, -5)));
-  return k && `/cutouts/${k}.webp`;
-}
-/** His second face, in the gap between the badges and the first. */
-function ghostFit(url: string): React.CSSProperties | undefined {
-  const f = (FACES as unknown as Record<string, number[]>)[url.slice(9, -5)];
-  return f && { height: `${31 / f[2]}%`, aspectRatio: f[3], translate: `${-f[0] * 100}% ${-f[1] * 100}%` };
-}
-
 /* Every rarity is a different print job of the same comic cover (src/ui/cards.css):
    newsprint, two-colour, full colour, foil cover, and the GOAT midnight edition. */
 const PRINT: Partial<Record<Tier, string>> = { bronze: "news", silver: "duo", gold: "full", goat: "night" };
@@ -462,7 +448,6 @@ export const CardView = memo(function CardView({
         cfRef={ref}
       />
     );
-  const alt = PRINT[card.tier] && card.tier !== "goat" ? undefined : altCut(card, cutUrl(card));
   return (
     <Tag
       className={`card ih ${size} t-${card.tier} p-${PRINT[card.tier] ?? "foil"} ${className}`}
@@ -477,21 +462,10 @@ export const CardView = memo(function CardView({
       <div className="cf" ref={ref}>
         <div className="ih-panel">
           <div className="ih-scene">
-            {alt && (
-              <img
-                className="ih-ghost"
-                style={ghostFit(alt)}
-                src={alt}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-              />
-            )}
             <i className="ih-glint" />
           </div>
         </div>
-        <div className={alt ? "ih-art duo" : "ih-art"}>
+        <div className="ih-art">
           <Portrait card={card} small={size === "xs" || size === "sm"} />
           <i className="ih-tone" />
         </div>
