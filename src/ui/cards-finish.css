@@ -38,12 +38,8 @@
 .ih-no {
   color: var(--ln);
   font:
-    800 calc(var(--w) * 0.066) / 0.9 "Saira Condensed",
+    800 calc(var(--w) * 0.05) / 1 "Saira Condensed",
     sans-serif;
-}
-.ih-no::before {
-  content: "#";
-  font-weight: 600;
 }
 
 /* ── tier stamp: an ink tab stuck over the top edge, clear of any haircut ── */
@@ -136,29 +132,41 @@
   color: #fff;
 }
 
-/* specials: a light that follows the pointer */
-.card.ih:is(.p-foil:not(.t-rare_gold), .p-night) .cf::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background:
-    linear-gradient(
-      115deg,
-      transparent 38%,
-      rgba(255, 255, 255, 0.32) 47%,
-      rgba(150, 230, 255, 0.2) 51%,
-      rgba(255, 170, 230, 0.18) 55%,
-      transparent 63%
-    )
-    calc(100% - var(--mx)) 0 / 280% 100%;
-  opacity: 0;
-  transition: opacity 0.2s;
-  pointer-events: none;
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .card.ih:hover .cf::before {
-    opacity: 1;
+/* the print finish: varnish on every card, rainbow foil on the specials. It lies on the drawing only, so skin keeps
+   its colour, and follows the pointer; list sizes go without */
+@container (min-width: 140px) {
+  .card.ih .ih-scene::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    clip-path: none;
+    background:
+      linear-gradient(
+        115deg,
+        transparent 40%,
+        rgba(255, 255, 255, 0.4) 44% 49%,
+        transparent 49.3% 51%,
+        rgba(255, 255, 255, 0.28) 51.3% 53%,
+        transparent 53.3%
+      )
+      calc(100% - var(--mx)) 0 / 280% 100%;
+  }
+  .card.ih:is(.p-foil:not(.t-rare_gold), .p-night) .ih-scene::before {
+    background:
+      repeating-linear-gradient(115deg, #ff5fa8, #ffd84d 7%, #6dffb0 14%, #58c7ff 21%, #b57bff 28%, #ff5fa8 35%)
+      var(--mx) var(--my) / 220% 220%;
+    mix-blend-mode: hard-light;
+    opacity: 0.42;
+  }
+  /* specials: the white line is foil too */
+  .card.ih:is(.p-foil:not(.t-rare_gold), .p-night) .cf::after {
+    box-shadow: none;
+    padding: calc(var(--w) * 0.014);
+    background: linear-gradient(115deg, #fff, #ffc4e4 18%, #fff3b8 32%, #c6ffe0 46%, #bfe6ff 60%, #e2ccff 76%, #fff);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
   }
 }
 @media (prefers-reduced-motion: reduce) {

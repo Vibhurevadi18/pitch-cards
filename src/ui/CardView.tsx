@@ -478,7 +478,9 @@ export const CardView = memo(function CardView({
             <small>{card.positions[0]}</small>
             <Flag nation={card.nation} className="ih-flag" />
             {card.club !== "Icons" && <Crest club={card.club} className="ih-crest" />}
-            <span className="ih-no">{ISSUE.get(card.id)}</span>
+            <span className="ih-no">
+              {ISSUE.get(card.id)}/{ISSUE.size}
+            </span>
           </div>
         </div>
         <div className="ih-slab">
