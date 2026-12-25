@@ -355,12 +355,12 @@
   padding: 16px 22px;
   translate: -50% 0;
 }
-@media (min-width: 900px) {
+@media (min-width: 640px) {
   .at-after .snow-box {
     left: auto;
-    right: 4vw;
+    right: calc(3vw + var(--sar));
     bottom: 50%;
-    width: 400px;
+    width: min(400px, 40vw);
     translate: 0 55%;
   }
 }
