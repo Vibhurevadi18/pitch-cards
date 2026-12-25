@@ -32,6 +32,7 @@ interface State {
   sincePull: number;
   freePacks: string[];
   sound: boolean;
+  commentary: boolean; // the match commentator; `sound` off mutes him too
   stats: {
     runs: number;
     cups: number;
@@ -86,6 +87,7 @@ export const initial = (): State => ({
   sincePull: 0,
   freePacks: ["gold"],
   sound: true,
+  commentary: true,
   stats: { runs: 0, cups: 0, bestRound: -1, matches: 0, wins: 0, goals: 0, packs: 0, best: 0 },
   xp: 0,
   counts: { packs: 0, walkouts: 0, auctions: 0, auctionWins: 0, sbcs: 0 },
@@ -112,6 +114,7 @@ const PERSISTED = [
   "sincePull",
   "freePacks",
   "sound",
+  "commentary",
   "stats",
   "xp",
   "counts",

@@ -121,3 +121,5 @@ Post 2: "Metal Pole Hit" by alegemaate, https://freesound.org/people/alegemaate/
 Net 1: "soccer net" by Luisa_Sanchez, https://freesound.org/people/Luisa_Sanchez/sounds/816989/ (CC0)
 Net 2: "Soccer net" by Luisa_Sanchez, https://freesound.org/people/Luisa_Sanchez/sounds/813410/ (CC0)
 Whistles: "Referee whistle blow, gymnasium" by SpliceSound, https://freesound.org/people/SpliceSound/sounds/218318/ (CC0)
+
+Match commentary: AI-generated voice, made with ElevenLabs (elevenlabs.io), voice "Nathaniel - Live Football Commentator"

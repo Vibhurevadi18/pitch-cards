@@ -70,6 +70,7 @@ export function App() {
   );
   const coins = useGame((s) => s.coins),
     sound = useGame((s) => s.sound),
+    commentary = useGame((s) => s.commentary),
     set = useGame((s) => s.set);
   const newCount = useGame((s) => s.club.filter((o) => o.isNew).length),
     free = useGame((s) => s.freePacks.length);
@@ -219,6 +220,26 @@ export function App() {
               {sound ? <path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" /> : <path d="M17 9l5 6M22 9l-5 6" />}
             </svg>
           </button>
+          {sound && (
+            <button
+              className="iconbtn"
+              onClick={() => set({ commentary: !commentary })}
+              aria-label="Match commentary"
+              aria-pressed={commentary}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              >
+                <path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" />
+                {!commentary && <path d="M4 4l16 16" />}
+              </svg>
+            </button>
+          )}
         </div>
       </header>
       <GuestPrompt />
