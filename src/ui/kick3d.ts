@@ -284,14 +284,24 @@ export async function makeKick(
       fz = star ? star.z : b.z;
     if (tall) {
       // deep in your own half, drop and look up the pitch: otherwise it is all grass
-      const deep = star ? 0 : Math.max(0, Math.min(1, (-fx - 7) / 10));
-      eye.set(Math.max(-LX - 3, Math.min(LX - 14, fx - (star ? 8 : 12.5))), (star ? 6 : 10.5) - deep * 2.5, fz * 0.82);
-      look.set(star ? fx + 1 : fx + 3 + deep * 6, 0.6, fz * 0.9);
+      const deep = star ? 0 : Math.max(0, Math.min(1, (-fx - 7) / 10)),
+        // near their goal with it, or lining up a shot: step out behind him so the goal is not off the side
+        lean = star || k.men[k.owner]?.side !== 0 ? 0 : k.charge[0] ? 1 : Math.max(0, Math.min(1, (fx - 6) / 8));
+      eye.set(
+        Math.max(-LX - 3, Math.min(LX - 14, fx - (star ? 8 : 12.5))),
+        (star ? 6 : 10.5) - deep * 2.5,
+        fz * (0.82 + lean * 0.3),
+      );
+      look.set(star ? fx + 1 : fx + 3 + deep * 6, 0.6, fz * (0.9 - lean * 0.3));
     } else {
       // a held shot or a goal: lean towards the goal so the aim star stays in the picture
       const near = k.phase === "goal" || k.charge[0] ? 7 : 9,
-        cx = Math.max(-LX + 9, Math.min(LX - near, fx * 0.95 + (k.charge[0] ? 4 : 0)));
-      eye.set(cx, star ? 4.2 : 6.6, star ? fz + 9.5 : 17.5 + fz * 0.25);
+        // from far out the lean is longer, but he stays in the picture too
+        cx = Math.max(
+          -LX + 9,
+          Math.min(LX - near, k.charge[0] ? Math.max(fx * 0.95 + 4, Math.min(10, fx + 9)) : fx * 0.95),
+        );
+      eye.set(cx, star ? 4.2 : 6.6, star ? fz + 9.5 : 17.5 + fz * 0.25 + Math.max(0, fz - 8) * 0.8); // back a step from the near boards
       look.set(cx + (star ? 0 : (fx - cx) * 0.3), star ? 2.1 : 2, star ? fz : -2.5 + fz * 0.45);
     }
     if (cut) {
