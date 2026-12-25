@@ -9,8 +9,8 @@ it("no picture shows a straight cut: it is behind the frame, the card's edge or 
       const p = place(f, top);
       const y = (v: number) => p.y + (v - f[1]) * p.h,
         x = (v: number) => p.x + (v - f[0]) * p.w;
-      if (x(f[5]) > (p.clip.left ? 0.07 : 0) && y(f[6]) < 0.73 && !p.fade.left) bad.push(`${name} left`);
-      if (x(f[7]) < (p.clip.right ? 0.93 : 1) && y(f[8]) < 0.73 && !p.fade.right) bad.push(`${name} right`);
+      if (x(f[5]) > (p.clip.left ? 0.02 : 0) && y(f[6]) < 0.73 && !p.fade.left) bad.push(`${name} left`);
+      if (x(f[7]) < (p.clip.right ? 0.98 : 1) && y(f[8]) < 0.73 && !p.fade.right) bad.push(`${name} right`);
       if (y(1) < 0.77 && !p.fade.foot) bad.push(`${name} foot`);
       if (p.x < 0.5 || p.x > 0.7 || p.h * f[2] > 0.41) bad.push(`${name} off its spot`);
     }
