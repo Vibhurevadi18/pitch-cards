@@ -274,6 +274,96 @@
   margin: 10px 0 0;
   color: #ffd1c7;
 }
+/* the ball is in: one flash, then the word lands letter by letter and the points after it */
+.snow-boom {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: calc(84px + var(--sat)) 10px 0;
+  color: var(--c, #fff);
+  pointer-events: none;
+}
+.snow-boom::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: snow-flash 0.45s ease-out;
+}
+.snow-boom > * {
+  transition: scale 0.3s;
+  transform-origin: top;
+}
+.snow-boom.after {
+  gap: 0;
+  padding-top: calc(58px + var(--sat));
+}
+.snow-boom.after > * {
+  scale: 0.66;
+}
+.snow-boom.after span {
+  margin-top: -0.35em;
+}
+.snow-boom.no::before {
+  display: none;
+}
+.snow-boom b,
+.snow-boom span {
+  position: relative;
+  font: 400 clamp(50px, 14vw, 120px) / 1 var(--fun);
+  -webkit-text-stroke: 0.2em var(--ink);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 7px 0 var(--ink));
+  white-space: nowrap;
+}
+.snow-boom b {
+  rotate: -3deg;
+}
+.snow-boom.bicycle b {
+  font-size: clamp(44px, 12vw, 120px);
+}
+.snow-boom i {
+  display: inline-block;
+  font-style: normal;
+  animation: snow-slam 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.snow-boom span {
+  color: #ffd84a;
+  font-size: clamp(40px, 10vw, 80px);
+  animation: snow-slam 0.42s 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+@keyframes snow-flash {
+  from {
+    opacity: 0.8;
+  }
+}
+@keyframes snow-slam {
+  from {
+    opacity: 0;
+    scale: 2.6;
+    translate: 0 -30px;
+  }
+}
+/* the scorer keeps the picture, the result sits under him */
+.at-after .snow-box {
+  top: auto;
+  bottom: calc(16px + var(--sab));
+  padding: 16px 22px;
+  translate: -50% 0;
+}
+@media (min-width: 640px) {
+  .at-after .snow-box {
+    left: auto;
+    right: calc(3vw + var(--sar));
+    bottom: 50%;
+    width: min(400px, 40vw);
+    translate: 0 55%;
+  }
+}
 .snow-call {
   position: absolute;
   left: 50%;
@@ -356,6 +446,31 @@
   }
 }
 @media (max-height: 480px) {
+  .snow-boom {
+    padding-top: 58px;
+  }
+  .snow-boom.after {
+    display: none;
+  }
+  /* sideways phone: everything in the corners, the goal and the shooter in the clear */
+  .snow-shoot {
+    inset: auto calc(16px + var(--sar)) calc(16px + var(--sab)) auto;
+    width: 230px;
+    margin: 0;
+  }
+  .pm3.snow .pm3-meter {
+    left: calc(16px + var(--sal));
+    right: auto;
+    bottom: calc(24px + var(--sab));
+    translate: none;
+    transform: none;
+    margin: 0;
+  }
+  .snow-call {
+    left: calc(16px + var(--sal));
+    translate: none;
+    max-width: 230px;
+  }
   .snow-box {
     max-height: calc(100% - 74px);
     top: calc(50% + 24px);
@@ -406,6 +521,11 @@
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
+  .snow-boom::before,
+  .snow-boom i,
+  .snow-boom span {
+    animation: none;
+  }
   .snow-lights,
   .snow-lights::after {
     animation: none;

@@ -1,7 +1,7 @@
 /* Draws a live match (engine/kick.ts): flat, inked footballers in a night stadium (stadium3d.ts). No rules here. */
 import * as THREE from "three";
 import type { Card } from "../engine/catalog";
-import { BALL, BAR, GOAL, LX, SIZE, type Kick } from "../engine/kick";
+import { BALL, BAR, GOAL, LX, LZ, SIZE, type Kick, type Man } from "../engine/kick";
 import { darkAt, venueOf, type GroundId } from "../engine/rivals";
 import { hash } from "../engine/rng";
 import { CUTS, loadBodies, ramp, type Footballer } from "./body3d";
@@ -247,9 +247,79 @@ export async function makeKick(
     lookNow = V();
   let hit = 9,
     hitAt = [0, 0, 1];
+  // Snow Goals is filmed: behind him, after the ball, the keeper close up in slow motion, then the scorer
+  let shot: "aim" | "chase" | "close" | "star" = "aim",
+    crawl = 1,
+    closeZ = 0,
+    closeFor = 0;
+  const FOV = { aim: [62, 40], chase: [70, 50], close: [74, 50], star: [58, 36] };
+  function film(k: Kick, dt: number) {
+    const b = k.ball,
+      left = LX - b.x,
+      was = shot,
+      star = k.men[k.scorer];
+    closeFor = shot === "close" ? closeFor + dt : 0;
+    if (k.owner === 4 || k.phase === "ready") shot = "aim";
+    else if (k.phase === "goal" && k.t > 0.75 && (was === "star" || closeFor > 0.9)) shot = "star";
+    else if (was === "aim") shot = "chase";
+    else if (was === "chase" && !calm && (left < 4.6 || k.phase === "goal" || b.vx < 1)) {
+      shot = "close";
+      closeZ = Math.max(-GOAL, Math.min(GOAL, b.z + (b.vz * left) / Math.max(6, b.vx)));
+    } else if (was === "chase" && calm && k.phase === "goal") shot = "close";
+    if (shot !== was && shot !== "chase") cut = true;
+    // the better the goal, the longer the wait
+    const fancy = !!k.how && k.how !== "gold";
+    crawl =
+      calm || k.phase !== "play" || b.vx < 1
+        ? 1
+        : shot === "chase"
+          ? 0.6
+          : shot === "close"
+            ? fancy
+              ? 0.13
+              : 0.22
+            : 1;
+    if (shot === "aim") {
+      const m = k.men[4];
+      eye.set(m.x - (tall ? 5.6 : 4.8), tall ? 3.1 : 2.5, m.z * 1.25 + (tall ? 0.5 : 1.3));
+      look.set(LX, tall ? 0.5 : 0.9, m.z * 0.25);
+    } else if (shot === "chase") {
+      eye.set(Math.min(LX - 6, b.x - 3.4), 0.9 + b.y * 0.5, b.z * 0.9);
+      look.set(LX, 1.2, b.z * 0.5);
+    } else if (shot === "close") {
+      // low, on the far side of the corner it is going to, and creeping in
+      eye.set(LX - (tall ? 5.4 : 4.7) + Math.min(1, closeFor) * 0.7, 0.75, closeZ * 0.3);
+      look.set(LX, 1.3, closeZ * 0.45);
+    } else {
+      // round the side he turns to when he dances (moves3d); he stands above the result on a tall screen
+      const a = Math.PI * 0.62 + Math.sin(time * 0.6) * 0.35;
+      eye.set(star.x + Math.cos(a) * 5, 1.3, Math.min(LZ - 0.6, star.z + Math.sin(a) * 5));
+      look.set(star.x, tall ? 0.45 : 1.95, star.z);
+    }
+  }
+  /** Close up he always flies for it. Only the picture: the rules decide whether he gets there. */
+  const flies = (m: Man, k: Kick): Man => {
+    if (shot !== "close" || k.owner >= 0) return m;
+    const u = Math.min(1, closeFor / 0.9),
+      far = u * u * (3 - 2 * u),
+      gap = closeZ - m.z,
+      // fingertips short of it, so the ball stays in the picture; all the way if he is really there
+      there = m.dive && Math.abs(m.hz - closeZ) < 0.6 ? 0 : 0.95,
+      reach = Math.sign(gap) * Math.max(0.5, Math.min(1.9, Math.abs(gap) - there));
+    return {
+      ...m,
+      vx: 0,
+      vz: 0,
+      stun: 0,
+      dive: { z: closeZ, y: 1.6 },
+      hz: m.z + reach * far,
+      hy: 1 + 0.5 * far,
+      y: Math.max(m.y, 0.35 * far),
+    };
+  };
   function draw(dt: number) {
     time += dt;
-    const k = onFrame(dt * juice.slow);
+    const k = onFrame(dt * Math.min(juice.slow, crawl));
     if (!k) {
       ground.tick(dt, { happy: null, hype: 0, fx: 0, fz: 0, score: [0, 0], clock: "0'", tall });
       return;
@@ -260,7 +330,7 @@ export async function makeKick(
       const { root } = men[i],
         size = root.scale.y + ((k.powers[m.side].giant ? 1.35 : 1) - root.scale.y) * (1 - Math.exp(-dt * 9)); // as in pickups3d
       root.scale.setScalar(size);
-      move(men[i], m, k, time);
+      move(men[i], k.drill && !k.spot && i === SIZE ? flies(m, k) : m, k, time);
       const won = k.phase === "goal" && k.men[k.scorer]?.side === m.side;
       men[i].mood(won ? "shout" : k.phase === "play" && Math.hypot(m.vx, m.vz) > 6.5 ? "effort" : "calm");
     });
@@ -285,14 +355,15 @@ export async function makeKick(
     ball.rotation.z -= b.vx * dt * 5;
     ball.rotation.x += b.vz * dt * 5;
     const a = k.men[k.active[0]];
-    you.g.visible = !k.spot && (k.phase === "play" || k.phase === "ready");
+    you.g.visible = !k.drill && (k.phase === "play" || k.phase === "ready");
     you.g.position.set(a.x, 0, a.z);
     you.tip.position.y = 2.85 * men[k.active[0]].root.scale.y + Math.sin(time * 6) * 0.08;
     // the camera: from the touchline on a wide screen, from behind your goal on a tall one
     const star = party && (k.phase === "over" || k.t > 0.6) && k.men[k.scorer],
       fx = star ? star.x : b.x,
       fz = star ? star.z : b.z;
-    if (k.spot) {
+    if (k.drill && !k.spot) film(k, dt);
+    else if (k.spot) {
       // penalties: over the taker's shoulder, whoever he is
       const s = k.spot;
       eye.set(s * (LX - (tall ? 15 : 12.2)), tall ? 4.6 : 3.3, 0);
@@ -338,13 +409,14 @@ export async function makeKick(
       lookNow.copy(look);
       cut = false;
     }
-    const f = 1 - Math.exp(-dt * 4.2);
+    const filmed = k.drill && !k.spot,
+      f = 1 - Math.exp(-dt * (filmed && shot === "chase" ? 9 : 4.2));
     cam.position.lerp(eye, f);
     lookNow.lerp(look, f);
-    cam.fov = (tall ? 66 : phone ? 46 : 43) * (1 - juice.punch * 0.08);
+    cam.fov = (filmed ? FOV[shot][tall ? 0 : 1] : tall ? 66 : phone ? 46 : 43) * (1 - juice.punch * 0.08);
     cam.updateProjectionMatrix();
     cam.lookAt(lookNow);
-    if (tall && !calm && !star && !k.spot) cam.rotateZ(bank);
+    if (tall && !calm && !star && !k.drill) cam.rotateZ(bank);
     const { shake } = juice;
     if (shake && !calm) {
       cam.rotation.x += Math.sin(time * 71) * shake * shake * 0.02;
@@ -365,7 +437,7 @@ export async function makeKick(
       score: k.score,
       clock: k.spot ? "PENS" : `${Math.min(90, Math.floor(k.time))}'`,
       // behind the taker the near stand is in the picture
-      tall: tall || !!k.spot,
+      tall: tall || k.drill,
     });
   }
   st.start();
