@@ -42,6 +42,10 @@ export class Pad {
   release(b: Btn) {
     if (this.down.delete(b)) this.queue.push([b, false]);
   }
+  /** Held right now (penalties need no more than that). */
+  holds(b: Btn) {
+    return this.down.has(b);
+  }
   clear() {
     this.x = this.y = 0;
     for (const b of [...this.down]) this.release(b);

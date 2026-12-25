@@ -10,6 +10,23 @@ export const PLACES = {
   arena: "Deadline Arena",
 } as const;
 export type VenueId = keyof typeof PLACES;
+/** The famous ones: anybody can pick them for a match. */
+export const LEGENDS = {
+  bernabeu: "Santiago Bernabéu",
+  campnou: "Camp Nou",
+  oldtrafford: "Old Trafford",
+  anfield: "Anfield",
+  sansiro: "San Siro",
+  maracana: "Maracanã",
+  wembley: "Wembley",
+  dortmund: "Westfalenstadion",
+  bombonera: "La Bombonera",
+};
+export type LegendId = keyof typeof LEGENDS;
+export type GroundId = VenueId | LegendId;
+export const GROUNDS: Record<GroundId, string> = { ...PLACES, ...LEGENDS };
+/** Grounds that come with the lights on unless you ask for daylight. */
+export const darkAt = (g: GroundId) => g in LEGENDS || g === "arena" || g === "roof";
 
 export interface Rival {
   name: string;

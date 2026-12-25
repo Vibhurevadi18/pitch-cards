@@ -70,7 +70,7 @@ it("every group the match can ask for is recorded, and the clips fill the file",
   const ix: Index = JSON.parse(readFileSync("public/voice/index.json", "utf8")),
     groups = new Set(Object.keys(ix).map((id) => id.replace(/\d+$/, ""))),
     need = [
-      ..."goal them level lead thrash kickoff save post miss shot chance tackle power lit ten golden".split(" "),
+      ..."goal them level lead thrash kickoff save post miss shot chance tackle power lit ten".split(" "),
       ..."win romp loss pens build chat star".split(" "),
       ...Object.keys(SWING),
       ...Object.keys(TRICKS),

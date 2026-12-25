@@ -8459,33 +8459,3 @@ a.btn {
 }
 
 /* the way into Snow Goals, on the Quiz tab */
-.snowcta {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 16px;
-  width: 100%;
-  margin-bottom: 16px;
-  padding: 18px 20px;
-  border: 0;
-  border-radius: 12px;
-  background: linear-gradient(100deg, #1d5fa8, #4aa3d8 60%, #d9f0fb);
-  color: #fff;
-  text-align: left;
-  cursor: pointer;
-}
-.snowcta b {
-  font: 800 26px / 1 var(--ff);
-}
-.snowcta em {
-  grid-area: 1 / 2 / 3 / 3;
-  align-self: center;
-  padding: 10px 22px;
-  border-radius: 8px;
-  background: #fff;
-  color: #0d2c4d;
-  font: 800 17px / 1 var(--ff);
-}
-.snowcta:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
-}

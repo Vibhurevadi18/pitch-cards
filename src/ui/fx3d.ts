@@ -637,7 +637,7 @@ export function makeFx(scene: THREE.Scene, keep: Keep, calm: boolean) {
 
   function markers(dt: number, k: Kick) {
     const c = k.charge[0],
-      mine = k.phase === "play" && k.owner === k.active[0];
+      mine = k.phase === "play" && (k.owner === k.active[0] || k.spot === 1);
     if (c > 0 && mine) {
       // same sums as Kick.shoot, so the star is where a perfect strike goes
       const x = LX,

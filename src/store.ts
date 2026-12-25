@@ -6,6 +6,7 @@ import { CATALOG, getCard, type Card } from "./engine/catalog";
 import { PACKS, openPack, isWalkout } from "./engine/packs";
 import { uid } from "./engine/rng";
 import { OBJECTIVES, SBCS, XP_FOR, levelOf, levelReward, type Counter } from "./engine/progress";
+import type { GroundId } from "./engine/rivals";
 import { prizeFor, type Team } from "./engine/xi";
 import { getManager } from "./data/managers";
 
@@ -61,6 +62,8 @@ interface State {
   aucBest: number;
   luckyStreak: number; // lucky draw matches won in a row: its own run, so quick games never feed the auction's bonus
   luckyBest: number;
+  ground: GroundId | ""; // where you play your matches; "" is the rival's own ground
+  sky: "day" | "night" | ""; // "" is whatever that ground comes with
   snowDay: string; // the last day (UTC) whose Snow Goals paid out
 }
 interface Actions {
@@ -107,6 +110,8 @@ export const initial = (): State => ({
   aucBest: 0,
   luckyStreak: 0,
   luckyBest: 0,
+  ground: "",
+  sky: "",
   snowDay: "",
 });
 
@@ -135,6 +140,8 @@ const PERSISTED = [
   "aucBest",
   "luckyStreak",
   "luckyBest",
+  "ground",
+  "sky",
   "snowDay",
 ] as const;
 /** The fields that are saved (locally and to the cloud). */

@@ -186,3 +186,5 @@ Whistles: "Referee whistle blow, gymnasium" by SpliceSound, https://freesound.or
 
 Match commentary: AI-generated voice, made with ElevenLabs (elevenlabs.io), voice "Nathaniel - Live Football Commentator"
 Sunil Chhetri: https://commons.wikimedia.org/wiki/File:Sunil_Chhetri.jpg (CC BY 3.0)
+
+Font "Lilita One" by Juan Montoreano, SIL Open Font License 1.1 (public/fonts/lilita-OFL.txt)

@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import type { Card } from "../engine/catalog";
 import { BALL, BAR, GOAL, LX, SIZE, type Kick } from "../engine/kick";
-import { venueOf } from "../engine/rivals";
+import { darkAt, venueOf, type GroundId } from "../engine/rivals";
 import { hash } from "../engine/rng";
 import { CUTS, loadBodies, ramp, type Footballer } from "./body3d";
 import { makeFx } from "./fx3d";
@@ -102,6 +102,8 @@ export async function makeKick(
   names: [string, string],
   kit: [string, string],
   calm: boolean,
+  venue: GroundId = venueOf(names[1]),
+  night = darkAt(venue),
 ) {
   const phone = !matchMedia("(pointer: fine)").matches;
   let tall = false,
@@ -124,7 +126,7 @@ export async function makeKick(
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  const ground = stadium(scene, keep, phone, { home: "#1f9e8c", away: kit[0], names, calm, venue: venueOf(names[1]) }),
+  const ground = stadium(scene, keep, phone, { home: "#1f9e8c", away: kit[0], names, calm, venue, night }),
     nets = [goal(scene, keep, 1), goal(scene, keep, -1)],
     pickups = makePickups(scene, keep, calm),
     effects = makeFx(scene, keep, calm);
@@ -282,14 +284,19 @@ export async function makeKick(
     ball.rotation.z -= b.vx * dt * 5;
     ball.rotation.x += b.vz * dt * 5;
     const a = k.men[k.active[0]];
-    you.g.visible = k.phase === "play" || k.phase === "ready";
+    you.g.visible = !k.spot && (k.phase === "play" || k.phase === "ready");
     you.g.position.set(a.x, 0, a.z);
     you.tip.position.y = 2.85 * men[k.active[0]].root.scale.y + Math.sin(time * 6) * 0.08;
     // the camera: from the touchline on a wide screen, from behind your goal on a tall one
     const star = party && (k.phase === "over" || k.t > 0.6) && k.men[k.scorer],
       fx = star ? star.x : b.x,
       fz = star ? star.z : b.z;
-    if (tall) {
+    if (k.spot) {
+      // penalties: over the taker's shoulder, whoever he is
+      const s = k.spot;
+      eye.set(s * (LX - (tall ? 15 : 12.2)), tall ? 4.6 : 3.3, 0);
+      look.set(s * LX, tall ? 0.7 : -0.1, 0);
+    } else if (tall) {
       // deep in your own half, drop and look up the pitch: otherwise it is all grass
       const deep = star ? 0 : Math.max(0, Math.min(1, (-fx - 7) / 10)),
         // near their goal with it, or lining up a shot: step out behind him so the goal is not off the side
@@ -340,8 +347,9 @@ export async function makeKick(
       fx,
       fz,
       score: k.score,
-      clock: `${Math.min(90, Math.floor(k.time))}'`,
-      tall,
+      clock: k.spot ? "PENS" : `${Math.min(90, Math.floor(k.time))}'`,
+      // behind the taker the near stand is in the picture
+      tall: tall || !!k.spot,
     });
   }
   st.start();

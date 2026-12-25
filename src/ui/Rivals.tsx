@@ -1,6 +1,6 @@
 /* The boss you face next: a two-second card before the match, and the ten steps on the result screen. */
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { PLACES, RIVALS, rivalFor } from "../engine/rivals";
+import { RIVALS, rivalFor } from "../engine/rivals";
 import "./rivals.css";
 
 const INK = "#23263f";
@@ -168,7 +168,7 @@ function Face({ step }: { step: number }) {
 const paint = (step: number) => ({ "--a": RIVALS[step].kit[0], "--b": RIVALS[step].kit[1] }) as CSSProperties;
 
 /** Covers its parent for two seconds, then goes; a tap sends it off early. */
-export function RivalIntro({ streak, onGone }: { streak: number; onGone?: () => void }) {
+export function RivalIntro({ streak, ground, onGone }: { streak: number; ground: string; onGone?: () => void }) {
   const [on, setOn] = useState(true),
     r = rivalFor(streak),
     step = streak % RIVALS.length,
@@ -192,7 +192,7 @@ export function RivalIntro({ streak, onGone }: { streak: number; onGone?: () => 
         <h2>{r.name}</h2>
         <p>“{r.taunt}”</p>
         <span className="rv-tags">
-          <b>{PLACES[r.venue]}</b>
+          <b>{ground}</b>
           <b>{r.style}</b>
           <b>
             Loves <i>{r.power}</i>

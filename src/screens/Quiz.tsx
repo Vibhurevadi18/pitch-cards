@@ -8,6 +8,7 @@ import { Coin, sfx, toast } from "../ui/kit";
 import { DUEL_PRIZE } from "../engine/showdown";
 import Showdown from "./Showdown";
 import WhoDuel, { type Duel } from "./WhoDuel";
+import "./snow.css";
 
 const SnowGoals = lazy(() => import("./SnowGoals"));
 
@@ -39,6 +40,7 @@ export default function Quiz() {
         </Suspense>
       )}
       <button className="snowcta" onClick={() => setSnow(true)}>
+        <i className="snow-lights" aria-hidden="true" />
         <b>Snow Goals</b>
         <span>Name a player and watch them shoot. Rarer names score better goals.</span>
         <em>Play</em>

@@ -22,6 +22,7 @@ Built with React 19, TypeScript, Vite, Zustand and three.js. The game runs in th
 | **My XI** | Build a team from your own cards and take on a friend's. |
 | **Combined XI** | Pick two clubs and vote position by position for who starts. |
 | **Quiz** | Name the player from their career path, alone or in a duel. Snow Goals: seven questions a day, and whoever you name takes the shot. |
+| **Live 5v5** | Play the match yourself against the AI, in nine famous stadiums or the rival's own ground, by day or night. Level at the end means penalties. |
 | **Packs** | Spend coins on foil packs. A pity timer guarantees a big pull after a dry streak. |
 | **Objectives** | Goals, XP levels and squad-building challenges that trade cards for packs. |
 | **Collection** | Browse, sort and sell your cards. |
