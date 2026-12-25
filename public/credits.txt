@@ -130,6 +130,13 @@ Park Ji-sung (legend card): https://commons.wikimedia.org/wiki/File:Ji-Sung_Park
 Nick Pope: https://commons.wikimedia.org/wiki/File:Nick_Pope_07112026_(1).jpg (by Timmy96, CC0)
 Andy Robertson: https://commons.wikimedia.org/wiki/File:Andrew_Robertson_2019.jpg (by Анна Джалалян, CC BY-SA 3.0)
 Kieran Trippier: https://commons.wikimedia.org/wiki/File:FWC_2018_-_Round_of_16_-_COL_v_ENG_-_K_Trippier.jpg (by Voltmetro, CC BY-SA 4.0)
+Francesco Totti (legend card): https://commons.wikimedia.org/wiki/File:Totti_2011_crop.jpg (by Totti_2011.jpg : Tontotti derivative work: TFCforever ( talk ), CC BY-SA 3.0)
+Steven Gerrard (legend card): https://commons.wikimedia.org/wiki/File:Steven_Gerrard_v_Cardiff_2014.jpg (by Jon Candy from Cardiff, Wales, CC BY-SA 2.0)
+Hernán Crespo (legend card): https://commons.wikimedia.org/wiki/File:CrespoInter.jpg (by Luigi Inter, CC BY 2.0)
+Kevin Keegan (legend card): https://commons.wikimedia.org/wiki/File:Kevin_keegan_panini_card_(cropped).jpg (by Unknown author Unknown author, Public domain)
+Tino Livramento: https://commons.wikimedia.org/wiki/File:Tino_Livramento_07112026_(1).jpg (by Timmy96, CC0)
+Radamel Falcao (legend card): https://commons.wikimedia.org/wiki/File:Falcao_Presentaci%C3%B3n_Atletico_(cropped_2).JPG (by Juanca Parce, CC BY-SA 4.0)
+James Rodríguez (legend card): https://commons.wikimedia.org/wiki/File:Argentina_-_Colombia_2022_(28)_(cropped_2).jpg (by jmmuguerza, CC BY-SA 3.0)
 
 More photo credits (Home and packs): /stars/CREDITS.txt
 Match player body: "3D Male Base (Rigged)" by orange-juice-games.itch.io / BoQsc, https://github.com/BoQsc/Godot-Male-Base-Mesh (CC0)
