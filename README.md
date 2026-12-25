@@ -17,7 +17,7 @@ A football card game that runs in the browser: 800+ player cards, live auctions,
 
 Free, on phone or laptop. No sign-up needed.
 
-<img src="docs/match-night.webp" alt="A night match at the Santiago Bernabéu: neon pitch lines, magenta and cyan floodlights and a full crowd" width="100%">
+<img src="docs/match-night.webp" alt="A night match at the Santiago Bernabéu: violet neon pitch lines, a ring of screens under the roof and a crown over the Hala Madrid sign" width="100%">
 
 </div>
 

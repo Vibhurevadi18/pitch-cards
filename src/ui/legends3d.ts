@@ -63,7 +63,7 @@ export function lit(id: GroundId, night: boolean): Venue {
     cs.map((c) => (night ? mix(c, "#12082e", v.night ? 0.3 : 0.62) : v.night ? mix(c, "#cfe0f2", 0.42) : c));
   return {
     ...v,
-    ...(night ? MOON : SUN),
+    ...(night ? { ...MOON, neon: v.tubes ?? MOON.neon } : SUN),
     paint: paint(v.paint) as Venue["paint"],
     bowl: v.bowl && (paint(v.bowl) as Venue["bowl"]),
     lids: v.lids.map(([s, a, b, c, y]) => [s, a, b, paint([c])[0], y]),
@@ -74,7 +74,7 @@ export function lit(id: GroundId, night: boolean): Venue {
       ...(night && {
         dark: [0.022, 0.018, 0.095] as RGB,
         light: [0.045, 0.034, 0.17] as RGB,
-        line: [0.5, 0.9, 1] as RGB,
+        line: [0.9, 0.95, 1] as RGB,
       }),
       pool: night ? [1.02, 0.42] : [1.2, 1.05],
       // afternoon sun: the big roof throws its shadow across the far side
@@ -104,6 +104,34 @@ const sign = (text: string, bg: string, fg: string, edge = fg): Card => [
   },
 ];
 const at = (w: number, h: number, draw: (g: G2) => void): Card => [0, 420, w, h, draw];
+/** The cup with the big ears: 512 x 600. */
+const bigEars = (g: G2) => {
+  for (const k of [1, -1])
+    for (const [w, c] of [
+      [62, INK],
+      [36, "#dfe6f2"],
+    ] as const) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(256 + k * 104, 84);
+      g.bezierCurveTo(256 + k * 280, 20, 256 + k * 250, 330, 256 + k * 84, 390);
+      g.stroke();
+    }
+  const body = () => {
+    g.moveTo(140, 40);
+    g.lineTo(372, 40);
+    g.bezierCurveTo(350, 180, 400, 330, 316, 450);
+    g.lineTo(336, 580);
+    g.lineTo(176, 580);
+    g.lineTo(196, 450);
+    g.bezierCurveTo(112, 330, 162, 180, 140, 40);
+  };
+  shape(g, "#dfe6f2", body, 14);
+  shape(g, "#ffffff", box(g, 178, 90, 34, 260, 17), 0);
+  shape(g, "#9fb0c9", box(g, 312, 90, 26, 270, 13), 0);
+  shape(g, "#ffffff", box(g, 122, 22, 268, 36, 18), 12);
+};
 type Spec = {
   /** crowd at this end and that; seats; roof */
   fans: [string, string];
@@ -118,6 +146,8 @@ type Spec = {
   songs: string[];
   cards: Venue["cards"];
   place: Venue["place"];
+  tubes?: Venue["tubes"];
+  ring?: boolean;
 };
 const legend = (o: Spec): Venue => ({
   ...arena,
@@ -145,6 +175,8 @@ const legend = (o: Spec): Venue => ({
   cloth: o.songs,
   cards: o.cards,
   place: o.place,
+  tubes: o.tubes,
+  ring: o.ring,
 });
 const Z = arena.place, // the lip between the two screens
   // where the cup stands in the arena, read off it so there is one number
@@ -156,6 +188,7 @@ const Z = arena.place, // the lip between the two screens
   Y = 5.9,
   checks = `vec2 q = abs(fract(p / 6.) * 2. - 1.), s2 = smoothstep(vec2(.5 - aa), vec2(.5 + aa), q); float band = abs(s2.x - s2.y);`,
   slant = `float st = abs(fract((p.x + p.y) / 9.) * 2. - 1.), band = smoothstep(.5 - aa, .5 + aa, st);`,
+  diamonds = `vec2 q = abs(fract(vec2(p.x + p.y, p.x - p.y) / 11.) * 2. - 1.), s2 = smoothstep(vec2(.5 - aa), vec2(.5 + aa), q); float band = abs(s2.x - s2.y);`,
   rings = `float band = smoothstep(.5 - aa, .5 + aa, abs(fract(length(p) / 6.) * 2. - 1.));`;
 
 const LEGENDARY: Record<LegendId, Venue> = {
@@ -164,6 +197,9 @@ const LEGENDARY: Record<LegendId, Venue> = {
     seats: "#2f56b5",
     roof: "#d8dee9",
     rows: [6, 6, 6, 12],
+    tubes: ["#ffd98a", "#8f5bff"],
+    ring: true,
+    mow: diamonds,
     boards: [
       ["SANTIAGO BERNABÉU", "#ffffff", "#2a2766"],
       ["HALA MADRID", "#5a3fb0", "#ffffff"],
@@ -180,39 +216,54 @@ const LEGENDARY: Record<LegendId, Venue> = {
       "SOLD!",
     ],
     cards: {
-      sign: sign("HALA MADRID", "#ffffff", "#2a2766", GOLD),
-      // the one with the big ears
-      cup: at(512, 600, (g) => {
-        for (const k of [1, -1])
-          for (const [w, c] of [
-            [62, INK],
-            [36, "#dfe6f2"],
-          ] as const) {
-            g.strokeStyle = c;
-            g.lineWidth = w;
-            g.beginPath();
-            g.moveTo(256 + k * 104, 84);
-            g.bezierCurveTo(256 + k * 280, 20, 256 + k * 250, 330, 256 + k * 84, 390);
-            g.stroke();
+      // fifteen European Cups, counted out under the name
+      sign: [
+        0,
+        0,
+        1600,
+        400,
+        (g) => {
+          shape(g, "#ffffff", box(g, 20, 20, 1560, 360, 44), 18);
+          shape(g, "#2a2766", box(g, 46, 236, 1508, 120, 24), 0);
+          g.strokeStyle = GOLD;
+          g.lineWidth = 12;
+          g.beginPath();
+          box(g, 46, 46, 1508, 310, 28)();
+          g.stroke();
+          word(g, "HALA MADRID", 800, 148, 176, "#2a2766");
+          for (let i = 0; i < 15; i++) {
+            g.save();
+            g.translate(94 + i * 96, 242);
+            g.scale(0.17, 0.17);
+            bigEars(g);
+            g.restore();
           }
-        const body = () => {
-          g.moveTo(140, 40);
-          g.lineTo(372, 40);
-          g.bezierCurveTo(350, 180, 400, 330, 316, 450);
-          g.lineTo(336, 580);
-          g.lineTo(176, 580);
-          g.lineTo(196, 450);
-          g.bezierCurveTo(112, 330, 162, 180, 140, 40);
-        };
-        shape(g, "#dfe6f2", body, 14);
-        shape(g, "#ffffff", box(g, 178, 90, 34, 260, 17), 0);
-        shape(g, "#9fb0c9", box(g, 312, 90, 26, 270, 13), 0);
-        shape(g, "#ffffff", box(g, 122, 22, 268, 36, 18), 12);
-      }),
+        },
+      ],
+      cup: at(512, 600, bigEars),
+      crown: [
+        520,
+        420,
+        640,
+        360,
+        (g) => {
+          shape(g, GOLD, poly(g, 90, 330, 40, 96, 190, 210, 320, 40, 450, 210, 600, 96, 550, 330), 18);
+          shape(g, "#fff3c4", poly(g, 136, 268, 110, 186, 196, 250, 320, 122, 330, 268), 0);
+          shape(g, "#7b4dff", box(g, 84, 276, 472, 62, 14), 16);
+          for (const [x, y] of [
+            [40, 92],
+            [320, 38],
+            [600, 92],
+          ])
+            shape(g, "#ffffff", disc(g, x, y, 26), 13);
+          for (const x of [190, 320, 450]) shape(g, "#ffffff", disc(g, x, 307, 15), 7);
+        },
+      ],
     },
     place(add) {
       add("sign", 0, lip, 3.4, { y: Y + 0.1 });
-      for (const k of [1, -1]) add("cup", k * 27, lip + 1, 5, { y: Y - 0.4 });
+      add("crown", 0, lip, 1.7, { y: Y + 3.45 });
+      for (const x of [-22, -18.4, 18.4, 22]) add("cup", x, lip + 0.6, 4.4, { y: Y - 0.2 });
     },
   }),
   campnou: legend({

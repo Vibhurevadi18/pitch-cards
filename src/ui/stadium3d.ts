@@ -566,6 +566,17 @@ export function stadium(
   board([[LX + e, LZ + e, -LX - e, LZ + e]], near);
   // the ribbon between the tiers
   const ribbon = led(-2.2, 34, 0.9);
+  if (v.ring)
+    put(
+      sweep(
+        [
+          [LIP - 0.04, EDGE - 1.35, "#fff"],
+          [LIP - 0.04, EDGE - 0.05, "#fff"],
+        ],
+        [6, ...FAR, 2],
+      ),
+      led(2.6, 60, 1.1),
+    );
   const strip: Line = [
     [4.7, 4.72, "#fff"],
     [4.7, 5.5, "#fff"],

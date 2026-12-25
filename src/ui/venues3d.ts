@@ -34,6 +34,10 @@ export interface Venue {
   dim?: number;
   /** night in neon: the two colours of the tubes, the pitch lines and the beams, left and right */
   neon?: [string, string];
+  /** its own colours for those tubes; without them every night is cyan and magenta */
+  tubes?: [string, string];
+  /** a second ring of screens, hung under the roof */
+  ring?: boolean;
   /** share of seats left empty */
   empty: number;
   night: boolean;
