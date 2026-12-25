@@ -452,6 +452,25 @@
   .snow-boom.after {
     display: none;
   }
+  /* sideways phone: everything in the corners, the goal and the shooter in the clear */
+  .snow-shoot {
+    inset: auto calc(16px + var(--sar)) calc(16px + var(--sab)) auto;
+    width: 230px;
+    margin: 0;
+  }
+  .pm3.snow .pm3-meter {
+    left: calc(16px + var(--sal));
+    right: auto;
+    bottom: calc(24px + var(--sab));
+    translate: none;
+    transform: none;
+    margin: 0;
+  }
+  .snow-call {
+    left: calc(16px + var(--sal));
+    translate: none;
+    max-width: 230px;
+  }
   .snow-box {
     max-height: calc(100% - 74px);
     top: calc(50% + 24px);
