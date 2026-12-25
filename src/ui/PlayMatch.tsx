@@ -193,7 +193,19 @@ export function PlayMatch({
     const was = new Set<number>(),
       sound = makeMatchSound(),
       voice = makeCommentary(rivalFor(streak).name, duck);
-    let hype: ((k: Kick) => number) | undefined;
+    let hype: ((k: Kick) => number) | undefined,
+      lost = 0; // the phone took the 3D away: wait a moment for it, with the match held
+    const box = view.current!,
+      loss = () => {
+        lost ||= window.setTimeout(() => dead || cb.current.onSkip(false), 3000);
+      },
+      back = () => {
+        clearTimeout(lost);
+        lost = 0;
+      };
+    // these do not bubble
+    box.addEventListener("webglcontextlost", loss, true);
+    box.addEventListener("webglcontextrestored", back, true);
     const say = (c: Call, secs: number) => {
       call = c;
       until = clock + secs;
@@ -230,6 +242,8 @@ export function PlayMatch({
       }
     };
     const frame = (dt: number) => {
+      match.beats = [];
+      if (lost) return match;
       clock += dt;
       gamepad();
       const beats: Beat[] = [];
@@ -335,6 +349,9 @@ export function PlayMatch({
       .catch(() => dead || cb.current.onSkip(false));
     return () => {
       dead = true;
+      back();
+      box.removeEventListener("webglcontextlost", loss, true);
+      box.removeEventListener("webglcontextrestored", back, true);
       world?.stop();
       sound.stop();
       voice.stop();
