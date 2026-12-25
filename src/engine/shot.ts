@@ -23,7 +23,7 @@ export class Shot {
   private s: 1 | -1;
   private i: number;
   constructor(
-    man: Card,
+    readonly man: Card,
     keeper: Card,
     private act: Act | undefined,
     score: [number, number],
@@ -132,7 +132,7 @@ export class Shot {
     this.since += dt;
     if (k.phase === "goal") {
       this.goal = true;
-      this.done = k.t > 2.3;
+      this.done = k.t > (this.pen === undefined ? 2.5 : 2.3);
     } else this.done = this.since > 1.7;
   }
   /** A rival makes up his own mind. */

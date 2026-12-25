@@ -52,6 +52,8 @@ const Steps = ({ at }: { at?: keyof typeof FINISH }) => (
   </ol>
 );
 type Turn = { q: Question; a?: Answer; goal: boolean; points: number };
+/** The word that lands with the ball. */
+type Boom = { word: string; points?: number; kind: string };
 type Stage = "intro" | "ask" | "walk" | "shoot" | "after" | "end";
 
 export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
@@ -66,7 +68,9 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
     [wrong, setWrong] = useState(""),
     [ready, setReady] = useState<"loading" | "3d" | "flat">("loading"),
     [gift, setGift] = useState<{ card?: Card; coins: number }>(),
-    [copied, setCopied] = useState(false);
+    [copied, setCopied] = useState(false),
+    [boom, setBoom] = useState<Boom>(),
+    [struck, setStruck] = useState(false);
   const q = qs[turns.length] as Question | undefined,
     last = turns.at(-1),
     goals = turns.filter((t) => t.goal).length,
@@ -77,7 +81,8 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
     shot = useRef<Shot>(new Shot(shooter("Sunil Chhetri"), KEEPER, undefined, [0, 0])),
     hold = useRef(false),
     playing = useRef(false),
-    finished = useRef<(goal: boolean) => void>(() => {});
+    finished = useRef<(goal: boolean) => void>(() => {}),
+    worth = useRef(0);
 
   useEffect(() => {
     let dead = false,
@@ -97,10 +102,21 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
           beats.push(...s.k.beats);
         }
         s.k.beats = beats;
+        if (beats.includes("goal")) {
+          const { y, z } = s.k.ball,
+            r = rung(worth.current);
+          setBoom({
+            word: y > 1.35 && Math.abs(z) > 1.5 ? "Top bins!" : `${FINISH[r]}!`,
+            points: worth.current,
+            kind: r,
+          });
+        } else if (beats.includes("save")) setBoom({ word: "Saved!", kind: "no" });
+        else if (beats.includes("post")) setBoom({ word: "Off the post!", kind: "no" });
         meter.current?.style.setProperty("--charge", s.charge.toFixed(3));
         meter.current?.style.setProperty("--aim", s.aim.toFixed(3));
         meter.current?.classList.toggle("gold", s.gold);
         meter.current?.toggleAttribute("hidden", s.flying);
+        setStruck(s.flying);
         if (s.done) {
           playing.current = false;
           queueMicrotask(() => finished.current(s.goal));
@@ -178,6 +194,8 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
       next = new Shot(man, KEEPER, finish(a.points), [goals, turns.length - goals]);
     await world.current.swap(4, man, shirt).catch(() => {});
     hold.current = false;
+    worth.current = a.points;
+    setStruck(false);
     shot.current = next;
     finished.current = (goal) => settle({ q, a, goal, points: goal ? a.points : Math.round(a.points / 2) }); // a right answer is worth half on its own
     playing.current = true;
@@ -186,7 +204,10 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
   const next = () => {
     setWrong("");
     setAnswer(undefined);
+    setBoom(undefined);
     setLeft(SECONDS);
+    // the last man walks back, so the goal and the keeper wait behind the question
+    shot.current = new Shot(shot.current.man, KEEPER, undefined, [goals, turns.length - goals]);
     if (turns.length < ROUND) return setStage("ask");
     setStage("end");
     if (!daily || useGame.getState().snowDay === today()) return;
@@ -333,7 +354,19 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
           </p>
         </div>
       )}
-      {(stage === "walk" || stage === "shoot") && answer && (
+      {boom && (stage === "shoot" || stage === "after") && (
+        <div className={`snow-boom ${boom.kind} ${stage}`} aria-hidden="true">
+          <b>
+            {[...boom.word].map((c, i) => (
+              <i key={i} style={{ animationDelay: `${i * 28}ms` }}>
+                {c === " " ? "\u00a0" : c}
+              </i>
+            ))}
+          </b>
+          {boom.points && <span>+{boom.points}</span>}
+        </div>
+      )}
+      {(stage === "walk" || stage === "shoot") && !struck && answer && (
         <div className={`snow-call ${got}`} role="status">
           <b>{answer.name}</b>
           <span>
@@ -341,7 +374,7 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
           </span>
         </div>
       )}
-      {stage === "shoot" && (
+      {stage === "shoot" && !struck && (
         <>
           <div className="pm3-meter" ref={meter} aria-hidden="true">
             <i className="goal" />
@@ -365,7 +398,7 @@ export default function SnowGoals({ onLeave }: { onLeave: () => void }) {
       {stage === "after" && last && (
         <div className={`snow-box ${last.goal ? "scored" : "missed"} ${last.a ? rung(last.a.points) : ""}`}>
           <small>{last.a ? `+${last.points} points` : "No shot"}</small>
-          <h2>{last.goal ? "GOAL!" : last.a ? "No goal" : "Time to defrost"}</h2>
+          {(!boom || !last.a) && <h2>{last.goal ? "GOAL!" : last.a ? "No goal" : "Time to defrost"}</h2>}
           {last.a && <Steps at={rung(last.a.points)} />}
           {last.a && !last.goal && <p>Right answer though, so you keep half the points.</p>}
           <p>
