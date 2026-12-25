@@ -260,7 +260,7 @@ export function App() {
       </main>
       <footer className="foot">
         <p>
-          Developed by <b>Vibhu</b>
+          Developed by <b>Vibhu</b>. Commentary: elevenlabs.io
         </p>
         <div aria-hidden="true">TRANSFER WINDOW</div>
       </footer>

@@ -6,7 +6,8 @@ import type { Card } from "../engine/catalog";
 import { rivalFor } from "../engine/rivals";
 import { FIRE, five, FULL, GOLD, Kick, POWERS, rival, type Beat, type Power, type Trick } from "../engine/kick";
 import { CardView } from "./CardView";
-import { makeMatchSound } from "./matchSound";
+import { makeCommentary } from "./commentary";
+import { duck, makeMatchSound } from "./matchSound";
 import { RivalIntro } from "./Rivals";
 import type { Kick3D } from "./kick3d";
 import { modeOf, Pad, type Btn, type Mode } from "./matchPad";
@@ -190,7 +191,8 @@ export function PlayMatch({
       tipAt = 1.5,
       moved = false;
     const was = new Set<number>(),
-      sound = makeMatchSound();
+      sound = makeMatchSound(),
+      voice = makeCommentary(rivalFor(streak).name, duck);
     let hype: ((k: Kick) => number) | undefined;
     const say = (c: Call, secs: number) => {
       call = c;
@@ -244,6 +246,7 @@ export function PlayMatch({
       }
       match.beats = beats;
       sound.tick(dt, match, { hype: hype?.(match) ?? 0 });
+      voice.tick(dt, match);
       for (const b of new Set(beats)) {
         if (b === "kick") how = match.how;
         // played on since: a goal now is not that shot
@@ -334,6 +337,7 @@ export function PlayMatch({
       dead = true;
       world?.stop();
       sound.stop();
+      voice.stop();
     };
     // one match per mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
