@@ -9,7 +9,7 @@ import { DUEL_PRIZE } from "../engine/showdown";
 import Showdown from "./Showdown";
 import WhoDuel, { type Duel } from "./WhoDuel";
 
-export const QUIZ_PAY = [4000, 2500, 1500]; // by guess number; a match win pays 3,000
+export const QUIZ_PAY = [6000, 4000, 2500]; // by guess number; an auction win pays 8,000
 export const HINT_COST = { initials: 400, letter: 250, clubs: 800 };
 
 function pick(done: string[], not?: string): Career {

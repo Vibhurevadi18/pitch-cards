@@ -690,10 +690,10 @@ function AuctionView({
   return <Result st={st} me={me} send={send} onLeave={onLeave} local={local} />;
 }
 
-export const WIN_COINS = 3000,
-  LOSS_COINS = 1000;
-/** Each win in a row adds 1,000 more, up to 5,000. */
-const streakBonus = (streak: number) => Math.min(5, Math.max(0, streak - 1)) * 1000;
+export const WIN_COINS = 8000,
+  LOSS_COINS = 3000;
+/** Each win in a row adds 2,000 more, up to 10,000. */
+const streakBonus = (streak: number) => Math.min(5, Math.max(0, streak - 1)) * 2000;
 /** Every finished auction pays coins and counts towards objectives on this device. */
 export function AuctionReward({ won, local = false }: { won: boolean; local?: boolean }) {
   const done = useRef(false);

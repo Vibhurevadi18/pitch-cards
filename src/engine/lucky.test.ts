@@ -69,6 +69,6 @@ it("the match gets exactly the five, in order", () => {
   expect(k.time).toBeGreaterThan(0);
 });
 it("always pays less than the auction", () => {
-  expect([1, 2, 5, 50].map((s) => luckyPay(true, s))).toEqual([1200, 1400, 2000, 2000]);
-  expect(luckyPay(false, 0)).toBe(400);
+  expect([1, 2, 5, 50].map((s) => luckyPay(true, s))).toEqual([3000, 3500, 5000, 5000]);
+  expect(luckyPay(false, 0)).toBe(1000);
 });

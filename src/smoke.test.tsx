@@ -98,9 +98,9 @@ describe("auction and objectives screens", () => {
     useGame.setState({ coins: 0, aucStreak: 4, aucBest: 4 });
     const rt = createRoot(document.createElement("div"));
     act(() => rt.render(<AuctionReward won local />));
-    expect(useGame.getState()).toMatchObject({ coins: 3000, aucStreak: 4, aucBest: 4 });
+    expect(useGame.getState()).toMatchObject({ coins: 8000, aucStreak: 4, aucBest: 4 });
     act(() => rt.render(<AuctionReward key="ai" won />));
-    expect(useGame.getState()).toMatchObject({ coins: 10_000, aucStreak: 5, aucBest: 5 });
+    expect(useGame.getState()).toMatchObject({ coins: 24_000, aucStreak: 5, aucBest: 5 });
     act(() => rt.unmount());
   });
   it("objectives render and SBCs list", () => {
@@ -190,7 +190,7 @@ describe("my XI vs your XI", () => {
     act(() => btn("Skip to result").click());
     const won = h.textContent!.includes("You win!");
     expect(won || h.textContent!.includes("Defeat")).toBe(true);
-    expect(useGame.getState().coins).toBe(won ? 10000 : 0);
+    expect(useGame.getState().coins).toBe(won ? 15000 : 0);
     expect(useGame.getState().xiStreak).toBe(won ? 1 : 0);
     act(() => btn("Rematch").click());
     expect(h.textContent).toContain("Line-up face-off");

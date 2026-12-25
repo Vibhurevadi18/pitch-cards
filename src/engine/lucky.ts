@@ -96,6 +96,6 @@ export function luckyBidder(name: string, f: readonly Card[]): Bidder {
   return { name, budget: 0, team };
 }
 
-/** Coins. The auction pays 3,000 to 8,000 for a win and 1,000 for a loss; a draw takes seconds, so it always pays less. */
+/** Coins. The auction pays 8,000 to 18,000 for a win and 3,000 for a loss; a draw takes seconds, so it always pays less. */
 export const luckyPay = (won: boolean, streak: number) =>
-  won ? 1200 + Math.min(4, Math.max(0, streak - 1)) * 200 : 400;
+  won ? 3000 + Math.min(4, Math.max(0, streak - 1)) * 500 : 1000;

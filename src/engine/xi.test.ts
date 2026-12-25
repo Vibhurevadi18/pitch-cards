@@ -163,18 +163,18 @@ describe("the match", () => {
 describe("rewards", () => {
   beforeEach(() => useGame.setState({ coins: 1000, xiStreak: 0, xiBest: 0, xiPending: null, xiLast: "" }));
   const g = () => useGame.getState();
-  it("online win pays 100,000, AI win 10,000, a loss nothing", () => {
-    expect(PRIZE).toEqual({ online: 100000, ai: 10000 });
+  it("online win pays 100,000, AI win 15,000, a loss nothing", () => {
+    expect(PRIZE).toEqual({ online: 100000, ai: 15000 });
     g().xiStart("m1", true, true);
     expect(g().coins).toBe(1000); // nothing until the result is shown
     expect(g().xiSettle()).toBe(100000);
     expect(g().coins).toBe(101000);
     g().xiStart("m2", true, false);
     g().xiSettle();
-    expect(g().coins).toBe(111000);
+    expect(g().coins).toBe(116000);
     g().xiStart("m3", false, true);
     expect(g().xiSettle()).toBe(0);
-    expect(g().coins).toBe(111000);
+    expect(g().coins).toBe(116000);
   });
   it("each match pays once, however often it is started or settled", () => {
     g().xiStart("m1", true, true);
@@ -189,7 +189,7 @@ describe("rewards", () => {
     g().xiStart("m1", true, false);
     g().xiStart("m2", true, false);
     g().xiSettle();
-    expect(g().coins).toBe(21000);
+    expect(g().coins).toBe(31000);
     expect(g().xiStreak).toBe(2);
   });
   it("win streak counts up, a loss resets it, best is kept", () => {
