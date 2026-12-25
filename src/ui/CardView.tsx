@@ -247,6 +247,8 @@ export function cutUrl(card: Card): string | undefined {
   if (s === "neymar") return "/cutouts/c-neymar.webp";
   for (const k of peak ? [`c-${s}`, `p-${s}`, s] : [s]) if (CUT.has(k)) return `/cutouts/${k}.webp`;
 }
+/** The picture a card asks for first, for loading it ahead of time. */
+export const artUrl = (card: Card) => cutUrl(card) ?? drawnUrl(card);
 /** The celebration cutout, any tier (used by the walkout). */
 export const celebUrl = (card: Card) =>
   CUT.has(`c-${slug(card.name)}`) ? `/cutouts/c-${slug(card.name)}.webp` : undefined;
