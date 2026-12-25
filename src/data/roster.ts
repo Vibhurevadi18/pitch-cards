@@ -1,5 +1,5 @@
 /* Real players, clubs as of 25 December 2026, loans at the club they play for.
-   Overalls follow EA's published FC 27 ratings (checked 2026-12-15), except Bellingham, who stays 97 on purpose, Neymar, who is not in EA's list, and Sunil Chhetri, 85 because the owner says so.
+   Overalls follow EA's published FC 27 ratings (checked 2026-12-15), except Bellingham, who stays 97 on purpose, Neymar, who is not in EA's list, and Sunil Chhetri (85) and Dean Huijsen (87), set by the owner.
    The other attributes are this game's own: each line gives an archetype and a level, and the
    rating engine (src/engine/ratings.ts) generates every attribute from those.
    Birth dates and heights are in bio.ts: the age shown comes from there, the age here only shapes the attributes.
@@ -143,7 +143,7 @@ Yan Diomande|Real Madrid|Ivory Coast|LW/RW|Wi|84|19|R|4|5|Rapid+,Trickster+,Fine
 Thibaut Courtois|Real Madrid|Belgium|GK|GK|90|33|L|3|1|Far Reach+,Footwork,Cross Claimer
 Éder Militão|Real Madrid|Brazil|CB|CBs|84|28|R|3|2|Bruiser,Quick Step
 Antonio Rüdiger|Real Madrid|Germany|CB|CBs|83|32|R|3|2|Bruiser+,Block
-Dean Huijsen|Real Madrid|Spain|CB|CBb|81|20|R|3|2|Long Ball Pass,Anticipate
+Dean Huijsen|Real Madrid|Spain|CB|CBb|87|20|R|3|2|Long Ball Pass,Anticipate
 Trent Alexander-Arnold|Real Madrid|England|RB|FBp|84|27|R|4|4|Long Ball Pass+,Dead Ball+,Whipped Pass+
 Álvaro Carreras|Real Madrid|Spain|LB|FBa|81|22|L|3|3|Relentless
 Franco Mastantuono|Fiorentina|Argentina|RW/CAM|Wi|77|18|L|4|4|Trickster,Dead Ball

@@ -200,28 +200,35 @@ export async function makeKick(
   scene.add(under);
 
   let men: Footballer[];
+  /** Models the man in place `i`; `shirt` is for a guest in colours of his own. */
+  let dress: (i: number, card: Card, shirt?: string) => Promise<Footballer>;
   try {
-    const [make, faces] = await Promise.all([loadBodies(keep), Promise.all(teams.flat().map(looks))]);
-    men = [];
-    const best = teams.map((t) => t.reduce((a, b) => (b.overall > a.overall ? b : a)));
-    for (const [i, card] of teams.flat().entries()) {
-      // a breath between men, so a slow phone never freezes while they are modelled
-      await new Promise((r) => setTimeout(r));
+    const make = await loadBodies(keep),
+      faces = await Promise.all(teams.flat().map(looks)),
+      best = teams.map((t) => t.reduce((a, b) => (b.overall > a.overall ? b : a)));
+    dress = async (i, card, shirt) => {
       const side = i < SIZE ? 0 : 1,
         role = i % SIZE,
         gk = !role,
         f = make({
-          shirt: gk ? (side ? "#8a4fc0" : "#f0a92b") : side ? kit[0] : "#1f9e8c",
+          shirt: shirt ?? (gk ? (side ? "#8a4fc0" : "#f0a92b") : side ? kit[0] : "#1f9e8c"),
           shorts: gk ? "#2b3047" : side ? kit[1] : "#fff3dc",
-          socks: side ? "#fff3dc" : "#1f9e8c",
+          socks: side ? "#fff3dc" : (shirt ?? "#1f9e8c"),
           boots: "#fffdf6",
           gloves: gk ? "#fff6df" : undefined,
           // you play in the yoke; each rival kit keeps a print of its own
           cut: gk ? CUTS.keeper : side ? 1 + (hash(kit[0]) % 4) : CUTS.yoke,
           captain: card === best[side],
-          ...faces[i],
+          ...(teams.flat()[i] === card ? faces[i] : await looks(card)),
         });
       f.name(card.short, String([1, 4, 8, 10, 9][role]), "#fff8e6");
+      return f;
+    };
+    men = [];
+    for (const [i, card] of teams.flat().entries()) {
+      // a breath between men, so a slow phone never freezes while they are modelled
+      await new Promise((r) => setTimeout(r));
+      const f = await dress(i, card);
       scene.add(f.root);
       men.push(f);
     }
@@ -343,6 +350,14 @@ export async function makeKick(
     /** Called before every picture with the seconds since the last; returns the match to draw. */
     run(f: (dt: number) => Kick | undefined) {
       onFrame = f;
+    },
+    /** Puts another man in place `i`. */
+    async swap(i: number, card: Card, shirt?: string) {
+      const f = await dress(i, card, shirt);
+      scene.remove(men[i].root);
+      scene.add(f.root);
+      men[i] = f;
+      cut = true;
     },
     /** A stick pushed on the screen, as a direction on the pitch. */
     turn: (x: number, y: number) => (tall ? { x: -y, z: x } : { x, z: y }),

@@ -72,16 +72,21 @@ export function GuessBox({
   left,
   focus,
   children,
+  names = NAMES,
+  hint = "Type a name or surname",
 }: {
   onGuess: (g: string) => void;
-  left: number;
+  /** tries left, where they are counted */
+  left?: number;
   focus: boolean;
   children?: React.ReactNode;
+  names?: string[];
+  hint?: string;
 }) {
   const [guess, setGuess] = useState(""),
     [active, setActive] = useState(-1),
     [closed, setClosed] = useState(false);
-  const list = useMemo(() => suggest(guess, NAMES), [guess]);
+  const list = useMemo(() => suggest(guess, names), [guess, names]);
   const open = !closed && list.length > 0 && !list.some((n) => n === guess);
   const lid = useId();
   const choose = (n: string) => {
@@ -123,7 +128,7 @@ export function GuessBox({
           onKeyDown={onKey}
           onBlur={() => setClosed(true)}
           onFocus={() => setClosed(false)}
-          placeholder="Type a name or surname"
+          placeholder={hint}
           aria-label="Your guess"
           autoComplete="off"
           autoFocus={focus}
@@ -155,7 +160,7 @@ export function GuessBox({
         )}
       </div>
       <button className="btn go big" disabled={!guess.trim()}>
-        Guess <small>{left} left</small>
+        Guess {left !== undefined && <small>{left} left</small>}
       </button>
       {children}
     </form>

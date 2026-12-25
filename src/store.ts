@@ -61,6 +61,7 @@ interface State {
   aucBest: number;
   luckyStreak: number; // lucky draw matches won in a row: its own run, so quick games never feed the auction's bonus
   luckyBest: number;
+  snowDay: string; // the last day (UTC) whose Snow Goals paid out
 }
 interface Actions {
   buyPack: (
@@ -106,6 +107,7 @@ export const initial = (): State => ({
   aucBest: 0,
   luckyStreak: 0,
   luckyBest: 0,
+  snowDay: "",
 });
 
 export const STORE_VERSION = 5;
@@ -133,6 +135,7 @@ const PERSISTED = [
   "aucBest",
   "luckyStreak",
   "luckyBest",
+  "snowDay",
 ] as const;
 /** The fields that are saved (locally and to the cloud). */
 export const persistedOf = (s: State & Actions) =>
