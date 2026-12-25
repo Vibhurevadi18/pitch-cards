@@ -17,7 +17,7 @@ A football card game that runs in the browser: 800+ player cards, live auctions,
 
 Free, on phone or laptop. No sign-up needed.
 
-<img src="docs/match-night.webp" alt="A night match at the Santiago Bernabéu: violet neon pitch lines, a ring of screens under the roof and a crown over the Hala Madrid sign" width="100%">
+<img src="docs/bernabeu-night.webp" alt="A night match at the Santiago Bernabéu: violet neon pitch lines, a ring of screens under the roof and a crown over the Hala Madrid sign" width="100%">
 
 </div>
 
@@ -31,9 +31,9 @@ Inked like a comic, with a cut-out photo, six stats and a signature move such as
 
 | | |
 | :---: | :---: |
-| <img src="docs/home.webp" alt="The home screen: a player stepping out of a 3D stadium tunnel"><br>**The tunnel.** Every mode is one step away. | <img src="docs/pack.webp" alt="A foil Icon pack waiting to be opened"><br>**Packs.** Foil, fireworks and walkouts. |
-| <img src="docs/lucky-draw.webp" alt="Lucky draw: five comic-style player cards against a rival's five"><br>**Lucky draw.** Five random cards, one re-spin, kick off. | <img src="docs/stadiums.webp" alt="The stadium picker, with ten grounds shown at night"><br>**Stadiums.** Nine famous grounds, by day or neon night. |
-| <img src="docs/match-day.webp" alt="A day match at the Santiago Bernabéu"><br>**Live 5v5.** Pass, lob, slide and shoot. | <img src="docs/penalties.webp" alt="A penalty at Anfield, with the aim star in the top corner"><br>**Penalties.** Level at 90? Take them, then save them. |
+| <img src="docs/tunnel.webp" alt="The home screen: a player stepping out of a 3D stadium tunnel"><br>**The tunnel.** Every mode is one step away. | <img src="docs/pack.webp" alt="A foil Icon pack waiting to be opened"><br>**Packs.** Foil, fireworks and walkouts. |
+| <img src="docs/lucky-draw.webp" alt="Lucky draw: five comic-style player cards against a rival's five"><br>**Lucky draw.** Five random cards, one re-spin, kick off. | <img src="docs/stadium-picker.webp" alt="The stadium picker, with ten grounds shown at night"><br>**Stadiums.** Nine famous grounds, by day or neon night. |
+| <img src="docs/bernabeu-day.webp" alt="A day match at the Santiago Bernabéu"><br>**Live 5v5.** Pass, lob, slide and shoot. | <img src="docs/penalties.webp" alt="A penalty at Anfield, with the aim star in the top corner"><br>**Penalties.** Level at 90? Take them, then save them. |
 
 <img src="docs/snow-goals.webp" alt="Snow Goals: the player you named lines up a shot on a snowy pitch" width="100%">
 
@@ -67,16 +67,6 @@ Inked like a comic, with a cut-out photo, six stats and a signature move such as
 Phones get a thumb stick and buttons, and gamepads work too.
 
 ## How it works
-
-```mermaid
-flowchart LR
-  UI["Screens and UI<br/>React"] --> Store["Store<br/>Zustand"]
-  UI --> Engine["Game rules<br/>plain TypeScript"]
-  Engine --> Scene["3D match, packs, tunnel<br/>three.js"]
-  Store --> Local["Saved in the browser"]
-  Store -. "optional login" .-> Cloud["Cloud save<br/>Supabase"]
-  UI <-. "online games" .-> Friend["Friend's browser<br/>WebRTC"]
-```
 
 - **Rules and pictures are separate.** Everything in `src/engine` is plain TypeScript with no React or three.js, so matches, auctions and packs are tested without a browser.
 - **The match is a simulation in fixed steps.** `src/ui/kick3d.ts` only draws what `src/engine/kick.ts` decides.
