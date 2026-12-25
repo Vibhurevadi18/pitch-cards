@@ -36,7 +36,8 @@ it("junk on the public relay never reaches the game, and the friend's next messa
   const say = (s: string) => act(() => relays[1].message("", s));
   say('{"__":"ping"}');
   expect(room.status).toBe("connected");
-  for (const junk of ["null", "5", '"x"', "{"]) expect(() => say(junk)).not.toThrow();
+  for (const junk of ["null", "5", '"x"', "{", '{"t":"bad","name":{"toString":1}}', '{"t":"bad","names":["a",{}]}'])
+    expect(() => say(junk)).not.toThrow();
   say('{"t":"hello"}');
   expect(got).toEqual(["hello"]);
   act(() => rt.unmount());

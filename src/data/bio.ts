@@ -677,6 +677,7 @@ Pepe|1983-02-26|188
 James Rodríguez|1991-07-12|181
 Keylor Navas|1986-12-15|185
 Gonzalo Higuaín|1987-12-10|186
+Sunil Chhetri|1984-08-03|170
 `
     .trim()
     .split("\n")

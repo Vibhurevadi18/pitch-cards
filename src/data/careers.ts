@@ -69,6 +69,7 @@ Frank Lampard|England|West Ham United 1995-2001;Chelsea 2001-2014;Manchester Cit
 Raphinha|Brazil|Vitória Guimarães 2016-2018;Sporting CP 2018-2019;Rennes 2019-2020;Leeds United 2020-2022;Barcelona 2022-
 Cole Palmer|England|Manchester City 2020-2023;Chelsea 2023-
 Ivan Rakitić|Croatia|Basel 2005-2007;Schalke 04 2007-2011;Sevilla 2011-2014;Barcelona 2014-2020;Sevilla 2020-2024;Al Shabab 2024;Hajduk Split 2024-2025
+Sunil Chhetri|India|Mohun Bagan 2002-2005;JCT 2005-2008;East Bengal 2008-2009;Dempo 2009-2010;Kansas City Wizards 2010;Chirag United 2011;Mohun Bagan 2011-2012;Sporting CP B 2012-2013;Churchill Brothers 2013;Bengaluru 2013-2015;Mumbai City 2015-2016;Bengaluru 2016;Bengaluru 2017-
 `;
 
 export const CAREERS: Career[] = RAW.trim().split("\n").map((line) => {
@@ -77,7 +78,8 @@ export const CAREERS: Career[] = RAW.trim().split("\n").map((line) => {
 });
 
 /** Lower-case, accents and punctuation stripped: "Mbappé" and "mbappe" match. */
-export const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+const PLAIN: Record<string, string> = { ø: "o", ł: "l", đ: "d", ß: "ss", ı: "i", æ: "ae" };
+export const norm = (s: string) => s.toLowerCase().replace(/[øłđßıæ]/g, (c) => PLAIN[c]).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
 
 /** Full name, or the surname alone ("Haaland", "van Dijk"). */
 export const isRight = (guess: string, c: Career) => {

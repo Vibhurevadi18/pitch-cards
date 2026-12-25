@@ -5,6 +5,9 @@ const KEY = "pitch-cards-v2",
   NEW = "transferwindowfc.vercel.app",
   OLD = ["pitch-cards.vercel.app", "deadlineday.vercel.app"];
 
+/** Only the old addresses may hand a save over: anyone can write an #import= link that spoils or fakes one. */
+export const fromOldSite = (referrer: string) => OLD.some((h) => referrer.startsWith(`https://${h}/`));
+
 if (OLD.includes(location.hostname)) {
   const raw = localStorage.getItem(KEY);
   // keep an invite link's #join=CODE; otherwise carry the save
@@ -12,7 +15,7 @@ if (OLD.includes(location.hostname)) {
   location.replace(`https://${NEW}/${join || (raw ? `#import=${encodeURIComponent(raw)}` : "")}`);
 } else if (location.hash.startsWith("#import=")) {
   try {
-    mergeSave(decodeURIComponent(location.hash.slice(8)));
+    if (fromOldSite(document.referrer)) mergeSave(decodeURIComponent(location.hash.slice(8)));
   } catch {
     /* bad link: keep the current save */
   }

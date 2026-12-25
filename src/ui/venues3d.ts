@@ -193,8 +193,8 @@ const park: Venue = {
     ["MIND THE DOG", "#ffd23f", INK],
     ["BRING YOUR OWN CHAIR", "#2457a6", "#ffffff"],
     ["RAFFLE TODAY", "#fff4d6", "#b3261e"],
-    ["TRANSFER WINDOW", "#1f7a4d", "#ffffff"],
-    ["DEADLINE DAY", "#e8842a", INK],
+    ["BALLER STREET", "#1f7a4d", "#ffffff"],
+    ["BUY LOW", "#e8842a", INK],
   ],
   cloth: ["UP THE LANE", "MUM'S HERE", "THAT'S MY LAD", "GET IT WIDE", "HOOF IT", "OUR PITCH", "SING UP", "NO REFUNDS"],
   tifo: false,
@@ -439,7 +439,7 @@ const roof: Venue = {
   },
   led: true,
   says: [
-    ["TRANSFER WINDOW", "#ff2e88", "#ffffff"],
+    ["BALLER STREET", "#ff2e88", "#ffffff"],
     ["NO BALLS OVER THE EDGE", "#0b0716", "#5df2ff"],
     ["DEADLINE NIGHT", "#5b2be0", "#ffffff"],
     ["%", "#0b0716", GOLD],
@@ -586,7 +586,7 @@ const roof: Venue = {
           },
           0,
         );
-        word(g, "DEADLINE DAY", 372, 140, 104, "#2a0f52");
+        word(g, "BUY LOW", 372, 140, 104, "#2a0f52");
       },
     ],
   },
@@ -657,9 +657,9 @@ const beach: Venue = {
   led: false,
   says: [
     ["ICE CREAM, TWO SCOOPS", "#ff6f91", "#ffffff"],
-    ["TRANSFER WINDOW", "#1477c9", "#ffffff"],
+    ["BALLER STREET", "#1477c9", "#ffffff"],
     ["NO SWIMMING IN BOOTS", "#fff6e0", "#1477c9"],
-    ["DEADLINE DAY", GOLD, INK],
+    ["BUY LOW", GOLD, INK],
     ["SUN CREAM ON?", "#ff8a2b", INK],
     ["DECKCHAIRS FOR HIRE", "#12a594", "#ffffff"],
   ],
@@ -931,9 +931,9 @@ const snow: Venue = {
   says: [
     ["HOT CHOCOLATE HERE", "#7a3b1e", "#fff4d6"],
     ["%", "#0d1f3d", GOLD],
-    ["TRANSFER WINDOW", "#1477c9", "#ffffff"],
+    ["BALLER STREET", "#1477c9", "#ffffff"],
     ["DO NOT EAT THE PITCH", "#ffffff", "#c2261f"],
-    ["DEADLINE DAY", "#c2261f", "#ffffff"],
+    ["BUY LOW", "#c2261f", "#ffffff"],
     ["LAST LIFT AT FIVE", GOLD, INK],
   ],
   cloth: [
@@ -1173,9 +1173,9 @@ const arena: Venue = {
   },
   led: true,
   says: [
-    ["TRANSFER WINDOW", "#0b2fd6", "#ffffff"],
+    ["BALLER STREET", "#0b2fd6", "#ffffff"],
     ["%", "#05070f", GOLD],
-    ["DEADLINE DAY", GOLD, INK],
+    ["BUY LOW", GOLD, INK],
     ["SIGN HIM UP", "#e5243f", "#ffffff"],
     ["%", "#05070f", GOLD],
     ["GOING, GOING, GONE", "#0fae83", "#04231b"],

@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { isWalkout, type PackDef } from "../engine/packs";
 import type { Card } from "../engine/catalog";
 import { resale } from "../engine/ratings";
-import { CardBack, CardView, celebUrl, Crest, cutUrl, Face, Flag } from "./CardView";
+import { artUrl, CardBack, CardView, celebUrl, Crest, cutUrl, Face, Flag } from "./CardView";
 import { usePhoto } from "./photos";
 import { NO_PHOTO_SET, slug } from "../engine/art";
 import { cutout, useCutout } from "./cutout";
@@ -257,6 +257,18 @@ const TIMES: Partial<Record<Step, [Step, number]>> = {
 export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void }) {
   const walks = data.cards.filter(isWalkout);
   const rest = data.cards.filter((c) => !isWalkout(c));
+  // every picture starts loading with the pack, not when its card turns over
+  const pics = useMemo(
+    () =>
+      data.cards
+        .filter((c) => !isWalkout(c))
+        .map((c) => {
+          const i = new Image();
+          i.src = artUrl(c);
+          return i;
+        }),
+    [data],
+  );
   const [wi, setWi] = useState(0);
   const top = walks[wi];
   const glow = glowOf(walks[0] ?? data.cards[0]);
@@ -315,15 +327,20 @@ export function PackOpening({ data, onDone }: { data: Opened; onDone: () => void
   // deal the rest
   useEffect(() => {
     if (step !== "spread" || flipped >= rest.length) return;
-    const t = setTimeout(
-      () => {
+    const flip = () => {
         setFlipped(flipped + 1);
         sfx("flip");
       },
-      flipped === 0 ? 500 : 260,
-    );
-    return () => clearTimeout(t);
-  }, [step, flipped, rest.length]);
+      pic = pics[flipped],
+      wait = !pic.complete;
+    // still loading: the card stays face down until its picture is here, 6 s at most
+    if (wait) pic.onload = pic.onerror = flip;
+    const t = setTimeout(flip, wait ? 6000 : flipped === 0 ? 500 : 260);
+    return () => {
+      clearTimeout(t);
+      pic.onload = pic.onerror = null;
+    };
+  }, [step, flipped, rest.length, pics]);
 
   useEffect(() => {
     if (data.pity) toast("Pity timer: guaranteed big pull!");

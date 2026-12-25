@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it } from "vitest";
-import { mergeSave } from "./transfer";
+import { fromOldSite, mergeSave } from "./transfer";
 
 const mem = (init: Record<string, string> = {}) => {
   const m = new Map(Object.entries(init));
@@ -22,4 +22,15 @@ it("ignores junk", () => {
   const s = mem();
   mergeSave(JSON.stringify({ nope: 1 }), s);
   expect(s.m.size).toBe(0);
+});
+it("takes a save only from the game's old addresses", () => {
+  expect(fromOldSite("https://pitch-cards.vercel.app/")).toBe(true);
+  expect(fromOldSite("https://deadlineday.vercel.app/")).toBe(true);
+  for (const r of [
+    "",
+    "https://evil.example/",
+    "https://deadlineday.vercel.app.evil.example/",
+    "http://deadlineday.vercel.app/",
+  ])
+    expect(fromOldSite(r)).toBe(false);
 });

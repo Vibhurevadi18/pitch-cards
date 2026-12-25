@@ -563,7 +563,7 @@ function GuestGame({ code, name, onLeave }: { code: string; name: string; onLeav
   );
 }
 
-const SITE = "https://transferwindowfc.vercel.app";
+export const SITE = "https://transferwindowfc.vercel.app";
 /** Share text, through the phone's share sheet when there is one, else WhatsApp or the clipboard. */
 export function shareOut(text: string, url: string, setDone: (s: string) => void) {
   if (navigator.share) {
@@ -578,7 +578,7 @@ export function shareOut(text: string, url: string, setDone: (s: string) => void
 function InviteButtons({ code, name }: { code: string; name: string }) {
   const [done, setDone] = useState(""),
     url = `${SITE}/#join=${code}`;
-  const text = `${name} challenges you to a football transfer auction in the Transfer Window. Outbid me for Messi, Ronaldo and the rest:`;
+  const text = `${name} challenges you to a football transfer auction on Baller Street FC. Outbid me for Messi, Ronaldo and the rest:`;
   return (
     <div className="row center wrap">
       <button className="btn go" onClick={() => shareOut(text, url, setDone)}>
@@ -607,7 +607,7 @@ function ShareResult({ st, me, headline }: { st: AState; me: (0 | 1)[]; headline
     .map((b) => card(b.cardId))
     .sort((a, b) => b.overall - a.overall)
     .slice(0, 3);
-  const text = `"${headline.toUpperCase()}"\n${won ? "Beat" : "Lost to"} ${st.bidders[other].name} ${r.score[side]}-${r.score[other]}${r.pens ? ` (pens ${r.pens[side]}-${r.pens[other]})` : ""} in the Transfer Window\nMy XI: ${stars.map((c) => `${c.short} ${c.overall}`).join(", ")}\nThink you can build a better team?`;
+  const text = `"${headline.toUpperCase()}"\n${won ? "Beat" : "Lost to"} ${st.bidders[other].name} ${r.score[side]}-${r.score[other]}${r.pens ? ` (pens ${r.pens[side]}-${r.pens[other]})` : ""} on Baller Street FC\nMy XI: ${stars.map((c) => `${c.short} ${c.overall}`).join(", ")}\nThink you can build a better team?`;
   return (
     <div className="row center wrap">
       <button className="btn" onClick={() => shareOut(text, SITE, setDone)}>
@@ -862,7 +862,7 @@ function AuctionRoom({
     >
       <div className="auchead tvbar">
         <span className="onair">● LIVE</span>
-        <b className="tvtitle">Transfer Window</b>
+        <b className="tvtitle">Baller Street FC</b>
         <span className={`wclock num ${total - filled <= 3 ? "late" : ""}`}>{windowClock(filled, total)}</span>
         <span className="eyebrow">
           Lot {st.lotNo} · {filled}/{total} signed · {st.setup.bidding === "sealed" ? "Sealed bids" : "Live"}

@@ -1,6 +1,6 @@
 /* Optional Supabase login + cloud save. Without VITE_SUPABASE_* the game is local-only exactly as before,
    and supabase-js is never even downloaded. */
-import { ownerEmail } from "./owner";
+import { OWNER_KEY, ownerEmail } from "./owner";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { initial, migrateSave, persistedOf, STORE_VERSION, useGame } from "./store";
@@ -38,7 +38,7 @@ export async function logOut(force = false): Promise<boolean> {
   }
   await sb?.auth.signOut({ scope: "local" }); // the default needs the server, and would log out every other device too
   useGame.setState(initial());
-  for (const k of [REV, DIRTY, OWNER]) localStorage.removeItem(k);
+  for (const k of [REV, DIRTY, OWNER, OWNER_KEY]) localStorage.removeItem(k);
   synced = false;
   return true;
 }

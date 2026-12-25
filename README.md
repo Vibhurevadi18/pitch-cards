@@ -1,4 +1,4 @@
-# Transfer Window
+# Baller Street FC
 
 [![CI](https://github.com/Vibhurevadi18/pitch-cards/actions/workflows/ci.yml/badge.svg)](https://github.com/Vibhurevadi18/pitch-cards/actions/workflows/ci.yml)
 
@@ -12,7 +12,7 @@ A football card game in the browser. Outbid a friend or the AI for 800+ player c
 | --- | --- | --- |
 | ![A foil Icon pack in the tunnel](docs/pack.webp) | ![The collection, sorted by rating](docs/collection.webp) | ![The Combined XI mode](docs/combined-xi.webp) |
 
-Built with React 19, TypeScript, Vite, Zustand and three.js. There is no backend: the game runs in the browser, online matches are peer to peer, and progress is saved to `localStorage`.
+Built with React 19, TypeScript, Vite, Zustand and three.js. The game runs in the browser, online matches are peer to peer, and progress is saved to `localStorage`. Optional Google login and cloud save use Supabase (PostgreSQL with row-level security). There is no game server.
 
 ## Game modes
 
@@ -21,7 +21,7 @@ Built with React 19, TypeScript, Vite, Zustand and three.js. There is no backend
 | **Auction** | Same budget, same formation, one rival. Bid live or sealed for each player, then make the key calls as the two XIs play. |
 | **My XI** | Build a team from your own cards and take on a friend's. |
 | **Combined XI** | Pick two clubs and vote position by position for who starts. |
-| **Quiz** | Name the player from their career path, alone or in a duel. |
+| **Quiz** | Name the player from their career path, alone or in a duel. Snow Goals: seven questions a day, and whoever you name takes the shot. |
 | **Packs** | Spend coins on foil packs. A pity timer guarantees a big pull after a dry streak. |
 | **Objectives** | Goals, XP levels and squad-building challenges that trade cards for packs. |
 | **Collection** | Browse, sort and sell your cards. |
