@@ -505,7 +505,7 @@
 @media (max-height: 480px) {
   .lk {
     --w: min(10vw, 33svh);
-    --f: min(8vw, 21svh);
+    --f: min(5.5vw, 21svh);
     padding-block: 6px;
   }
   .lk-floor {
@@ -519,8 +519,12 @@
     gap: 10px;
   }
   .lk-slot {
-    width: max(var(--w), 92px);
+    width: max(var(--w), 66px);
     justify-items: center;
+  }
+  .lk-label .lk-quiet {
+    padding: 0 4px;
+    font-size: 13px;
   }
   .lk-versus {
     width: auto;

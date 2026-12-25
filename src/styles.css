@@ -6588,7 +6588,7 @@ button.brand {
   margin: 0 auto;
 }
 .xi-pitch {
-  max-height: 78vh;
+  max-height: max(78vh, 540px);
   margin: 0 auto;
 }
 .xi-pitch .pslot {
@@ -8395,5 +8395,35 @@ a.btn {
     grid-column: 2;
     padding: 8px 10px;
     font-size: 13px;
+  }
+}
+/* a phone on its side: the bid buttons stay on screen, the card shrinks to fit above them */
+@media (max-height: 500px) and (min-width: 621px) {
+  .auc.one {
+    padding-bottom: 76px;
+  }
+  .auc.one .aucmid .lotcard .card {
+    --w: 110px;
+  }
+  .auc.one .bidder.mine .bbtns {
+    position: fixed;
+    z-index: 40;
+    inset: auto 0 0;
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    background: rgba(5, 7, 12, 0.94);
+  }
+  .auc.one .bidder.mine .bbtns > * {
+    flex: 1;
+  }
+  .auc.one .bidder.mine .bbtns :is(.barinfo, .typedbid),
+  .shell:has(.auc) .tabs,
+  .auc .tvbar .tvtitle {
+    display: none;
+  }
+  .auc.one .aucmid {
+    padding-top: 8px;
+    min-height: 0;
   }
 }
