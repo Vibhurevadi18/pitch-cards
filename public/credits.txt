@@ -118,6 +118,10 @@ Dan Burn: https://commons.wikimedia.org/wiki/File:Dan_Burn_24052026_(1).jpg (by 
 Thilo Kehrer: https://commons.wikimedia.org/wiki/File:Thilo_KehrerWHU.jpeg (by Egghead06, CC BY 4.0)
 Milan Škriniar: https://commons.wikimedia.org/wiki/File:SVK_vs._SMR_2024_Slovakia_Nr._14_Skriniar.jpg (by Lukas Raich, CC BY 4.0)
 Marc-André ter Stegen: https://commons.wikimedia.org/wiki/File:Marc-Andre_Ter_Stegen_ACCI_FCBARCELONA_Turisme_Catalunya_gira_pretemporada_CATPRESS_(cropped).jpg (by Government of Catalonia, CC0)
+Tomáš Souček: https://commons.wikimedia.org/wiki/File:Tom%C3%A1%C5%A1_Sou%C4%8Dek_14092024.jpg (by Timmy96, CC0)
+Quinten Timber: https://commons.wikimedia.org/wiki/File:Quinten_Timber.jpg (by Carlo Bruil Fotografie, CC BY 2.0)
+Leny Yoro: https://commons.wikimedia.org/wiki/File:RC_Lens_-_Lille_OSC_(08-10-2023)_12_(cropped1).jpg (by Supporterhéninois, CC0)
+Gleison Bremer: https://commons.wikimedia.org/wiki/File:Bremer_Brazil_V_Morocco_13_June_2026-143.jpg (by Bryan Berlin, CC BY-SA 4.0)
 
 More photo credits (Home and packs): /stars/CREDITS.txt
 Match player body: "3D Male Base (Rigged)" by orange-juice-games.itch.io / BoQsc, https://github.com/BoQsc/Godot-Male-Base-Mesh (CC0)
