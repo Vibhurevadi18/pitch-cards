@@ -197,7 +197,7 @@ function Online({
           <Invite
             code={room.code}
             link="cxi"
-            text={`⚽ ${clubs[0]} or ${clubs[1]}? ${name} wants to settle the Combined XI with you.`}
+            text={`${clubs[0]} or ${clubs[1]}? ${name} wants to settle the Combined XI with you.`}
           />
         )}
         <button className="btn" onClick={onLeave}>

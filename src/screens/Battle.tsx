@@ -150,7 +150,7 @@ function Online({
         ) : !room.code ? (
           <h2>Opening room…</h2>
         ) : (
-          <Invite code={room.code} link="pb" text={`📦 ${name} wants a Pack Battle. Highest-rated pulls win.`} />
+          <Invite code={room.code} link="pb" text={`${name} wants a Pack Battle. Highest-rated pulls win.`} />
         )}
         <button className="btn" onClick={onLeave}>
           Leave

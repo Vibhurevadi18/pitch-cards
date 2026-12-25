@@ -368,7 +368,7 @@ export default function Home({ go }: { go: (t: TabId) => void }) {
                 history.replaceState(history.state, "", "#lucky");
               }}
             >
-              🎰 Lucky draw
+              Lucky draw
             </button>
           )}
         </div>

@@ -319,7 +319,7 @@ function Streak() {
     best = useGame((g) => g.xiBest);
   return (
     <p className={`xi-streak ${s ? "hot" : ""}`}>
-      {s ? `🔥 ${s} win streak` : "No win streak yet"} <span className="muted">· best {best}</span>
+      {s ? `${s} win streak` : "No win streak yet"} <span className="muted">· best {best}</span>
     </p>
   );
 }
@@ -362,7 +362,7 @@ function Lobby({ onGo, goPacks }: { onGo: (m: Mode) => void; goPacks: () => void
             sfx("flip");
           }}
         >
-          ⚡ Auto-pick best XI
+          Auto-pick best XI
         </button>
         <ManagerBox team={team} />
         <Streak />
@@ -876,7 +876,7 @@ function Online({
 function InviteBox({ code, name, joined }: { code: string; name: string; joined: boolean }) {
   const [done, setDone] = useState(""),
     url = `${location.origin}/#xi=${code}`;
-  const text = `⚽ ${name} challenges you: my XI vs your XI in the Transfer Window. Winner takes ${PRIZE.online.toLocaleString()} coins:`;
+  const text = `${name} challenges you: my XI vs your XI in the Transfer Window. Winner takes ${PRIZE.online.toLocaleString()} coins:`;
   return (
     <>
       <p className="muted">
@@ -894,7 +894,7 @@ function InviteBox({ code, name, joined }: { code: string; name: string; joined:
       </button>
       <div className="row center wrap">
         <button className="btn go" onClick={() => shareOut(text, url, setDone)}>
-          📨 Send invite link
+          Send invite link
         </button>
         <a
           className="btn"

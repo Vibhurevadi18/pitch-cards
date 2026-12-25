@@ -171,15 +171,14 @@ function Lobby({ onGo }: { onGo: (m: Mode) => void }) {
           <button className="btn go big pulse" onClick={() => solo()} autoFocus>
             Play vs AI
           </button>
-          <button className="btn big" onClick={() => solo(true)}>
-            ⚡ Auto bid
+          <button className="btn" onClick={() => solo(true)}>
+            Auto bid
           </button>
-          <button className="btn big lk-in" onClick={() => onGo({ kind: "lucky", name: myName("You") })}>
-            🎰 Lucky draw
-            <small>Straight to the match</small>
+          <button className="btn" onClick={() => onGo({ kind: "lucky", name: myName("You") })}>
+            Lucky draw
           </button>
-          <button className="btn big hot" onClick={() => onGo({ kind: "host", setup: clean() })}>
-            Challenge a friend
+          <button className="btn hot" onClick={() => onGo({ kind: "host", setup: clean() })}>
+            Play a friend
           </button>
         </div>
         <div className="herojoin">
@@ -579,11 +578,11 @@ export function shareOut(text: string, url: string, setDone: (s: string) => void
 function InviteButtons({ code, name }: { code: string; name: string }) {
   const [done, setDone] = useState(""),
     url = `${SITE}/#join=${code}`;
-  const text = `⚽ ${name} challenges you to a football transfer auction in the Transfer Window. Outbid me for Messi, Ronaldo and the rest:`;
+  const text = `${name} challenges you to a football transfer auction in the Transfer Window. Outbid me for Messi, Ronaldo and the rest:`;
   return (
     <div className="row center wrap">
       <button className="btn go" onClick={() => shareOut(text, url, setDone)}>
-        📨 Send invite link
+        Send invite link
       </button>
       <a
         className="btn"
@@ -608,11 +607,11 @@ function ShareResult({ st, me, headline }: { st: AState; me: (0 | 1)[]; headline
     .map((b) => card(b.cardId))
     .sort((a, b) => b.overall - a.overall)
     .slice(0, 3);
-  const text = `📰 "${headline.toUpperCase()}"\n${won ? "🏆 Beat" : "😤 Lost to"} ${st.bidders[other].name} ${r.score[side]}-${r.score[other]}${r.pens ? ` (pens ${r.pens[side]}-${r.pens[other]})` : ""} in the Transfer Window ⚽\nMy XI: ${stars.map((c) => `${c.short} ${c.overall}`).join(", ")}\nThink you can build a better team?`;
+  const text = `"${headline.toUpperCase()}"\n${won ? "Beat" : "Lost to"} ${st.bidders[other].name} ${r.score[side]}-${r.score[other]}${r.pens ? ` (pens ${r.pens[side]}-${r.pens[other]})` : ""} in the Transfer Window\nMy XI: ${stars.map((c) => `${c.short} ${c.overall}`).join(", ")}\nThink you can build a better team?`;
   return (
     <div className="row center wrap">
       <button className="btn" onClick={() => shareOut(text, SITE, setDone)}>
-        📤 Share result
+        Share result
       </button>
       <a
         className="btn"
@@ -633,7 +632,7 @@ export const NetBadge = ({ via }: { via: string }) =>
       className={`netbadge ${via}`}
       title={via === "direct" ? "Connected straight to your friend" : "Connected through the relay server"}
     >
-      {via === "direct" ? "⚡ Direct" : "🌐 Relay"}
+      {via === "direct" ? "Direct" : "Relay"}
     </span>
   ) : null;
 export const Banner = ({ text }: { text: string }) => <div className="banner">{text}</div>;
@@ -871,7 +870,7 @@ function AuctionRoom({
         </span>
         {onAuto && (
           <button className="btn autobid" aria-pressed={auto} onClick={onAuto}>
-            ⚡ Auto{auto ? " on" : ""}
+            Auto{auto ? " on" : ""}
           </button>
         )}
         <button
@@ -1008,12 +1007,12 @@ function AuctionRoom({
                     transition={{ type: "spring", stiffness: 120, damping: 15 }}
                   >
                     {lotCard.tier === "goat" ? (
-                      <span className="hype goat">🐐 GOAT LOT · PRIME</span>
+                      <span className="hype goat">GOAT LOT · PRIME</span>
                     ) : lotCard.tier === "prime" ? (
-                      <span className="hype prime">👑 PRIME LOT</span>
+                      <span className="hype prime">PRIME LOT</span>
                     ) : (
                       (band === "legend" || band === "star") && (
-                        <span className={`hype ${band}`}>{band === "legend" ? "🔥 LEGEND LOT" : "⭐ STAR LOT"}</span>
+                        <span className={`hype ${band}`}>{band === "legend" ? "LEGEND LOT" : "STAR LOT"}</span>
                       )
                     )}
                     <CardView card={lotCard} size="lg" onClick={() => openDetail(lotCard)} />
@@ -1066,7 +1065,7 @@ function AuctionRoom({
                       "Get ready"
                     ) : st.phase === "bidding" ? (
                       st.setup.bidding === "sealed" ? (
-                        "🔒 Sealed"
+                        "Sealed"
                       ) : (
                         "No bids"
                       )
@@ -1092,9 +1091,9 @@ function AuctionRoom({
                   "UNSOLD"
                 ) : (
                   <>
-                    {star ? "HERE WE GO! 🚨" : "SOLD!"}
+                    {star ? "HERE WE GO!" : "SOLD!"}
                     <small>
-                      ✍️ {st.bidders[st.sold.side].name} · {st.sold.price.toLocaleString()}
+                      {st.bidders[st.sold.side].name} · {st.sold.price.toLocaleString()}
                     </small>
                     {star && lotCard && (
                       <span className="contract">
@@ -1129,7 +1128,7 @@ function AuctionRoom({
                 exit={{ opacity: 0 }}
                 transition={{ type: "spring", stiffness: 240, damping: 14 }}
               >
-                🎲 LUCKY DIP
+                LUCKY DIP
                 <small>
                   {does(st.bidders[st.dip.side].name, "are", "is")} low on cash: last {st.dip.n} slot
                   {st.dip.n === 1 ? "" : "s"} filled at random
@@ -1157,13 +1156,13 @@ const breakingLine = (c: { name: string; club: string; overall: number }, pos: s
 
 /** Live feed: every bid as a "source", every signing joins the club group chat. */
 const CHAT = [
-  "Medical done ✅",
+  "Medical done",
   "Who's my partner up front?",
-  "Ready to work 💪",
+  "Ready to work",
   "What's the WiFi password?",
   "Let's win this",
   "Which shirt number is free?",
-  "Here to win trophies 🏆",
+  "Here to win trophies",
   "Gaffer, where do I sit?",
 ];
 function Feed({ st }: { st: AState }) {
@@ -1175,7 +1174,7 @@ function Feed({ st }: { st: AState }) {
       add({
         k: `b${st.lotNo}-${st.bid.amount}`,
         side: st.bid.side,
-        t: `🔴 Sources: ${st.bidders[st.bid.side].name} bid ${st.bid.amount.toLocaleString()} for ${card(st.lot.cardId).short}`,
+        t: `Sources: ${st.bidders[st.bid.side].name} bid ${st.bid.amount.toLocaleString()} for ${card(st.lot.cardId).short}`,
       });
   }, [st.bid?.amount, st.lotNo]);
   const last = st.buys[st.buys.length - 1];
@@ -1186,7 +1185,7 @@ function Feed({ st }: { st: AState }) {
       k: `j${st.buys.length}`,
       side: last.side,
       join: true,
-      t: `${c.short} joined ${whose(st.bidders[last.side].name)} chat${c.tier === "goat" ? " 🐐" : c.overall >= 87 ? " 🔥" : ""} · "${CHAT[(c.overall + st.buys.length) % CHAT.length]}"`,
+      t: `${c.short} joined ${whose(st.bidders[last.side].name)} chat · "${CHAT[(c.overall + st.buys.length) % CHAT.length]}"`,
     });
   }, [st.buys.length]);
   if (!items.length) return null;
@@ -1215,8 +1214,8 @@ function Ticker({ st }: { st: AState }) {
     ? [...st.buys].reverse().map((b) => {
         const c = card(b.cardId);
         return b.dip
-          ? `🎲 LUCKY DIP: ${does(st.bidders[b.side].name, "get", "gets")} ${c.name} (${c.overall})`
-          : `${c.overall >= 87 ? "🚨 HERE WE GO: " : "✍️ "}${does(st.bidders[b.side].name, "sign", "signs")} ${c.name} (${c.overall}) for ${b.price.toLocaleString()}`;
+          ? `LUCKY DIP: ${does(st.bidders[b.side].name, "get", "gets")} ${c.name} (${c.overall})`
+          : `${c.overall >= 87 ? "HERE WE GO: " : ""}${does(st.bidders[b.side].name, "sign", "signs")} ${c.name} (${c.overall}) for ${b.price.toLocaleString()}`;
       })
     : [
         "Transfer window is OPEN",
@@ -1241,7 +1240,7 @@ function Ticker({ st }: { st: AState }) {
 const LINES = {
   outbid: ["Not today.", "He's mine.", "Too slow!", "You can't afford him.", "Keep up!", "My chairman says yes."],
   pass: ["Too rich for me.", "Overpaying much?", "Enjoy the debt.", "He's all yours… for that price?"],
-  won: ["Here we go! 🖊️", "Medical booked.", "Get in!", "Thanks for warming him up."],
+  won: ["Here we go!", "Medical booked.", "Get in!", "Thanks for warming him up."],
   lost: ["Fine. Overrated anyway.", "Robbery.", "I'll remember that.", "Hope he was worth it."],
 };
 function useTaunt(st: AState) {
@@ -1319,7 +1318,7 @@ function BidderPanel({
         {leading && <span className="tag new">HIGHEST</span>}
         {passed && <span className="tag">PASSED</span>}
         {st.setup.bidding === "sealed" && st.phase === "bidding" && st.sealed[side] != null && el && (
-          <span className="tag new">🔒 LOCKED</span>
+          <span className="tag new">LOCKED</span>
         )}
       </div>
       <div className="bbudget num">
@@ -1393,7 +1392,7 @@ function BidderPanel({
                 <>
                   <span>{c.short}</span>
                   <b>{c.overall}</b>
-                  <small>{buy?.dip ? "🎲" : paid ? k(paid) : ""}</small>
+                  <small>{buy?.dip ? "Dip" : paid ? k(paid) : ""}</small>
                 </>
               ) : (
                 <span className="muted">—</span>
@@ -1485,7 +1484,7 @@ function SealBox({ st, side, send, hidden }: { st: AState; side: 0 | 1; send: (a
           style={{ gridColumn: "1 / 3" }}
           onClick={() => send({ type: "seal", side, amount: amt })}
         >
-          🔒 Lock in
+          Lock in
         </button>
         <button className="btn" onClick={() => send({ type: "pass", side })}>
           Pass
@@ -1673,7 +1672,7 @@ function FinalResult({
               <ul className="ftgoals">
                 {r.goals.map((g, i) => (
                   <li key={i} className={`p${g.side}`}>
-                    ⚽ {g.min}' {card(g.cardId).short}
+                    {g.min}' {card(g.cardId).short}
                   </li>
                 ))}
               </ul>
@@ -1685,7 +1684,7 @@ function FinalResult({
         </div>
       </motion.section>
       <section className="panel" style={{ display: "grid", gap: 12, justifyItems: "center" }}>
-        <h2 style={{ margin: 0 }}>{does(n[w].name, "win", "wins")}! 🏆</h2>
+        <h2 style={{ margin: 0 }}>{does(n[w].name, "win", "wins")}!</h2>
         <AuctionReward key={st.wins.join("-")} won={me.includes(w)} local={local} />
         {st.setup.ai?.[1] && <Ladder streak={streak} />}
         <div className="row center">

@@ -436,7 +436,12 @@ function End({
         )}
         <div className="lk-five">
           {mine.map((c) => (
-            <CardView key={c.id} card={c} size="sm" badge={goals(c.id) ? `⚽ ${goals(c.id)}` : undefined} />
+            <CardView
+              key={c.id}
+              card={c}
+              size="sm"
+              badge={goals(c.id) ? `${goals(c.id)} ${goals(c.id) > 1 ? "goals" : "goal"}` : undefined}
+            />
           ))}
         </div>
         <div className="lk-run lk-big">

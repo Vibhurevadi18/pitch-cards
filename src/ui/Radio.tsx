@@ -108,7 +108,19 @@ export function Radio() {
         aria-expanded={open}
         title={started ? `${t.title} · ${t.artist}` : "Radio"}
       >
-        <span aria-hidden>📻</span> Radio
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M9 18V5l11-2v13" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="17" cy="16" r="3" />
+        </svg>
+        Radio
         {playing && (
           <i className="eq" role="img" aria-label="playing">
             <b />
@@ -134,14 +146,14 @@ export function Radio() {
               </button>
             </div>
             <div className="radioctl">
-              <button className="btn" onClick={() => go(stepTrack(idx, -1))} aria-label="Previous song">
-                ⏮
+              <button className="btn" onClick={() => go(stepTrack(idx, -1))} aria-label="Prev song">
+                Prev
               </button>
               <button className="btn go" onClick={toggle}>
-                {playing ? "⏸ Pause" : "▶ Play"}
+                {playing ? "Pause" : "Play"}
               </button>
               <button className="btn" onClick={next} aria-label="Next song">
-                ⏭
+                Next
               </button>
             </div>
             <div className="radioplayer">
@@ -160,7 +172,7 @@ export function Radio() {
                     in this browser.
                   </li>
                   <li>
-                    Brave: click the 🦁 lion in the address bar → set <b>Cross-site cookies</b> to <b>Allowed</b>.
+                    Brave: click the lion in the address bar → set <b>Cross-site cookies</b> to <b>Allowed</b>.
                     (Chrome/Edge: allow third-party cookies for this site.)
                   </li>
                   <li>Reload the game.</li>

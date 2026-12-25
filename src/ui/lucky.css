@@ -556,28 +556,10 @@
   }
 }
 
-/* the ways in: lobby and Home */
-.lk-in {
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-}
-.hero .heroctas:has(.lk-in) .btn.big {
-  padding-inline: 22px;
-}
-.lk-in small {
-  font: 500 13px / 1.2 var(--ff);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--dim);
-}
+/* the ways in: Home */
 @media (max-width: 760px) {
   .hero .heroctas:has(.lk-in) {
     display: grid;
     grid-template-columns: 1fr 1fr;
-  }
-  .hero .heroctas:has(.lk-in) .btn.big {
-    padding-inline: 8px;
-    letter-spacing: 0.03em;
   }
 }

@@ -231,13 +231,13 @@ export const useGame = create<State & Actions>()(
         for (let L = before + 1; L <= after; L++) {
           const r = levelReward(L);
           if (r.kind === "pack") freePacks.push(r.pack);
-          msgs.push(`⬆ Level ${L}! Free ${PACKS.find((p) => r.kind === "pack" && p.id === r.pack)?.name ?? "reward"}`);
+          msgs.push(`Level ${L}! Free ${PACKS.find((p) => r.kind === "pack" && p.id === r.pack)?.name ?? "reward"}`);
         }
         for (const o of s.objectives) {
           const def = OBJECTIVES[o.t % OBJECTIVES.length];
           const was = s.counts[def.key] - o.base,
             now = counts[def.key] - o.base;
-          if (was < def.n && now >= def.n) msgs.push(`✅ Objective done: ${def.label}`);
+          if (was < def.n && now >= def.n) msgs.push(`Objective done: ${def.label}`);
         }
         set({ counts, xp, freePacks });
         return msgs;

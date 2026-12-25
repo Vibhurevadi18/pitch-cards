@@ -36,7 +36,7 @@ export default function Packs() {
       {freePacks.length > 0 && (
         <div className="panel freebar">
           <b>
-            🎁 You have {freePacks.length} free pack{freePacks.length > 1 ? "s" : ""}
+            You have {freePacks.length} free pack{freePacks.length > 1 ? "s" : ""}
           </b>
           {[...new Set(freePacks)].map((id) => {
             const p = PACKS.find((x) => x.id === id)!;
