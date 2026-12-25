@@ -32,6 +32,8 @@ export interface Venue {
   colours?: [string, string];
   /** how much light falls on painted scenery */
   dim?: number;
+  /** night in neon: the two colours of the tubes, the pitch lines and the beams, left and right */
+  neon?: [string, string];
   /** share of seats left empty */
   empty: number;
   night: boolean;

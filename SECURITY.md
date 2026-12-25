@@ -4,7 +4,7 @@ Please report security problems privately through [GitHub's private vulnerabilit
 
 ## Known limits
 
-- The game has no server. Coins and cards live in the player's browser and can be edited there.
+- There is no game server. Coins and cards live in the player's browser and can be edited there. With the optional login the save is also kept on Supabase, where row-level security limits each player to their own row.
 - Online matches trust the host's browser to run the rules fairly.
 - A room is protected only by its four-letter code. If a direct connection fails, messages pass through a public relay, so a room should never carry anything private. The game sends only names and moves.
 - The Content-Security-Policy allows `unsafe-eval` because Spotify's embed script needs it.

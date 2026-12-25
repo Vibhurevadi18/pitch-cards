@@ -1,16 +1,4 @@
 /* Snow Goals, over the live match's own screen (ui/match.css). The daft one: fat letters, fairy lights, bright paint. */
-@font-face {
-  font-family: "Lilita One";
-  src: url("/fonts/lilita-ext.woff2") format("woff2");
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+0304, U+0308, U+1E00-1EFF;
-}
-@font-face {
-  font-family: "Lilita One";
-  src: url("/fonts/lilita.woff2") format("woff2");
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
-}
 .pm3.snow,
 .snowcta {
   --fun: "Lilita One", "Arial Rounded MT Bold", var(--ff);

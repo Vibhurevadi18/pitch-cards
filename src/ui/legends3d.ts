@@ -41,24 +41,26 @@ const SUN: Pick<Venue, "night" | "sky" | "sun" | "fog" | "haze" | "hemi" | "key"
   fans: [1.05, 0.82, [1.03, 1, 0.95]],
   dim: 1,
 };
+// after dark every ground goes cyberpunk: cyan and magenta tubes over violet stands
 const MOON = {
   night: true,
-  sky: arena.sky,
+  neon: ["#12e6ff", "#ff2bd0"],
+  sky: [[0.62, 0.06, 0.5], [0.02, 0.012, 0.11], 1],
   sun: undefined,
-  fog: ["#101a3c", 60, 180],
-  haze: arena.haze,
-  hemi: ["#dbe7ff", "#6f8a7a", 1.45],
-  key: arena.key,
-  fans: [0.78, 0.4, arena.fans[2]],
-  dim: 0.34,
+  fog: ["#2a0f52", 60, 180],
+  haze: [[0.16, 0.03, 0.3], 0.5],
+  hemi: ["#d9ccff", "#7a5cc0", 1.5],
+  key: ["#e6f4ff", 2.4, arena.key[2]],
+  fans: [0.8, 0.42, [1, 0.84, 1.3]],
+  dim: 0.5,
 } satisfies Partial<Venue>;
 /** A ground by day or by night. */
 export function lit(id: GroundId, night: boolean): Venue {
   const v = ALL[id];
-  // as it was drawn
-  if (!(id in LEGENDARY) && night === darkAt(id)) return v;
+  // as it was drawn; the rooftop was born neon
+  if (!(id in LEGENDARY) && night === darkAt(id) && id !== "arena") return v;
   const paint = (cs: string[]) =>
-    cs.map((c) => (night ? mix(c, "#070c22", 0.62) : v.night ? mix(c, "#cfe0f2", 0.42) : c));
+    cs.map((c) => (night ? mix(c, "#12082e", v.night ? 0.3 : 0.62) : v.night ? mix(c, "#cfe0f2", 0.42) : c));
   return {
     ...v,
     ...(night ? MOON : SUN),
@@ -68,6 +70,12 @@ export function lit(id: GroundId, night: boolean): Venue {
     lidStripe: v.lidStripe && paint([v.lidStripe])[0],
     turf: {
       ...v.turf,
+      // indigo, so shirts of every colour stand out on it
+      ...(night && {
+        dark: [0.022, 0.018, 0.095] as RGB,
+        light: [0.045, 0.034, 0.17] as RGB,
+        line: [0.5, 0.9, 1] as RGB,
+      }),
       pool: night ? [1.02, 0.42] : [1.2, 1.05],
       // afternoon sun: the big roof throws its shadow across the far side
       out: v.turf.out + (night || !v.rows[3] ? "" : "g *= mix(.5, 1., smoothstep(-.25, .25, p.y + 4.5 + p.x * .16));"),

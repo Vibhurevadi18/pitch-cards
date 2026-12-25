@@ -860,3 +860,6 @@
     transition: none !important;
   }
 }
+.pm3-skip:disabled {
+  visibility: hidden;
+}
