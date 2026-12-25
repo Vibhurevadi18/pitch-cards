@@ -23,7 +23,6 @@ Cristian Romero: https://commons.wikimedia.org/wiki/File:Cristian_Romero_Argenti
 Dean Henderson: https://commons.wikimedia.org/wiki/File%3AFredrikstad_Fotballklubb_v_Crystal_Palace_FC%2C_28_August_2025_A11_%28Dean_Henderson%29.jpg (author and licence on that page)
 Didier Drogba (legend card): https://commons.wikimedia.org/wiki/File:DidierDrogbaMLS2015.jpg (by Roscoe Myrick, CC BY 2.0)
 Eden Hazard (legend card): https://commons.wikimedia.org/wiki/File:Eden_Hazard_2018.jpg (by Светлана Бекетова, CC BY-SA 3.0)
-Edgar Davids: dance4life_nl, by-nc-sa, https://www.flickr.com/photos/26298875@N03/2467965262
 Edwin van der Sar: https://commons.wikimedia.org/wiki/File%3AEdwin_van_der_Sar_playing_for_MUFC.jpg (author and licence on that page)
 Enzo Fernández: https://commons.wikimedia.org/wiki/File:Enzo_Fernandez_Argentina_v_Spain_19_July_2026-161_(cropped).jpg (CC BY-SA 4.0)
 Estêvão: https://commons.wikimedia.org/wiki/File:Estevao-Palmeiras-Juventude-jun24-2_(cropped).jpg (CC BY-SA 4.0)
@@ -125,6 +124,8 @@ Gleison Bremer: https://commons.wikimedia.org/wiki/File:Bremer_Brazil_V_Morocco_
 Moisés Caicedo: https://commons.wikimedia.org/wiki/File:Florian_Wirtz_17,_Moises_Caicedo_23_Ecuador_v_Germany_at_2026_Fifa_World_Cup_by_YantsImages_01.jpg (by YantsImages, CC BY-SA 4.0)
 Riyad Mahrez: https://commons.wikimedia.org/wiki/File:M%27Bolhi_et_Mahrez.jpg (by Jeanpierrekepseu, CC BY-SA 4.0)
 Federico Dimarco: https://commons.wikimedia.org/wiki/File:FC_Salzburg_gegen_Inter_Mailand_(Testspiel_2023-08-09)_73_-_Federico_Dimarco_(cropped).jpg (by Original: Werner100359 / Derivative work: Danyele, CC BY-SA 4.0)
+Matías Soulé: https://commons.wikimedia.org/wiki/File:Soul%C3%A9_ASRoma_2025_(cropped).jpeg (by Original: LittleWhites / Derivative work: Danyele, CC BY-SA 4.0)
+Isco: https://commons.wikimedia.org/wiki/File:Isco_-_Atletico_Madrid_9.jpg (by LauraHale, CC BY-SA 3.0)
 
 More photo credits (Home and packs): /stars/CREDITS.txt
 Match player body: "3D Male Base (Rigged)" by orange-juice-games.itch.io / BoQsc, https://github.com/BoQsc/Godot-Male-Base-Mesh (CC0)
